@@ -26,6 +26,16 @@ runtime processing from stored tokens/profile and user-authored data (including 
 and local disconnection from Google permission revocation. It states that no automatic deletion period
 is defined and links to Google's third-party connections for revocation.
 
+Between **Cómo funciona** and the security section, **Qué se guarda** (`#datos`) animates how a
+category decision travels: a Gmail receipt is processed on load and not stored, choosing a category
+saves a correction for that movement, **Usar siempre para** saves a counterparty rule, and the next
+load applies it (a movement's own correction still wins, as in `src/movements.js`). Beside it, a list
+names every kind of data stored in the user's account and states that Gmail receipts are not stored.
+The 12-second loop starts once the section is visible, has a **Pausar animación** toggle, and
+reduced-motion preferences show its final state without animation or toggle. The diagram is
+`aria-hidden`; the numbered steps carry the same content. Focused check:
+`node scripts/run-tests.js test/landing-data-map.test.js`.
+
 The floating phone uses the dashboard's actual weekday chart, category donut and balance views,
 with the same synthetic `/demo-data.json` fixture as the public demo. The home loads that fixture
 once for both the phone and the **Recorrido por la app** gallery; a failed load shows an explicit

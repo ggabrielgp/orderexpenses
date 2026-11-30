@@ -293,7 +293,8 @@ test("the React landing composes the accessible security section and footer afte
 		readFile(new URL("../src/client/styles.css", import.meta.url), "utf8"),
 	]);
 
-	assert.match(page, /<LandingHowItWorksSection\s*\/>\s*<LandingSecuritySection\s*\/>\s*<\/main>\s*<LandingFooter\s*\/>/);
+	// odd/tasks/home-data-map.md S3: the data map sits between how-it-works and security.
+	assert.match(page, /<LandingHowItWorksSection\s*\/>\s*<LandingDataMapSection\s*\/>\s*<LandingSecuritySection\s*\/>\s*<\/main>\s*<LandingFooter\s*\/>/);
 	assert.equal((header.match(/href="#seguridad"/g) ?? []).length, 1);
 	assert.equal((security.match(/\bid="seguridad"/g) ?? []).length, 1);
 	assert.match(security, /<section[^>]*\bid="seguridad"[^>]*aria-labelledby="security-title"/);
