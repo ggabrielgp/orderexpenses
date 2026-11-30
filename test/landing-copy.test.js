@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 
 // S25 (odd/tasks/identidad-b.md, T27): the landing speaks like the app. One word for the user's range
-// ("período"), the month gauge and its three states, the onboarding steps, the honest Gmail scope (S9),
+// ("ciclo de gastos" / "ciclo"), the month gauge and its three states, the onboarding steps, the honest Gmail scope (S9),
 // and no promise about something the product does not do.
 let vite, html, text, sources;
 
@@ -26,16 +26,14 @@ before(async () => {
 });
 after(async () => { await vite?.close(); });
 
-test("vocabulary: always 'período' with accent, never 'periodo' nor 'ciclo' for the range", () => {
-	assert.doesNotMatch(text, /\bperiodos?\b/i, "unaccented periodo");
-	assert.doesNotMatch(text, /\bciclos?\b/i, "ciclo names the range in the old copy");
+test("vocabulary: the range is 'ciclo de gastos' / 'ciclo', never 'período'", () => {
+	assert.doesNotMatch(text, /\bper[ií]odos?\b/i, "período names the range in the old copy");
 	for (const [name, source] of sources) {
-		assert.doesNotMatch(source, /\bperiodos?\b/i, `${name} has an unaccented periodo`);
-		assert.doesNotMatch(source, /["'`>][^"'`<]*\bciclos?\b/i, `${name} has ciclo in copy`);
+		assert.doesNotMatch(source, /["'`>][^"'`<]*\bper[ií]odos?\b/i, `${name} has período in copy`);
 	}
-	assert.match(text, /Tu período, más claro/);
-	assert.match(text, /Elige tu período y sincroniza/);
-	assert.match(text, /Un período\. Cada gasto en su lugar\./);
+	assert.match(text, /Tu ciclo de gastos, más claro/);
+	assert.match(text, /Elige tu ciclo de gastos y sincroniza/);
+	assert.match(text, /Un ciclo\. Cada gasto en su lugar\./);
 });
 
 test("the month gauge and its three states are described where the product is", () => {
@@ -47,10 +45,10 @@ test("the month gauge and its three states are described where the product is", 
 	assert.doesNotMatch(text, /Al límite|En peligro|Pasado\b/);
 });
 
-test("the how-it-works steps are the onboarding steps: Conectar · Tu período · Tu medidor", () => {
+test("the how-it-works steps are the onboarding steps: Conectar · Tu ciclo · Tu medidor", () => {
 	const steps = html.match(/id="como-funciona"[\s\S]*?<\/section>/)?.[0] ?? "";
 	const titles = [...steps.matchAll(/<h3>([^<]+)<\/h3>/g)].map((match) => match[1]);
-	assert.deepEqual(titles, ["Conectar", "Tu período", "Tu medidor"]);
+	assert.deepEqual(titles, ["Conectar", "Tu ciclo", "Tu medidor"]);
 	for (const option of ["Mes calendario", "Desde mi día de pago", "Otro rango"]) assert.ok(steps.includes(option), option);
 	assert.match(steps, /qué leemos/i);
 });

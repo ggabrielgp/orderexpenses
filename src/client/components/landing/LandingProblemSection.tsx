@@ -16,7 +16,7 @@ const problemCards = [
 	{
 		icon: "wifi_off",
 		title: "Sin una vista común",
-		description: "No hay un resumen de tu período dentro de la bandeja de entrada.",
+		description: "No hay un resumen de tu ciclo dentro de la bandeja de entrada.",
 		tone: "is-view",
 	},
 	{
@@ -35,7 +35,7 @@ export function LandingProblemSection() {
 					<div className="landing-section-heading">
 						<p className="landing-eyebrow">El problema</p>
 						<h2 id="problem-title">Tus gastos están ahí. Entenderlos no debería ser difícil.</h2>
-						<p>Los correos bancarios contienen información útil, pero revisarlos y ordenar tu período manualmente consume tiempo.</p>
+						<p>Los correos bancarios contienen información útil, pero revisarlos y ordenar tu ciclo manualmente consume tiempo.</p>
 					</div>
 				</RevealOnScroll>
 				<RevealOnScroll>

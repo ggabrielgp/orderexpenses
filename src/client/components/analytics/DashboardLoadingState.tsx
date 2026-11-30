@@ -55,7 +55,7 @@ export function DashboardLoadingState({ view }: { view: DashboardView }) {
 		<div className="react-dashboard-loading">
 			{/* Keep the live message outside the busy region so it can be announced immediately. */}
 			<p className="react-dashboard-loading-status" role="status" aria-live="polite">
-				Preparando los movimientos de tu período...
+				Preparando los movimientos de tu ciclo...
 				<span>El resumen aparecerá cuando los datos estén listos.</span>
 			</p>
 			<section aria-busy="true" aria-label="Datos financieros en preparación">

@@ -77,7 +77,7 @@ export function CyclePresets({
 	};
 
 	return (
-		<div className="cycle-options" role="radiogroup" aria-label="¿Cuándo empieza tu período?">
+		<div className="cycle-options" role="radiogroup" aria-label="¿Cuándo empieza tu ciclo de gastos?">
 			{card(
 				"calendar",
 				"Mes calendario",
@@ -85,7 +85,7 @@ export function CyclePresets({
 				<p className="cycle-result">
 					<CalendarGlyph />
 					<span>
-						Tu período: <b>{result}</b>
+						Tu ciclo: <b>{result}</b>
 					</span>
 				</p>,
 			)}
@@ -134,7 +134,7 @@ export function CyclePresets({
 					<p className="cycle-result">
 						<CalendarGlyph />
 						<span>
-							Tu período: <b>{result}</b>
+							Tu ciclo: <b>{result}</b>
 							{reasoning ? <span className="cycle-result-days"> ({reasoning.days})</span> : null}
 						</span>
 					</p>

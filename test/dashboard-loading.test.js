@@ -23,7 +23,7 @@ const renderPage = (connected) => renderToStaticMarkup(createElement(page.Dashbo
 
 test("initial dashboard load reserves the real analytics layout without fabricated financial values", async () => {
 	const html = renderPage(true);
-	assert.match(html, /Preparando los movimientos de tu período/);
+	assert.match(html, /Preparando los movimientos de tu ciclo/);
 	assert.match(html, /role="status" aria-live="polite"/);
 	assert.match(html, /aria-busy="true"/);
 	assert.match(html, /aria-hidden="true"[^>]*><div class="react-analytics-body"/);

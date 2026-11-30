@@ -488,7 +488,7 @@ export function DashboardPage({ session }: DashboardPageProps) {
                   className="react-dashboard-period"
                   type="button"
                   onClick={financialDashboard.onEditPeriod}
-                  aria-label={`Editar período: ${formatPeriodLabel(financialDashboard.period)}`}
+                  aria-label={`Editar ciclo: ${formatPeriodLabel(financialDashboard.period)}`}
                   title={formatPeriodLabel(financialDashboard.period)}
                 >
                   <span className="react-dashboard-period-icon" aria-hidden="true">
@@ -506,7 +506,7 @@ export function DashboardPage({ session }: DashboardPageProps) {
                   onClick={refreshFromHeader}
                   disabled={isRefreshing}
                   aria-busy={isRefreshing}
-                  aria-label={isRefreshing ? "Actualizando gastos del período" : "Actualizar gastos del período"}
+                  aria-label={isRefreshing ? "Actualizando gastos del ciclo" : "Actualizar gastos del ciclo"}
                 >
                   <FontAwesomeIcon icon={faArrowsRotate} aria-hidden="true" />
                   <span className="react-dashboard-refresh-label">Actualizar</span>
@@ -909,7 +909,7 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
     if (!mounted.current) return;
     const notice = getCycleEditNotice({ status: "saved", reloadFailed });
     // A clean save is confirmed by the check alone; the banner stays for a stale summary.
-    if (!reloadFailed && notice.tone === "success") showSuccessToast("Período actualizado");
+    if (!reloadFailed && notice.tone === "success") showSuccessToast("Ciclo actualizado");
     else setCycleEditNotice(notice);
     setIsCycleEditOpen(false);
   }, [showSuccessToast]);
@@ -1350,7 +1350,7 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
 
   return (
     <>
-    <section className="react-financial-summary" aria-label="Resumen financiero del período">
+    <section className="react-financial-summary" aria-label="Resumen financiero del ciclo">
       {state.data.warning && (
         <div className="react-financial-summary-heading">
           <p className="react-financial-warning" role="status">Advertencia: {state.data.warning}</p>
@@ -1438,7 +1438,7 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
           />
           {summary.count === 0 && (
             <div className="react-financial-empty-block">
-              <p className="react-financial-empty" role="status">No se encontraron gastos reconocidos para este período.</p>
+              <p className="react-financial-empty" role="status">No se encontraron gastos reconocidos para este ciclo.</p>
               <div className="react-financial-empty-actions">
                 <button className="button" type="button" onClick={openCreateExpense}>Agregar gasto</button>
                 <button className="secondary" type="button" onClick={() => { void reloadFinancialDashboard(); }}>Actualizar</button>

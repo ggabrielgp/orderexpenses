@@ -117,7 +117,7 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: () => void }) {
     const dateValidation = validateCalendarRange(startDate, endDate);
     if (!dateValidation.ok) {
       setCalendarError(dateValidation.message);
-      setError("Revisa las fechas del período antes de guardar.");
+      setError("Revisa las fechas del ciclo antes de guardar.");
       return;
     }
     setCalendarError(null);
@@ -139,7 +139,7 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: () => void }) {
       onSaved();
     } catch {
       saveLock.current = false;
-      setError("No se pudo guardar tu período financiero. Inténtalo de nuevo.");
+      setError("No se pudo guardar tu ciclo de gastos. Inténtalo de nuevo.");
       setIsSaving(false);
     }
   };
@@ -157,8 +157,8 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: () => void }) {
     <>
     {!isOpen && (
       <section className="react-financial-state" aria-label="Configuración financiera pendiente">
-        <p>Configura tu período para ver el resumen financiero.</p>
-        <button type="button" onClick={() => setIsOpen(true)}>Configurar período</button>
+        <p>Configura tu ciclo de gastos para ver el resumen financiero.</p>
+        <button type="button" onClick={() => setIsOpen(true)}>Configurar ciclo de gastos</button>
       </section>
     )}
     <dialog
@@ -181,12 +181,12 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: () => void }) {
           <header>
             <ol className="cycle-steps" aria-label="Pasos para empezar">
               <li className="is-done"><span className="cycle-step-bar" aria-hidden="true" /><span className="cycle-sr">Paso 1, Conectar, hecho</span></li>
-              <li aria-current="step"><span className="cycle-step-bar" aria-hidden="true" /><span className="cycle-sr">Paso 2, Tu período, paso actual</span></li>
+              <li aria-current="step"><span className="cycle-step-bar" aria-hidden="true" /><span className="cycle-sr">Paso 2, Tu ciclo, paso actual</span></li>
               <li><span className="cycle-step-bar" aria-hidden="true" /><span className="cycle-sr">Paso 3, Tu medidor</span></li>
             </ol>
-            <p className="cycle-kicker">Paso 2 de 3 · Tu período</p>
-            <h2 id="react-financial-setup-title" className="cycle-title">¿Cuándo empieza tu período?</h2>
-            <p className="cycle-why">Así sabemos cuánto del período pasó y cuánto te queda.</p>
+            <p className="cycle-kicker">Paso 2 de 3 · Tu ciclo</p>
+            <h2 id="react-financial-setup-title" className="cycle-title">¿Cuándo empieza tu ciclo de gastos?</h2>
+            <p className="cycle-why">Así sabemos cuánto del ciclo pasó y cuánto te queda.</p>
           </header>
           {/* One question, three options; each reveals only what it needs. The range calendar
               lives in "Otro rango", and every option fills the same start/end state below. */}
@@ -250,10 +250,10 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: () => void }) {
             </button>
             <button type="submit" className="cycle-btn cycle-btn-primary" disabled={isSaving}>
               {isSaving ? <span className="cycle-spinner" aria-hidden="true" /> : null}
-              {isSaving ? "Guardando período financiero..." : "Guardar y ver mi medidor"}
+              {isSaving ? "Guardando ciclo de gastos..." : "Guardar y ver mi medidor"}
             </button>
           </div>
-          <p className="cycle-sr" aria-live="polite">{isSaving ? "Guardando período financiero..." : ""}</p>
+          <p className="cycle-sr" aria-live="polite">{isSaving ? "Guardando ciclo de gastos..." : ""}</p>
         </div>
       </form>
     </dialog>

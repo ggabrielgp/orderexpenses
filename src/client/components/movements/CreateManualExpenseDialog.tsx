@@ -293,7 +293,7 @@ export function getManualExpenseKindOptions() {
  */
 export function getManualExpenseErrorMessage(error: unknown, period: FinancialPeriod): string {
 	if (error instanceof RangeError) {
-		return `La fecha debe estar dentro del período seleccionado (${formatPeriodLabel(period)}). Un gasto fuera del período no aparecería en el resumen, así que no se guarda.`;
+		return `La fecha debe estar dentro del ciclo seleccionado (${formatPeriodLabel(period)}). Un gasto fuera del ciclo no aparecería en el resumen, así que no se guarda.`;
 	}
 	if (error instanceof TypeError) {
 		return "Revisa los datos: necesitamos una fecha válida, un monto mayor que cero y una categoría existente.";
@@ -595,8 +595,8 @@ export function CreateManualExpenseDialog({
 							required
 						/>
 						<small id="manual-expense-period-help">
-							Período seleccionado: {formatPeriodLabel(period)}. Las fechas fuera de
-							este período no se guardan.
+							Ciclo seleccionado: {formatPeriodLabel(period)}. Las fechas fuera de
+							este ciclo no se guardan.
 						</small>
 					</label>
 					<label htmlFor="manual-expense-kind">

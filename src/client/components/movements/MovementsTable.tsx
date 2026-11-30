@@ -339,15 +339,15 @@ export function MovementsTableView({
     <div className="react-movements-view">
       {/* Keep the section title and its decorative, screen-reader-hidden glyph. */}
       <header className="react-movements-header">
-        <h2>Actividad del período</h2>
+        <h2>Actividad del ciclo</h2>
         <span className="react-card-icon" aria-hidden="true">
           <FontAwesomeIcon icon={faReceipt} />
         </span>
       </header>
-      <section className="react-movements-metrics" aria-label="Indicadores del período">
+      <section className="react-movements-metrics" aria-label="Indicadores del ciclo">
         <article className="react-movements-metric react-movements-metric-lead">
           <span>Total gastado</span><strong>{formatClp(total(periodRows))}</strong>
-          <small>Período completo, sin filtros</small>
+          <small>Ciclo completo, sin filtros</small>
         </article>
         <article className="react-movements-metric">
           <span>Gastos reconocidos</span><strong>{periodRows.length}</strong>

@@ -44,7 +44,7 @@ function fakeClock() {
 
 test("the saved-period success notice dismisses itself after 4 s; the stale warning does not", () => {
 	assert.deepEqual(settings.getCycleEditNotice({ status: "saved", reloadFailed: false }), {
-		message: "Período guardado y resumen actualizado.",
+		message: "Ciclo guardado y resumen actualizado.",
 		tone: "success",
 		autoDismissMs: 4000,
 	});

@@ -51,12 +51,12 @@ type CycleEditStatus = {
 	tone: "pending" | "error";
 };
 
-const PENDING_MESSAGE = "Guardando los cambios del período...";
+const PENDING_MESSAGE = "Guardando los cambios del ciclo...";
 
 /** Sign-in variant (S27): the same dialog, asking to confirm the stored period instead of changing it. */
-const SIGN_IN_TITLE = "¿Seguimos con este período?";
-const SIGN_IN_WHY = "Confirma tu período y tu ingreso, o cámbialos antes de seguir.";
-const SIGN_IN_SKIP_LABEL = "No volver a preguntar hasta que termine este período";
+const SIGN_IN_TITLE = "¿Seguimos con este ciclo?";
+const SIGN_IN_WHY = "Confirma tu ciclo y tu ingreso, o cámbialos antes de seguir.";
+const SIGN_IN_SKIP_LABEL = "No volver a preguntar hasta que termine este ciclo";
 
 /** What the user chose when confirming the sign-in dialog: the checkbox and the period end it applies to. */
 export type SignInPeriodChoice = { skipUntilPeriodEnd: boolean; endDate: string };
@@ -312,9 +312,9 @@ export function FinancialCycleEditDialog({
 					<div className="cycle-grab" aria-hidden="true" />
 					<header>
 						<h2 id="react-financial-cycle-edit-title" className="cycle-title">
-							{signIn ? SIGN_IN_TITLE : "Cambiar período"}
+							{signIn ? SIGN_IN_TITLE : "Cambiar ciclo de gastos"}
 						</h2>
-						<p className="cycle-why">{signIn ? SIGN_IN_WHY : "¿Cuándo empieza tu período?"}</p>
+						<p className="cycle-why">{signIn ? SIGN_IN_WHY : "¿Cuándo empieza tu ciclo de gastos?"}</p>
 					</header>
 					<FinancialCycleClosureNote cycle={shownCycle} draft={draft} />
 					{/* One question, three options; each reveals only what it needs. The range calendar

@@ -160,7 +160,7 @@ test("DashboardPage wires the page-level SuccessToast only on settled successes"
 	assert.match(page, /handleManualExpenseSaved[\s\S]*?if \(!reloadFailed && notice\.tone === "success"\) showSuccessToast\("Gasto guardado"\)/);
 	assert.match(page, /handleMovementEditSaved[\s\S]*?if \(!reloadFailed && notice\.tone === "success"\) showSuccessToast\("Cambios guardados"\)/);
 	assert.match(page, /dismissMovementRemoval[\s\S]*?if \(notice\?\.tone === "success"\) showSuccessToast\("Movimiento eliminado"\)/);
-	assert.match(page, /handleCycleEdited[\s\S]*?if \(!reloadFailed && notice\.tone === "success"\) showSuccessToast\("Período actualizado"\)/);
+	assert.match(page, /handleCycleEdited[\s\S]*?if \(!reloadFailed && notice\.tone === "success"\) showSuccessToast\("Ciclo actualizado"\)/);
 	assert.match(page, /outcome\.total > 0 &&[\s\S]*?outcome\.succeeded === outcome\.total &&[\s\S]*?!outcome\.reloadFailed[\s\S]*?showSuccessToast\("Categoría asignada"\)/);
 
 	// Banners remain for warnings, errors and actions.

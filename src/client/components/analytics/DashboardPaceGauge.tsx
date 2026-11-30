@@ -50,9 +50,9 @@ export function formatPeriodCloseDay(endDateExclusive: string): string | null {
 
 /** The "time left" fact: how many days remain and when the period closes, never a bare "Día X de Y". */
 function describeDaysLeft(pace: DashboardPaceWithIncome, closeDay: string | null): { value: string; detail: string | null } {
-	if (pace.daysLeft === 0) return { value: "Período cerrado", detail: closeDay ? `cerró el ${closeDay}` : null };
-	const closes = closeDay ? `el período cierra el ${closeDay}` : null;
-	if (pace.daysLeft === 1) return { value: "Queda 1 día", detail: "Último día del período" };
+	if (pace.daysLeft === 0) return { value: "Ciclo cerrado", detail: closeDay ? `cerró el ${closeDay}` : null };
+	const closes = closeDay ? `el ciclo cierra el ${closeDay}` : null;
+	if (pace.daysLeft === 1) return { value: "Queda 1 día", detail: "Último día del ciclo" };
 	const detail = pace.elapsedDays === 0 ? (closes ? `Aún no empieza · ${closes}` : "Aún no empieza") : closes;
 	return { value: `Quedan ${pace.daysLeft} días`, detail };
 }
@@ -84,9 +84,9 @@ export function DashboardPaceGauge({ pace, formatClp = defaultFormatClp, onAddIn
 		return (
 			<section className={`react-pace-gauge react-pace-gauge--none${compact ? " react-pace-gauge--compact" : ""}`} aria-labelledby={labelId}>
 				<div className="react-pace-gauge-body">
-					<small id={labelId} className="react-pace-gauge-label">Gastado en el período</small>
+					<small id={labelId} className="react-pace-gauge-label">Gastado en el ciclo</small>
 					<strong className={`react-pace-gauge-amount${spentText.length > LONG_AMOUNT_LENGTH ? " react-pace-gauge-amount--long" : ""}`}>{spentText}</strong>
-					<p className="react-pace-gauge-sentence">Agrega tu ingreso del período para saber si vas en ritmo.</p>
+					<p className="react-pace-gauge-sentence">Agrega tu ingreso del ciclo para saber si vas en ritmo.</p>
 					{onAddIncome ? (
 						<button type="button" className="react-pace-gauge-action" onClick={onAddIncome}>Agregar ingreso</button>
 					) : null}
@@ -106,7 +106,7 @@ export function DashboardPaceGauge({ pace, formatClp = defaultFormatClp, onAddIn
 	const projection = pace.projectedBalance >= 0
 		? <>cierras con unos <b>{projectedAmount}</b> de sobra.</>
 		: <>terminas unos <b>{projectedAmount}</b> bajo cero.</>;
-	const perDayLine = pace.daysLeft === 0 ? "Período cerrado" : overspent ? null : `${formatClp(pace.perDay)} por día`;
+	const perDayLine = pace.daysLeft === 0 ? "Ciclo cerrado" : overspent ? null : `${formatClp(pace.perDay)} por día`;
 	const remainingAmount = progress >= 1 ? Math.abs(pace.remaining) : Math.round(Math.abs(pace.remaining) * progress);
 	const remainingText = formatClp(remainingAmount);
 	const daysLeft = describeDaysLeft(pace, periodEndExclusive ? formatPeriodCloseDay(periodEndExclusive) : null);
@@ -118,7 +118,7 @@ export function DashboardPaceGauge({ pace, formatClp = defaultFormatClp, onAddIn
 		>
 			<div className="react-pace-gauge-ring">
 				<svg viewBox="0 0 300 300" role="img"
-					aria-label={`Gastaste ${spentPercent}% de tu ingreso; pasó el ${elapsedPercent}% del período`}>
+					aria-label={`Gastaste ${spentPercent}% de tu ingreso; pasó el ${elapsedPercent}% del ciclo`}>
 					<circle className="react-pace-gauge-track" cx={RING_CENTER} cy={RING_CENTER} r={RING_RADIUS} fill="none" strokeWidth="22" />
 					{pace.spent > 0 ? (
 						<circle className="react-pace-gauge-arc" cx={RING_CENTER} cy={RING_CENTER} r={RING_RADIUS} fill="none" strokeWidth="22"
@@ -148,12 +148,12 @@ export function DashboardPaceGauge({ pace, formatClp = defaultFormatClp, onAddIn
 					return accessory && !compact ? <div className="react-pace-gauge-pill-row">{pill}{accessory}</div> : pill;
 				})()}
 				<p className="react-pace-gauge-sentence">
-					Llevas <b>{spentPercent}%</b> del ingreso y pasó el <b>{elapsedPercent}%</b> del período. A este ritmo {projection}
+					Llevas <b>{spentPercent}%</b> del ingreso y pasó el <b>{elapsedPercent}%</b> del ciclo. A este ritmo {projection}
 				</p>
 				{compact ? null : <dl className="react-pace-gauge-facts">
-					<div><dt>Ingreso del período</dt><dd>{formatClp(pace.incomeAmount)}</dd></div>
+					<div><dt>Ingreso del ciclo</dt><dd>{formatClp(pace.incomeAmount)}</dd></div>
 					<div><dt>Gastado</dt><dd>{formatClp(pace.totalSpending)}</dd></div>
-					<div><dt>Período</dt><dd>{daysLeft.value}{daysLeft.detail ? <small>{daysLeft.detail}</small> : null}</dd></div>
+					<div><dt>Ciclo</dt><dd>{daysLeft.value}{daysLeft.detail ? <small>{daysLeft.detail}</small> : null}</dd></div>
 				</dl>}
 				{compact ? null : <p className="react-pace-gauge-key">
 					<span>

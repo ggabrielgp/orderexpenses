@@ -23,23 +23,23 @@ interface TourScreen extends Pick<LandingPhoneScreenProps, "view" | "scenario" |
 const TOUR_SCREENS: readonly TourScreen[] = [
 	{
 		workflow: "gauge-calm", view: "summary", scenario: "calm", label: "Medidor del mes: En ritmo",
-		description: `Pantalla de ejemplo del Resumen con el medidor del mes en estado En ritmo: lo que llevas gastado va por debajo de lo que ya pasó del período. Muestra cuánto te queda, cuánto por día y una frase con la proyección de cierre. ${READ_ONLY}`,
+		description: `Pantalla de ejemplo del Resumen con el medidor del mes en estado En ritmo: lo que llevas gastado va por debajo de lo que ya pasó del ciclo. Muestra cuánto te queda, cuánto por día y una frase con la proyección de cierre. ${READ_ONLY}`,
 	},
 	{
 		workflow: "gauge-over", view: "summary", scenario: "over", label: "Medidor del mes: Vas rápido",
-		description: `Pantalla de ejemplo del Resumen con el medidor del mes en estado Vas rápido: lo que llevas gastado supera en más de diez puntos lo que ya pasó del período, y la frase dice cuánto faltaría al cierre. ${READ_ONLY}`,
+		description: `Pantalla de ejemplo del Resumen con el medidor del mes en estado Vas rápido: lo que llevas gastado supera en más de diez puntos lo que ya pasó del ciclo, y la frase dice cuánto faltaría al cierre. ${READ_ONLY}`,
 	},
 	{
 		workflow: "spending", view: "summary", scenario: "tight", focus: "spending", label: "Gasto por día de la semana",
-		description: `Pantalla de ejemplo del Resumen, en el gráfico de gasto por día de la semana del período, con sus pestañas y el total. ${READ_ONLY}`,
+		description: `Pantalla de ejemplo del Resumen, en el gráfico de gasto por día de la semana del ciclo, con sus pestañas y el total. ${READ_ONLY}`,
 	},
 	{
 		workflow: "categories", view: "summary", scenario: "tight", focus: "categories", label: "¿A dónde se fue tu dinero?",
 		description: `Pantalla de ejemplo del Resumen, en la distribución del gasto por categoría: un gráfico de anillo y la lista de categorías con su monto y su porcentaje. ${READ_ONLY}`,
 	},
 	{
-		workflow: "movements", view: "movements", label: "Movimientos del período",
-		description: `Pantalla de ejemplo de Movimientos: las cifras del período, los filtros por categoría y tipo, y la lista de movimientos con comercio, monto, fecha y categoría. ${READ_ONLY}`,
+		workflow: "movements", view: "movements", label: "Movimientos del ciclo",
+		description: `Pantalla de ejemplo de Movimientos: las cifras del ciclo, los filtros por categoría y tipo, y la lista de movimientos con comercio, monto, fecha y categoría. ${READ_ONLY}`,
 	},
 ];
 
@@ -68,7 +68,7 @@ export function LandingTourSection() {
 			<div className="landing-shell">
 				<header className="landing-section-heading">
 					<p className="landing-eyebrow">Recorrido por la app</p>
-					<h2 id="landing-tour-title">Un período. Cada gasto en su lugar.</h2>
+					<h2 id="landing-tour-title">Un ciclo. Cada gasto en su lugar.</h2>
 					<p>Mira tu medidor del mes en cada estado (En ritmo, Ajustado y Vas rápido), cómo se reparte tu gasto y tus movimientos.</p>
 				</header>
 				<p className="landing-tour-notice">Estas son pantallas reales de la demo, con datos de ejemplo: aquí no se pueden usar. Abre la demo para explorarlas.</p>

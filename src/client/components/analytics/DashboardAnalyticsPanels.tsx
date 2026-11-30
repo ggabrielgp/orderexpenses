@@ -80,7 +80,7 @@ export function CategoryRankingView({
       )}
       {ranking.rows.length === 0 ? (
         <p className="react-category-ranking-empty" role="status">
-          Aún no hay gastos con monto conocido para distribuir por categoría en este período.
+          Aún no hay gastos con monto conocido para distribuir por categoría en este ciclo.
         </p>
       ) : selectedRow === null ? (
         <ul className="react-category-ranking-list">
@@ -164,12 +164,12 @@ export function DashboardCounterpartyRankingView({
           </div>
         </div>
         <div className="react-counterparty-ranking-header-actions">
-          <span className="react-counterparty-ranking-badge">Ranking del período</span>
+          <span className="react-counterparty-ranking-badge">Ranking del ciclo</span>
         </div>
       </header>
       {ranking.rows.length === 0 ? (
         <p className="react-counterparty-ranking-empty">
-          No hay destinatarios identificados con monto conocido en este período.
+          No hay destinatarios identificados con monto conocido en este ciclo.
         </p>
       ) : (
         <ul className="react-counterparty-ranking-list">
@@ -204,7 +204,7 @@ export function DashboardCounterpartyRankingView({
         </ul>
       )}
       <p className="react-counterparty-ranking-denominator">
-        Base: {Number.isFinite(ranking.allRecognizedQuantifiedSpending) ? formatClp(ranking.allRecognizedQuantifiedSpending) : "monto no disponible"} de todos los gastos reconocidos con monto conocido del período, incluidos los no identificados.
+        Base: {Number.isFinite(ranking.allRecognizedQuantifiedSpending) ? formatClp(ranking.allRecognizedQuantifiedSpending) : "monto no disponible"} de todos los gastos reconocidos con monto conocido del ciclo, incluidos los no identificados.
         {ranking.unnamedCount > 0 && ` ${ranking.unnamedCount} ${ranking.unnamedCount === 1 ? "movimiento sin destinatario identificado" : "movimientos sin destinatario identificado"} incluidos en la base.`}
         {(!Number.isFinite(ranking.allRecognizedQuantifiedSpending) || ranking.allRecognizedQuantifiedSpending <= 0) && " No se calcula un porcentaje sin una base positiva y finita."}
       </p>
@@ -248,9 +248,9 @@ export function TopInsightsView({ insights, story, onJumpToUncategorized }: TopI
           </span>
           <h3 id="react-top-insights-title">Lectura rápida · Inteligencia de gastos</h3>
         </div>
-        <p className="react-top-insights-subtitle">Tus datos más relevantes del período.</p>
+        <p className="react-top-insights-subtitle">Tus datos más relevantes del ciclo.</p>
         {/* A compact, supported badge: it names what the card summarizes without claiming AI. */}
-        <span className="react-top-insights-badge">Resumen del período</span>
+        <span className="react-top-insights-badge">Resumen del ciclo</span>
       </header>
       <ul className="react-top-insights-grid">
         {tiles.map((insight) => (

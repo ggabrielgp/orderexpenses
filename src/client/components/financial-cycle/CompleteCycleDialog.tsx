@@ -84,14 +84,14 @@ export function CompleteCycleDialog({
 			onTransitionEnd={shown.onTransitionEnd}
 		>
 			<div className="react-financial-cycle-form">
-				<h2 id="react-financial-cycle-completion-title">Cerrar período</h2>
+				<h2 id="react-financial-cycle-completion-title">Cerrar ciclo</h2>
 				{/* The read the user consents to, and the condition the closure depends on: no synchronization,
 				    no closure. */}
 				<p id="react-financial-cycle-completion-consent" className="react-financial-cycle-closure-note">
-					Cerrar el período {formatPeriodLabel(period)} lee tu correo de Gmail: el servidor
-					sincroniza los mensajes del período y solo registra el cierre si esa sincronización se
-					completa. Si la sincronización no se completa, no se registra ningún cierre y el período
-					sigue abierto. Si el período ya tuviera un cierre registrado, se conserva el registro
+					Cerrar el ciclo {formatPeriodLabel(period)} lee tu correo de Gmail: el servidor
+					sincroniza los mensajes del ciclo y solo registra el cierre si esa sincronización se
+					completa. Si la sincronización no se completa, no se registra ningún cierre y el ciclo
+					sigue abierto. Si el ciclo ya tuviera un cierre registrado, se conserva el registro
 					original.
 				</p>
 				{status !== null && (
@@ -101,7 +101,7 @@ export function CompleteCycleDialog({
 				)}
 				<div className="react-shell-actions">
 					<button type="button" onClick={handleConfirm} disabled={isClosing || status?.tone === "success"}>
-						{isClosing ? "Cerrando..." : "Cerrar período"}</button>
+						{isClosing ? "Cerrando..." : "Cerrar ciclo"}</button>
 					<button type="button" className="secondary" onClick={onClose} disabled={isClosing}>
 						{isSettled ? "Cerrar" : "Cancelar"}</button>
 				</div>

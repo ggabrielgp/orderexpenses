@@ -12,8 +12,8 @@ const productCards: readonly ProductCard[] = [
 	{
 		icon: "mail",
 		badge: "BANCO DE CHILE",
-		title: "Sincronización por período",
-		description: "Consulta en el Gmail autorizado los correos de transacciones compatibles para el período que elijas.",
+		title: "Sincronización por ciclo",
+		description: "Consulta en el Gmail autorizado los correos de transacciones compatibles para el ciclo que elijas.",
 	},
 	{
 		icon: "auto_awesome",
@@ -23,9 +23,9 @@ const productCards: readonly ProductCard[] = [
 	},
 	{
 		icon: "speed",
-		badge: "PERÍODO ELEGIDO",
+		badge: "CICLO ELEGIDO",
 		title: "Medidor del mes y detalle",
-		description: "Compara cuánto de tu ingreso llevas gastado con cuánto del período ya pasó: En ritmo, Ajustado o Vas rápido. Revisa categorías y movimientos; corrige datos o agrega gastos manuales.",
+		description: "Compara cuánto de tu ingreso llevas gastado con cuánto del ciclo ya pasó: En ritmo, Ajustado o Vas rápido. Revisa categorías y movimientos; corrige datos o agrega gastos manuales.",
 	},
 ];
 
@@ -36,7 +36,7 @@ export function LandingProductSection() {
 				<RevealOnScroll>
 					<div className="landing-section-heading">
 						<p className="landing-eyebrow">El producto</p>
-						<h2 id="product-title">De tus correos a un período bajo control.</h2>
+						<h2 id="product-title">De tus correos a un ciclo de gastos bajo control.</h2>
 						<p>Gastos Controlados transforma datos compatibles de Banco de Chile en un medidor que te dice si vas En ritmo, Ajustado o Vas rápido, y en movimientos que puedes revisar y ajustar.</p>
 					</div>
 				</RevealOnScroll>

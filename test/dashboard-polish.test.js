@@ -112,7 +112,7 @@ test("setup retains its mounted draft and synchronizes cancel/close with an expl
 	assert.match(setup, /syncNativeModalDialog\(dialogRef.current, isOpen\)/);
 	assert.match(setup, /onCancel=\{[\s\S]*?event.preventDefault\(\)[\s\S]*?requestFinancialSetupDismiss/);
 	assert.match(setup, /onClose=\{[\s\S]*?requestFinancialSetupDismiss[\s\S]*?syncNativeModalDialog\(dialogRef.current, true\)/);
-	assert.match(setup, /!isOpen[\s\S]*?Configurar período/);
+	assert.match(setup, /!isOpen[\s\S]*?Configurar ciclo de gastos/);
 	assert.doesNotMatch(setup, /setIncomeValue\(""\)|setStartDate\(configuredPeriod.startDate\)/);
 });
 

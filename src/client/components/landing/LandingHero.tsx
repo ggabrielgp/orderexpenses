@@ -6,7 +6,7 @@ import "./landing-brand.css";
 import "./landing-hero-stage.css";
 
 /** What the hero phone shows, for people who cannot see it: the real demo summary on "Ajustado". */
-const HERO_SCREEN_DESCRIPTION = "Pantalla de ejemplo del Resumen en el teléfono, con el medidor del mes en estado Ajustado: cuánto te queda, cuánto del ingreso llevas gastado frente a cuánto del período ya pasó y una frase con cómo cerrarías. Debajo, el gasto por día de la semana y la distribución por categoría. Datos de ejemplo, solo lectura.";
+const HERO_SCREEN_DESCRIPTION = "Pantalla de ejemplo del Resumen en el teléfono, con el medidor del mes en estado Ajustado: cuánto te queda, cuánto del ingreso llevas gastado frente a cuánto del ciclo ya pasó y una frase con cómo cerrarías. Debajo, el gasto por día de la semana y la distribución por categoría. Datos de ejemplo, solo lectura.";
 
 export function LandingHero({ data = null, previewError = null }: { data?: DemoDashboardData | null; previewError?: string | null }) {
 	const available = data && data.currentPeriodInflow > 0
@@ -17,9 +17,9 @@ export function LandingHero({ data = null, previewError = null }: { data?: DemoD
 		<section className="landing-hero" aria-labelledby="hero-title">
 			<div className="landing-shell landing-hero-grid">
 				<RevealOnScroll className="landing-hero-copy">
-					<p className="landing-hero-badge"><span className="material-symbols-outlined" aria-hidden="true">bolt</span>Tu período, más claro</p>
+					<p className="landing-hero-badge"><span className="material-symbols-outlined" aria-hidden="true">bolt</span>Tu ciclo de gastos, más claro</p>
 					<h1 id="hero-title"><span>Tus comprobantes, convertidos</span><span>en un resumen claro.</span></h1>
-					<p className="landing-hero-description">Organiza los comprobantes de Banco de Chile que llegan a tu Gmail. Elige tu período y sincroniza para ver tu medidor del mes: cuánto te queda y si vas En ritmo, Ajustado o Vas rápido, con tus gastos por categoría y datos que puedes corregir.</p>
+					<p className="landing-hero-description">Organiza los comprobantes de Banco de Chile que llegan a tu Gmail. Elige tu ciclo de gastos y sincroniza para ver tu medidor del mes: cuánto te queda y si vas En ritmo, Ajustado o Vas rápido, con tus gastos por categoría y datos que puedes corregir.</p>
 					<div className="landing-hero-actions">
 						<a className="landing-primary-button" href="/app">Comenzar ahora<span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
 						<div className="landing-demo-action"><a className="landing-secondary-button" href="/app/demo">Probar demo</a><span>Sin conectar tu cuenta</span></div>

@@ -98,11 +98,11 @@ test("the toast popover resets the UA popover box so the app stays visible behin
 
 test("every save confirms with the check and success banners no longer duplicate it (S1, S5)", async () => {
 	const page = await read("src/client/pages/DashboardPage.tsx");
-	for (const label of ["Gasto guardado", "Cambios guardados", "Movimiento eliminado", "Período actualizado", "Categoría asignada", "Cambio deshecho"]) {
+	for (const label of ["Gasto guardado", "Cambios guardados", "Movimiento eliminado", "Ciclo actualizado", "Categoría asignada", "Cambio deshecho"]) {
 		assert.match(page, new RegExp(`showSuccessToast\\("${label}"\\)`), label);
 	}
 	assert.match(page, /showSuccessToast\("Gasto guardado"\);\s*else setCreationNotice\(notice\)/);
-	assert.match(page, /showSuccessToast\("Período actualizado"\);\s*else setCycleEditNotice\(notice\)/);
+	assert.match(page, /showSuccessToast\("Ciclo actualizado"\);\s*else setCycleEditNotice\(notice\)/);
 	assert.match(page, /showSuccessToast\(actualBalance === null \? "Saldo real borrado" : "Saldo real guardado"\)/);
 	assert.match(page, /<SuccessToastProvider>/);
 

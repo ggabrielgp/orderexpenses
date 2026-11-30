@@ -14,7 +14,7 @@ const steps: readonly Step[] = [
 	},
 	{
 		number: "02",
-		title: "Tu período",
+		title: "Tu ciclo",
 		description: "Elige cuándo empieza: Mes calendario, Desde mi día de pago u Otro rango. Suma tu ingreso (es opcional) y sincroniza para consultar los comprobantes compatibles de Banco de Chile.",
 	},
 	{
@@ -32,7 +32,7 @@ export function LandingHowItWorksSection() {
 					<div className="landing-how-it-works-heading">
 						<p className="landing-eyebrow">Cómo funciona</p>
 						<h2 id="steps-title">De tu Gmail a tu medidor del mes, en tres pasos.</h2>
-						<p>Tú eliges tu período. Gastos Controlados encuentra los comprobantes compatibles, organiza la información y te deja revisar cada resultado.</p>
+						<p>Tú eliges tu ciclo de gastos. Gastos Controlados encuentra los comprobantes compatibles, organiza la información y te deja revisar cada resultado.</p>
 					</div>
 				</RevealOnScroll>
 				<RevealOnScroll>

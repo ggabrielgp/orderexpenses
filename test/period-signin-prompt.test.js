@@ -174,25 +174,25 @@ const renderEdit = (props = {}) => renderToStaticMarkup(createElement(editDialog
 
 test("the sign-in dialog is the edit-period dialog prefilled, with sign-in copy and the skip checkbox", () => {
 	const html = renderEdit({ signIn: true, onSignInConfirmed() {} });
-	assert.ok(html.includes("¿Seguimos con este período?"));
-	assert.doesNotMatch(html, /Cambiar período/);
+	assert.ok(html.includes("¿Seguimos con este ciclo?"));
+	assert.doesNotMatch(html, /Cambiar ciclo de gastos/);
 	assert.match(html, /<button type="submit"[^>]*>Continuar<\/button>/);
 	assert.match(html, /<button[^>]*type="button"[^>]*>Cerrar<\/button>/);
 	assert.doesNotMatch(html, />Cancelar<|Guardar cambios/);
-	assert.match(html, /<label[^>]*class="cycle-skip"[^>]*>[\s\S]*<input[^>]*type="checkbox"[^>]*>[\s\S]*<span>No volver a preguntar hasta que termine este período<\/span>/);
+	assert.match(html, /<label[^>]*class="cycle-skip"[^>]*>[\s\S]*<input[^>]*type="checkbox"[^>]*>[\s\S]*<span>No volver a preguntar hasta que termine este ciclo<\/span>/);
 	assert.doesNotMatch(html.match(/<input[^>]*type="checkbox"[^>]*>/)[0], /checked/);
 	// Prefilled with the stored income (and the stored range through the shared draft and summary).
 	assert.match(html, /id="financial-cycle-income"[^>]*value="900\.000"|value="900\.000"[^>]*id="financial-cycle-income"/);
-	assert.match(html, /Tu período: <b>/);
+	assert.match(html, /Tu ciclo: <b>/);
 	assert.match(html, /1.30 nov · 30 días/);
 });
 
 test("the regular edit dialog keeps its title, actions and no skip checkbox", () => {
 	const html = renderEdit();
-	assert.ok(html.includes("Cambiar período"));
+	assert.ok(html.includes("Cambiar ciclo de gastos"));
 	assert.match(html, /<button type="submit"[^>]*>Guardar cambios<\/button>/);
 	assert.ok(html.includes(">Cancelar<"));
-	assert.doesNotMatch(html, /¿Seguimos con este período\?|cycle-skip|No volver a preguntar|type="checkbox"/);
+	assert.doesNotMatch(html, /¿Seguimos con este ciclo\?|cycle-skip|No volver a preguntar|type="checkbox"/);
 });
 
 test("the summary wires the prompt to the OAuth return only: the marker is cleared, the skip stored, the demo untouched", async () => {

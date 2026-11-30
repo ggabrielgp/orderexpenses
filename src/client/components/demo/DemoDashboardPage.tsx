@@ -39,7 +39,7 @@ import { DEFAULT_DEMO_SCENARIO, getDemoScenarioToday, type DemoScenario } from "
 import { useDemoPreview } from "./useDemoPreview";
 
 export function DashboardPeriodContext({ period }: { period: FinancialPeriod | null }) {
-  return period ? <p className="react-dashboard-period-context">Período: {formatPeriodLabel(period)}</p> : null;
+  return period ? <p className="react-dashboard-period-context">Ciclo: {formatPeriodLabel(period)}</p> : null;
 }
 
 /**

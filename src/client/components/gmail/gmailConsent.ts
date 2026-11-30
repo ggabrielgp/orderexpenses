@@ -67,11 +67,11 @@ const GMAIL_CONSENT_COPY: GmailConsentCopy = {
 	points: [
 		{
 			title: "Qué leemos",
-			body: "Google nos da permiso de solo lectura sobre tu Gmail. La app solo busca y procesa los avisos de Banco de Chile del período que revisas.",
+			body: "Google nos da permiso de solo lectura sobre tu Gmail. La app solo busca y procesa los avisos de Banco de Chile del ciclo que revisas.",
 		},
 		{
 			title: "Qué nunca hacemos",
-			body: "No enviamos, borramos ni modificamos correos, no publicamos nada y no guardamos tus movimientos de Gmail como historial: se vuelven a leer al revisar un período.",
+			body: "No enviamos, borramos ni modificamos correos, no publicamos nada y no guardamos tus movimientos de Gmail como historial: se vuelven a leer al revisar un ciclo.",
 		},
 		{
 			title: "Cómo salir",
@@ -79,7 +79,7 @@ const GMAIL_CONSENT_COPY: GmailConsentCopy = {
 		},
 	],
 	storageNote:
-		"Lo que tú decides aplicar —categorías, reglas, correcciones, gastos manuales y tu período— se guarda en nuestro servidor asociado a tu cuenta.",
+		"Lo que tú decides aplicar —categorías, reglas, correcciones, gastos manuales y tu ciclo— se guarda en nuestro servidor asociado a tu cuenta.",
 	acknowledgementLabel: "Entiendo qué lee la app y qué se guarda.",
 	acceptLabel: "Aceptar y conectar Gmail",
 	cancelLabel: "Cancelar",

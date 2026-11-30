@@ -76,7 +76,7 @@ export function CycleCalendar({
 	return (
 		<section
 			className="react-cycle-calendar"
-			aria-label="Calendario del período"
+			aria-label="Calendario del ciclo"
 			aria-invalid={error !== null}
 		>
 			<div className="react-cycle-calendar-nav">

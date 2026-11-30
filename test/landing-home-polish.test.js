@@ -31,8 +31,8 @@ test("hero explains the manual period sync and offers an account-free demo", () 
 	const html = render("LandingHero", { data });
 	assert.match(html, /<h1[^>]*><span>Tus comprobantes, convertidos/);
 	assert.ok(html.includes("en un resumen claro."));
-	assert.ok(html.includes("Elige tu período y sincroniza"));
-	assert.match(html, /Tu período, más claro/);
+	assert.ok(html.includes("Elige tu ciclo de gastos y sincroniza"));
+	assert.match(html, /Tu ciclo de gastos, más claro/);
 	assert.match(html, /medidor del mes/);
 	assert.match(html, /href="\/app\/demo"[^>]*>Probar demo<\/a>/);
 	assert.match(html, /Sin conectar tu cuenta/);
@@ -49,18 +49,18 @@ test("product and exactly three process steps promise available editing only", (
 	const steps = render("LandingHowItWorksSection");
 	assert.doesNotMatch(product + steps, /presupuesto|cinco pasos/);
 	assert.match(product, /id="producto"/);
-	assert.match(product, /Sincronización por período/);
+	assert.match(product, /Sincronización por ciclo/);
 	assert.match(product, /Medidor del mes y detalle/);
 	assert.match(steps, /id="como-funciona"/);
 	assert.match(steps, /en tres pasos/);
 	assert.equal((steps.match(/<li>/g) ?? []).length, 3);
-	for (const label of ["Conectar", "Tu período", "Tu medidor"]) assert.ok(steps.includes(`<h3>${label}</h3>`));
+	for (const label of ["Conectar", "Tu ciclo", "Tu medidor"]) assert.ok(steps.includes(`<h3>${label}</h3>`));
 });
 
 test("security distinguishes broad consent, filtered consultation, persistence and revocation", () => {
 	const html = render("LandingSecuritySection");
 	assert.match(html, /id="seguridad"/);
-	for (const copy of ["solo lectura de Gmail", "no se limita a los correos del banco", "perfil y correo electrónico", "La app filtra y procesa solo los avisos de Banco de Chile del período que eliges.", "tokens de acceso", "correcciones", "movimientos manuales", "categorías", "reglas", "períodos", "ingresos informados", "asociados a tu cuenta", "se procesan en memoria", "No hay un plazo de eliminación automática definido.", "Desconectar Gmail", "elimina los tokens y el perfil", "no revoca el permiso en Google", "no elimina tus datos manuales"]) assert.ok(html.includes(copy), copy);
+	for (const copy of ["solo lectura de Gmail", "no se limita a los correos del banco", "perfil y correo electrónico", "La app filtra y procesa solo los avisos de Banco de Chile del ciclo que eliges.", "tokens de acceso", "correcciones", "movimientos manuales", "categorías", "reglas", "ciclos", "ingresos informados", "asociados a tu cuenta", "se procesan en memoria", "No hay un plazo de eliminación automática definido.", "Desconectar Gmail", "elimina los tokens y el perfil", "no revoca el permiso en Google", "no elimina tus datos manuales"]) assert.ok(html.includes(copy), copy);
 	assert.match(html, /href="https:\/\/myaccount.google.com\/connections"/);
 	assert.match(html, /<details[^>]*>\s*<summary>/);
 	assert.doesNotMatch(html, /presupuesto|Acceso autorizado y acotado/);

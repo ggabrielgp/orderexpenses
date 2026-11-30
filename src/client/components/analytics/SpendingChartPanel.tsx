@@ -22,7 +22,7 @@ import {
  * A padded day outside the period is stated as outside instead of claiming a zero.
  */
 function getSpendingChartBarLabel(series: SpendingChartSeries, day: SpendingChartBar): string {
-  if (!day.isInPeriod) return `${day.label}, fuera del período`;
+  if (!day.isInPeriod) return `${day.label}, fuera del ciclo`;
   const prefix =
     series.mode === "period"
       ? `Ver detalle de ${day.titleDetail ?? day.label}`
@@ -36,7 +36,7 @@ function getSpendingChartBarLabel(series: SpendingChartSeries, day: SpendingChar
  * detail) and its total, and the explicit "outside the period" wording for a padded day.
  */
 function getSpendingChartBarTitle(day: SpendingChartBar): string {
-  if (!day.isInPeriod) return `${day.label}: fuera del período`;
+  if (!day.isInPeriod) return `${day.label}: fuera del ciclo`;
   const detail = day.titleDetail ?? day.detail;
   return `${day.label} · ${detail}: ${day.total > 0 ? formatClp(day.total) : "$0"}`;
 }
@@ -131,7 +131,7 @@ export function SpendingChartView({
             }}
             className="react-spending-chart-tabs"
             role="group"
-            aria-label="Período del gráfico de gastos"
+            aria-label="Ciclo del gráfico de gastos"
           >
             <span ref={motion?.tabsSelection?.indicatorRef} className="react-spending-chart-selection-indicator" aria-hidden="true" />
             {chart.tabs.map((tab) => (
@@ -221,9 +221,9 @@ export function SpendingChartView({
                 if (motion?.summarySelection) motion.summarySelection.containerRef.current = element;
               }}
               className="react-spending-chart-summary"
-              aria-label="Resumen de gastos del período"
+              aria-label="Resumen de gastos del ciclo"
             >
-              <h4>Resumen del período</h4>
+              <h4>Resumen del ciclo</h4>
               <span ref={motion?.summarySelection?.indicatorRef} className="react-spending-chart-selection-indicator" aria-hidden="true" />
               {totalsRows.map((row) => (
                 <div
