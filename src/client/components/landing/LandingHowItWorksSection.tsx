@@ -15,7 +15,7 @@ const steps: readonly Step[] = [
 	{
 		number: "02",
 		title: "Tu ciclo",
-		description: "Elige cuándo empieza: Mes calendario, Desde mi día de pago u Otro rango. Suma tu ingreso (es opcional) y sincroniza para consultar los comprobantes compatibles de Banco de Chile.",
+		description: "Elige cuándo empieza: Mes calendario, Desde mi día de pago u Otro rango. Suma tu ingreso (es opcional): queda solo en este navegador mientras tengas la sesión abierta y no lo guardamos. Después sincroniza para consultar los comprobantes compatibles de Banco de Chile.",
 	},
 	{
 		number: "03",

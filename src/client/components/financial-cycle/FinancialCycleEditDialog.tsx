@@ -14,6 +14,7 @@ import {
 	validateCalendarRange,
 } from "./cycleCalendar";
 import {
+	CYCLE_INCOME_BROWSER_NOTE,
 	CYCLE_INCOME_INVALID_MESSAGE,
 	createCycleEditDraft,
 	getCycleClosureNotice,
@@ -356,7 +357,7 @@ export function FinancialCycleEditDialog({
 								value={draft.incomeValue}
 								onChange={(event) => updateDraft({ incomeValue: event.target.value })}
 								disabled={isSaving}
-								aria-describedby="financial-cycle-income-help"
+								aria-describedby="financial-cycle-income-help financial-cycle-income-browser-note"
 								aria-invalid={incomeError !== null}
 							/>
 							<span className="cycle-money-unit cycle-money-suffix" aria-hidden="true">
@@ -365,6 +366,9 @@ export function FinancialCycleEditDialog({
 						</div>
 						<p className="cycle-help" id="financial-cycle-income-help">
 							Lo usamos para tu medidor. Puedes agregarlo después.
+						</p>
+						<p className="cycle-help" id="financial-cycle-income-browser-note">
+							{CYCLE_INCOME_BROWSER_NOTE}
 						</p>
 						{incomeError !== null && (
 							<p className="cycle-field-error" role="alert">

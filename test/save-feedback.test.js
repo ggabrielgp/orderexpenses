@@ -103,7 +103,7 @@ test("every save confirms with the check and success banners no longer duplicate
 	}
 	assert.match(page, /showSuccessToast\("Gasto guardado"\);\s*else setCreationNotice\(notice\)/);
 	assert.match(page, /showSuccessToast\("Ciclo actualizado"\);\s*else setCycleEditNotice\(notice\)/);
-	assert.match(page, /showSuccessToast\(actualBalance === null \? "Saldo real borrado" : "Saldo real guardado"\)/);
+	assert.match(page, /showSuccessToast\(actualBalance === null \? "Saldo real borrado" : "Saldo anotado en este navegador"\)/);
 	assert.match(page, /<SuccessToastProvider>/);
 
 	const categories = await read("src/client/components/settings/CategorySettingsDialog.tsx");

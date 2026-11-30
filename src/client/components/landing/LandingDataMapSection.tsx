@@ -82,7 +82,7 @@ export function LandingDataMapSection() {
 						<ul className="landing-data-map-promise">
 							<li>
 								<span className="material-symbols-outlined" aria-hidden="true">payments</span>
-								<span>Tu ingreso y tu saldo no llegan a nuestro servidor: quedan solo en este navegador hasta que cierras sesión. Si entras desde otro equipo, los vuelves a escribir.</span>
+								<span>Tu ingreso, tu saldo y lo que te queda no llegan a nuestro servidor: todo queda solo en este navegador mientras tengas la sesión abierta. Si entras desde otro equipo, vuelves a escribir tu ingreso y tu saldo.</span>
 							</li>
 							<li>
 								<span className="material-symbols-outlined" aria-hidden="true">add_card</span>
@@ -168,7 +168,7 @@ export function LandingDataMapSection() {
 							</ul>
 							<div className="landing-data-map-not-saved">
 								<span className="material-symbols-outlined" aria-hidden="true">block</span>
-								<p><strong>No guardamos:</strong> los gastos de tu banco, tus correos, tu ingreso ni tu saldo. Los gastos se leen cada vez que abres la app.</p>
+								<p><strong>No guardamos:</strong> los gastos de tu banco, tus correos, tu ingreso, tu saldo ni lo que te queda. Los gastos se leen cada vez que abres la app.</p>
 							</div>
 						</div>
 					</div>

@@ -6,7 +6,7 @@ Esta guía deja el proyecto listo para producción/QA usando:
 - **Turso/libSQL** como base de datos persistente.
 - **Google OAuth/Gmail API** con credenciales por variables de entorno.
 
-> Privacidad: la app no guarda el historial completo de movimientos Gmail. Sí guarda tokens OAuth, sesiones, categorías, reglas, movimientos manuales y overrides. Trata la base Turso como información privada.
+> Privacidad: la app no guarda el historial completo de movimientos Gmail. Sí guarda tokens OAuth, sesiones, categorías, reglas, movimientos manuales y overrides. Tu ingreso y tu saldo nunca se guardan en el servidor: viven solo en el navegador del usuario mientras tiene la sesión abierta y se borran al cerrar sesión. Los valores de ingreso y saldo que guardaron versiones anteriores se borran al iniciar el servidor. Trata la base Turso como información privada.
 
 ## 0. Archivos de entorno de ejemplo
 

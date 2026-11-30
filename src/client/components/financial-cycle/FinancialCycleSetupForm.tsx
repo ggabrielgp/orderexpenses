@@ -18,7 +18,7 @@ import {
   resolveCycleOption,
   type CycleOptionChoice,
 } from "./cycleOptions";
-import { parseCycleIncome, type CycleDraftPayload } from "./cycleSettings";
+import { CYCLE_INCOME_BROWSER_NOTE, parseCycleIncome, type CycleDraftPayload } from "./cycleSettings";
 // @ts-expect-error The shared JavaScript review-period contract has no TypeScript declaration.
 import { ReviewPeriod } from "../../../shared/review-period.js";
 
@@ -234,12 +234,13 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: (cycle: CycleDra
                 }}
                 onBlur={formatIncomeOnBlur}
                 disabled={isSaving}
-                aria-describedby="financial-cycle-income-help"
+                aria-describedby="financial-cycle-income-help financial-cycle-income-browser-note"
                 aria-invalid={incomeError !== null}
               />
               <span className="cycle-money-unit cycle-money-suffix" aria-hidden="true">CLP</span>
             </div>
             <p className="cycle-help" id="financial-cycle-income-help">Lo usamos para tu medidor. Puedes agregarlo después.</p>
+            <p className="cycle-help" id="financial-cycle-income-browser-note">{CYCLE_INCOME_BROWSER_NOTE}</p>
             {incomeError && <p className="cycle-field-error" role="alert">{incomeError}</p>}
           </section>
         </div>

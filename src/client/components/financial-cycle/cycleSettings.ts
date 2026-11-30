@@ -24,6 +24,9 @@ export const CYCLE_START_REQUIRED_MESSAGE = "Selecciona la fecha Desde.";
 export const CYCLE_END_REQUIRED_MESSAGE = "Selecciona la fecha Hasta.";
 export const CYCLE_END_BEFORE_START_MESSAGE =
 	"La fecha Hasta debe ser igual o posterior a la fecha Desde.";
+/** Said next to every income field (setup and edit): the income never reaches the server. */
+export const CYCLE_INCOME_BROWSER_NOTE =
+	"Tu ingreso queda solo en este navegador mientras tengas la sesión abierta. No lo guardamos.";
 export const CYCLE_INCOME_INVALID_MESSAGE = "Ingresa un monto entero positivo en CLP.";
 
 export type CycleEditDraft = {

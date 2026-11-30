@@ -38,6 +38,9 @@ export interface DashboardPaceGaugeProps {
 	accessory?: ReactNode;
 }
 
+/** Said under the figures: the income and what remains are computed in the browser and never stored. */
+export const PACE_BROWSER_NOTE = "Tu ingreso y lo que te queda se calculan en este navegador; no los guardamos.";
+
 const MONTHS_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 /** "26 nov": the last day of the period, the day before its exclusive end. */
@@ -165,6 +168,7 @@ export function DashboardPaceGauge({ pace, formatClp = defaultFormatClp, onAddIn
 						Raya: hoy
 					</span>
 				</p>}
+				{compact ? null : <p className="react-pace-gauge-browser-note">{PACE_BROWSER_NOTE}</p>}
 				{noteLine}
 			</div>
 		</section>

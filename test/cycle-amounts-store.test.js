@@ -275,7 +275,7 @@ test("the page wires the store: overlay, balance without network and sign-out", 
 	const handler = source.match(/const handleSaveActualBalance = async[\s\S]*?\n  \};/)?.[0] ?? "";
 	assert.ok(handler.includes("saveActualBalance("), handler);
 	assert.doesNotMatch(handler, /fetch|update[A-Z]\w+\(|reloadInBackground/);
-	assert.match(handler, /"Saldo real borrado" : "Saldo real guardado"/);
+	assert.match(handler, /"Saldo real borrado" : "Saldo anotado en este navegador"/);
 	// The onboarding setup form stores the income instead of PUTting it.
 	const setup = await read("src/client/components/financial-cycle/FinancialCycleSetupForm.tsx");
 	assert.match(setup, /updateFinancialCycle\(\{ selectedPeriod: cycle\.selectedPeriod \}\)/);

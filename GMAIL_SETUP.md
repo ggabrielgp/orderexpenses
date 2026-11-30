@@ -1,6 +1,6 @@
 # Gmail OAuth setup
 
-This app reads Banco de Chile emails through Gmail with read-only OAuth. It is privacy-first: Gmail-derived movements are parsed at runtime for the selected period and are not stored as a permanent transaction history. The app stores local configuration such as OAuth tokens, category rules, custom categories, manual movements, and per-movement corrections/overrides.
+This app reads Banco de Chile emails through Gmail with read-only OAuth. It is privacy-first: Gmail-derived movements are parsed at runtime for the selected period and are not stored as a permanent transaction history. The app stores local configuration such as OAuth tokens, category rules, custom categories, manual movements, and per-movement corrections/overrides. The income and the actual balance are never stored on the server: they live only in the user's browser while the session is open and are removed when signing out, and values saved by earlier versions are wiped when the server starts.
 
 The local server binds to `127.0.0.1` by default because it handles private finance and Gmail data.
 

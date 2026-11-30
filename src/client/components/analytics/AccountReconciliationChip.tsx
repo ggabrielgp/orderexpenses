@@ -21,6 +21,10 @@ export interface AccountReconciliationChipProps {
 	readOnly?: boolean;
 }
 
+/** Said next to the balance field: the balance never reaches the server. */
+export const BALANCE_BROWSER_NOTE =
+	"Tu saldo queda solo en este navegador mientras tengas la sesión abierta. No lo guardamos.";
+
 type Step = "summary" | "input";
 type HintTone = "neutral" | "warn";
 interface Hint {
@@ -119,6 +123,7 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 	const titleId = useId();
 	const inputId = useId();
 	const signId = useId();
+	const browserNoteId = useId();
 	const rootRef = useRef<HTMLDivElement>(null);
 	const chipRef = useRef<HTMLButtonElement>(null);
 	const panelRef = useRef<HTMLDivElement>(null);
@@ -358,7 +363,7 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 									autoComplete="off"
 									value={inputValue}
 									placeholder="Ej. 495.070"
-									aria-describedby={signId}
+									aria-describedby={`${signId} ${browserNoteId}`}
 									disabled={isSaving}
 									data-autofocus=""
 									onChange={handleInputChange}
@@ -372,6 +377,10 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 							<input type="checkbox" checked={negative} onChange={(event) => setNegative(event.target.checked)} disabled={isSaving} />
 							<span>Saldo en negativo (estoy usando mi línea de crédito)</span>
 						</label>
+						<p className="react-recon-hint is-neutral" id={browserNoteId}>
+							<InfoIcon />
+							<span>{BALANCE_BROWSER_NOTE}</span>
+						</p>
 						<p className="react-recon-hint is-neutral">
 							<InfoIcon />
 							<span>

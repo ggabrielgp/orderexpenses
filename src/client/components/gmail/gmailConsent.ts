@@ -55,9 +55,11 @@ export const GMAIL_CONSENT_ALREADY_CONNECTED_MESSAGE =
  *   grants read access to the whole mailbox and the app itself filters Banco de Chile emails.
  * - Imported movements are re-derived per period and not kept as history.
  * - Data the user applies (categories, counterparty rules, movement corrections, manual expenses,
- *   financial cycle) lives in the server database keyed by the account email (`src/db.js`
+ *   cycle dates) lives in the server database keyed by the account email (`src/db.js`
  *   tables `categories`, `counterparty_category_rules`, `movement_overrides`, `manual_movements`,
- *   `financial_periods`, `financial_preferences`). Nothing is kept in the browser.
+ *   `financial_periods`, `financial_preferences`). The income, the actual balance and what remains are
+ *   not stored by the server: they live only in this browser (`cycleAmounts.ts`) while the session is
+ *   open and are removed on sign-out, so the note says so too.
  * - Disconnecting Gmail (Configuración → Perfil) deletes tokens and profile only
  *   (`disconnectGoogle` in `src/gmail.js`). No "delete my data" path exists, so the copy never
  *   promises one.
@@ -79,7 +81,7 @@ const GMAIL_CONSENT_COPY: GmailConsentCopy = {
 		},
 	],
 	storageNote:
-		"Lo que tú decides aplicar —categorías, reglas, correcciones, gastos manuales y tu ciclo— se guarda en nuestro servidor asociado a tu cuenta.",
+		"Lo que tú decides aplicar —categorías, reglas, correcciones, gastos manuales y las fechas de tu ciclo— se guarda en nuestro servidor, ligado a tu cuenta. Tu ingreso, tu saldo y lo que te queda no se guardan: quedan solo en este navegador mientras tengas la sesión abierta.",
 	acknowledgementLabel: "Entiendo qué lee la app y qué se guarda.",
 	acceptLabel: "Aceptar y conectar Gmail",
 	cancelLabel: "Cancelar",

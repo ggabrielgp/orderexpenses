@@ -246,6 +246,12 @@
 	color: var(--color-ink-muted, #59647a);
 }
 
+.react-pace-gauge-browser-note {
+	margin: 0;
+	font-size: 13px;
+	color: var(--color-ink-muted, #59647a);
+}
+
 /* Without income there is no ring: a single left-aligned block with the spent figure as the number. */
 .react-pace-gauge--none {
 	grid-template-columns: minmax(0, 1fr);
@@ -349,6 +355,10 @@
 	}
 
 	.react-pace-gauge:not(.react-pace-gauge--none):not(.react-pace-gauge--compact) :is(.react-pace-gauge-facts, .react-pace-gauge-notes) {
+		justify-self: stretch;
+	}
+
+	.react-pace-gauge:not(.react-pace-gauge--none):not(.react-pace-gauge--compact) .react-pace-gauge-browser-note {
 		justify-self: stretch;
 	}
 }

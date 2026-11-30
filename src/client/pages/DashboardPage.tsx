@@ -1141,7 +1141,7 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
     publishCycleAmounts(
       saveActualBalance(browserStorage(), email, selectedPeriod!, actualBalance, new Date(), cycleAmountsRef.current).store,
     );
-    showSuccessToast(actualBalance === null ? "Saldo real borrado" : "Saldo real guardado");
+    showSuccessToast(actualBalance === null ? "Saldo real borrado" : "Saldo anotado en este navegador");
   };
   const periodAnalytics = getPeriodAnalytics(state.data.transactions);
   const spendingByKind = summarizeRecognizedExpensesByKind(state.data.transactions);
