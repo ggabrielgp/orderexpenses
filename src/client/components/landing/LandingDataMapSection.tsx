@@ -22,7 +22,7 @@ const flowSteps: readonly FlowStep[] = [
 	},
 	{
 		title: "Eliges una categoría",
-		description: "Al cambiar la categoría de un movimiento se guarda una corrección solo para ese movimiento.",
+		description: "Al cambiar la categoría de un movimiento se guarda una corrección con la referencia de ese comprobante, no una copia del gasto.",
 	},
 	{
 		title: "Marcas «Usar siempre»",
@@ -42,6 +42,29 @@ const savedItems: readonly SavedItem[] = [
 	{ icon: "palette", title: "Categorías y colores", description: "Las categorías que creas y su color." },
 	{ icon: "event_repeat", title: "Ciclo de gastos e ingreso", description: "El rango que eliges, tu ingreso y el saldo real que informas." },
 	{ icon: "key", title: "Sesión y conexión con Google", description: "Tu sesión y el acceso de solo lectura, con nombre, correo y foto." },
+];
+
+interface MatchKind {
+	term: string;
+	description: string;
+}
+
+// How saved decisions find their expense (src/movements.js): every Gmail movement gets a movementKey hashed from
+// its receipt identifier on each load; overrides are stored under that key with only the changed fields, and
+// counterparty rules under the normalized counterparty name.
+const matchKinds: readonly MatchKind[] = [
+	{
+		term: "Por movimiento",
+		description: "Una corrección o un movimiento oculto se guarda con la referencia del comprobante, un código calculado desde su identificador, y solo los campos que cambiaste. Al cargar, cada gasto vuelve a calcular su referencia y, si coincide, se le aplica lo tuyo.",
+	},
+	{
+		term: "Por comercio",
+		description: "Una regla guarda el nombre del comercio y la categoría. Se aplica a cada gasto cuyo comercio coincide, sin importar mayúsculas ni tildes.",
+	},
+	{
+		term: "Sin coincidencia",
+		description: "Si un comprobante ya no aparece en tu correo, lo que guardaste para él no se muestra: no hay una copia del gasto que mostrar.",
+	},
 ];
 
 /** Animated data map: how a category decision is saved and reused, and what the app stores. */
@@ -134,6 +157,52 @@ export function LandingDataMapSection() {
 								<p><strong>No se guarda:</strong> los comprobantes de Gmail. Se leen y se procesan cada vez que cargas tu ciclo.</p>
 							</div>
 						</div>
+					</div>
+				</RevealOnScroll>
+				<RevealOnScroll>
+					<div className={`landing-data-map-stage landing-data-map-match${isPaused ? " is-paused" : ""}`}>
+						<div className="landing-data-map-match-copy">
+							<h3 id="data-map-match-title">Cómo se une lo guardado con tu gasto</h3>
+							<p>Tus gastos de Gmail no quedan en nuestra base de datos: se arman desde el correo cada vez que cargas tu ciclo. Lo que se guarda es tu decisión, con una referencia para volver a encontrar ese gasto.</p>
+						</div>
+						<div className="landing-data-map-match-visual" aria-hidden="true">
+							<div className="landing-data-map-match-card landing-data-map-match-source">
+								<span className="landing-data-map-match-label">
+									<span className="material-symbols-outlined">mail</span>
+									Desde tu correo, al cargar
+								</span>
+								<strong>Café Central</strong>
+								<span>$4.500 · 12 nov</span>
+								<span className="landing-data-map-ref">ref. 7f3a…</span>
+							</div>
+							<span className="landing-data-map-match-link material-symbols-outlined">link</span>
+							<div className="landing-data-map-match-card landing-data-map-match-saved">
+								<span className="landing-data-map-match-label">
+									<span className="material-symbols-outlined">database</span>
+									Guardado en tu cuenta
+								</span>
+								<span className="landing-data-map-ref">ref. 7f3a…</span>
+								<strong>Categoría: Café y salidas</strong>
+								<span>sin monto ni fecha</span>
+							</div>
+							<span className="landing-data-map-match-down material-symbols-outlined">south</span>
+							<div className="landing-data-map-match-card landing-data-map-match-result">
+								<span className="landing-data-map-match-label">
+									<span className="material-symbols-outlined">visibility</span>
+									Lo que ves
+								</span>
+								<strong>Café Central · $4.500</strong>
+								<span className="landing-data-map-chip">Café y salidas</span>
+							</div>
+						</div>
+						<dl className="landing-data-map-match-kinds">
+							{matchKinds.map((kind) => (
+								<div key={kind.term}>
+									<dt>{kind.term}</dt>
+									<dd>{kind.description}</dd>
+								</div>
+							))}
+						</dl>
 					</div>
 				</RevealOnScroll>
 			</div>

@@ -31,6 +31,11 @@ category decision travels: a Gmail receipt is processed on load and not stored, 
 saves a correction for that movement, **Usar siempre para** saves a counterparty rule, and the next
 load applies it (a movement's own correction still wins, as in `src/movements.js`). Beside it, a list
 names every kind of data stored in the user's account and states that Gmail receipts are not stored.
+Below, **Cómo se une lo guardado con tu gasto** animates the join at load time: the receipt rebuilt
+from the email and the saved decision share the same reference (`movementKey`, hashed from the
+receipt identifier), so the stored correction holds only the changed fields, never the amount.
+It also explains matches **Por comercio** (normalized counterparty name) and **Sin coincidencia**
+(a receipt no longer in the mailbox shows nothing, because no copy of the expense exists).
 The 12-second loop starts once the section is visible, has a **Pausar animación** toggle, and
 reduced-motion preferences show its final state without animation or toggle. The diagram is
 `aria-hidden`; the numbered steps carry the same content. Focused check:

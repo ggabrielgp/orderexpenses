@@ -56,6 +56,24 @@ test("S2: the map lists every saved kind of data and what is not stored", () => 
 	assert.doesNotMatch(plain(section), /\bper[ií]odos?\b|localmente|en tu dispositivo|presupuesto/i);
 });
 
+test("S6: the match block explains how a saved decision joins its expense at load time", () => {
+	const block = section.match(/<div class="landing-data-map-stage landing-data-map-match[^"]*"[\s\S]*?<\/dl>/)?.[0] ?? "";
+	assert.ok(block, "match block is a pausable stage");
+	assert.match(block, /<h3[^>]*>Cómo se une lo guardado con tu gasto<\/h3>/);
+	assert.match(block, /class="landing-data-map-match-visual"[^>]*aria-hidden="true"/);
+	const text = plain(block);
+	assert.match(text, /no quedan en nuestra base de datos/);
+	assert.match(text, /cada vez que cargas tu ciclo/);
+	for (const term of ["Por movimiento", "Por comercio", "Sin coincidencia"]) {
+		assert.match(block, new RegExp(`<dt>${term}</dt>`), term);
+	}
+	assert.match(text, /referencia del comprobante/);
+	assert.match(text, /solo los campos que cambiaste/);
+	assert.match(text, /sin importar mayúsculas ni tildes/);
+	assert.match(text, /sin monto ni fecha/);
+	assert.doesNotMatch(text, /nadie (los )?puede ver/i);
+});
+
 test("S5: the animation is decorative, pausable and starts paused until the section is visible", () => {
 	assert.match(section, /class="landing-data-map-visual"[^>]*aria-hidden="true"/);
 	assert.match(section, /<button[^>]*aria-pressed="false"[^>]*>Pausar animación<\/button>/);
