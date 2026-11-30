@@ -86,7 +86,9 @@
 	opacity: 0;
 }
 
-/* Smooth theme switch: View Transitions API radial clip-path + CSS fallback */
+/* Theme switch: while the "$" rain plays (useTheme + theme/dollarRain*.ts) the old layer goes on top
+   of the new one with a mask of "$"-shaped holes; those rules are injected per run, scoped by the
+   `theme-dollar-rain-active` class on <html>, and win over the z-index values below. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
 	animation: none;

@@ -1,4 +1,4 @@
-import { useId, type MouseEvent } from "react";
+import { useId } from "react";
 import { useTheme } from "../../theme/useTheme";
 
 export interface ThemeToggleProps {
@@ -15,13 +15,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
 	const isDark = resolvedTheme === "dark";
 	const label = isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
 
-	const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-		const rect = event.currentTarget.getBoundingClientRect();
-		toggleTheme({
-			x: rect.left + rect.width / 2,
-			y: rect.top + rect.height / 2,
-		});
-	};
+	const handleClick = () => toggleTheme();
 
 	return (
 		<button

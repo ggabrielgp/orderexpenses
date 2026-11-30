@@ -202,8 +202,9 @@ test("LandingHeader, AppHeader and OnboardingConnect expose the theme toggle wit
 	assert.match(toggle, /data-theme-state/);
 	assert.match(toggle, /useId/);
 	assert.match(toggle, /<mask\b/);
-	assert.match(toggle, /getBoundingClientRect\(\)/);
-	assert.match(toggle, /toggleTheme\(\{/);
+	// The switch is the "$" rain from the bottom: it needs no click origin any more.
+	assert.match(toggle, /toggleTheme\(\)/);
+	assert.doesNotMatch(toggle, /getBoundingClientRect\(\)/);
 });
 
 test("CategoryDistributionPanel and BrandMark adapt colors for dark mode", async () => {

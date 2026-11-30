@@ -9,33 +9,17 @@ import {
 	type ResolvedTheme,
 	type ThemePreference,
 } from "./theme";
+import { prepareDollarRain, switchThemeWithDollarRain } from "./dollarRainEffect";
 
 interface ThemeSnapshot {
 	preference: ThemePreference;
 	resolvedTheme: ResolvedTheme;
 }
 
-export interface ThemeTransitionOrigin {
-	x: number;
-	y: number;
-}
-
-interface ViewTransitionLike {
-	ready: Promise<void>;
-	finished: Promise<void>;
-}
-
-type DocumentWithViewTransition = Document & {
-	startViewTransition?: (callback: () => void) => ViewTransitionLike;
-};
-
 const DARK_MEDIA_QUERY = "(prefers-color-scheme: dark)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-const VIEW_TRANSITION_DURATION_MS = 700;
-const FALLBACK_TRANSITION_DURATION_MS = 560;
 
 let initialized = false;
-let fallbackTransitionTimer: number | undefined;
 let currentSnapshot: ThemeSnapshot = {
 	preference: "system",
 	resolvedTheme: "light",
@@ -79,6 +63,7 @@ function updateSnapshot(preference: ThemePreference, systemPrefersDark: boolean)
 function ensureInitialized(): void {
 	if (initialized || typeof window === "undefined") return;
 	initialized = true;
+	prepareDollarRain();
 
 	const preference = readStoredThemePreference();
 	const systemPrefersDark = getSystemPrefersDark();
@@ -130,57 +115,19 @@ export function setThemePreference(preference: ThemePreference): void {
 	updateSnapshot(preference, getSystemPrefersDark());
 }
 
-export function toggleThemeMode(origin?: ThemeTransitionOrigin): void {
+/**
+ * Toggles light/dark with a rain of big "$" signs: each one is a window onto the incoming theme, they
+ * pile up and swell until the new theme fills the screen (about 0.9 s). With reduced motion the switch
+ * is instant; without View Transitions it is instant plus a CSS crossfade.
+ */
+export function toggleThemeMode(): void {
 	ensureInitialized();
 	const next = getNextTheme(currentSnapshot.resolvedTheme);
-
 	if (typeof window === "undefined" || typeof document === "undefined" || prefersReducedMotion()) {
 		setThemePreference(next);
 		return;
 	}
-
-	const doc = document as DocumentWithViewTransition;
-	if (typeof doc.startViewTransition === "function") {
-		const x = origin?.x ?? window.innerWidth / 2;
-		const y = origin?.y ?? window.innerHeight / 2;
-		const endRadius = Math.hypot(
-			Math.max(x, window.innerWidth - x),
-			Math.max(y, window.innerHeight - y),
-		);
-
-		const transition = doc.startViewTransition(() => {
-			setThemePreference(next);
-		});
-
-		transition.ready
-			.then(() => {
-				document.documentElement.animate(
-					{
-						clipPath: [
-							`circle(0px at ${x}px ${y}px)`,
-							`circle(${endRadius}px at ${x}px ${y}px)`,
-						],
-					},
-					{
-						duration: VIEW_TRANSITION_DURATION_MS,
-						easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-						pseudoElement: "::view-transition-new(root)",
-					},
-				);
-			})
-			.catch(() => {});
-		return;
-	}
-
-	if (fallbackTransitionTimer !== undefined) {
-		window.clearTimeout(fallbackTransitionTimer);
-	}
-	document.documentElement.dataset.themeTransition = "true";
-	setThemePreference(next);
-	fallbackTransitionTimer = window.setTimeout(() => {
-		delete document.documentElement.dataset.themeTransition;
-		fallbackTransitionTimer = undefined;
-	}, FALLBACK_TRANSITION_DURATION_MS);
+	switchThemeWithDollarRain(() => setThemePreference(next));
 }
 
 export function useTheme() {
