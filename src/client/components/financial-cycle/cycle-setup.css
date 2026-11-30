@@ -508,28 +508,6 @@ dialog.cycle-dialog .react-cycle-calendar-summary {
 	font-size: 14px;
 }
 
-dialog.cycle-dialog .cycle-dates {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 12px;
-}
-
-dialog.cycle-dialog .cycle-dates label {
-	display: grid;
-	gap: 6px;
-	min-width: 0;
-	color: var(--color-ink-secondary, #3f4b63);
-	font-size: 14px;
-	font-weight: 700;
-}
-
-dialog.cycle-dialog .cycle-dates input {
-	margin: 0;
-	min-height: 48px;
-	font-size: 16px;
-	font-weight: 600;
-}
-
 /* ───────── income: its own, explained field ───────── */
 
 dialog.cycle-dialog .cycle-income {

@@ -1107,7 +1107,8 @@ test("the React financial-cycle setup validates inclusive dates and reloads thro
 	assert.match(source, /ReviewPeriod\.currentMonth\(\)/);
 	assert.match(movementSummary, /ReviewPeriod\.fromInclusive\(startDate, endDate\)/);
 	assert.match(source, /<form[^>]*onSubmit=\{handleSubmit\}/);
-	assert.match(source, /type="date"/);
+	assert.match(source, /<CycleCalendar/);
+	assert.doesNotMatch(source, /type="date"/);
 	assert.match(source, /disabled=\{isSaving\}/);
 	assert.match(source, /aria-live="polite"/);
 	// The unconfigured first-login setup is a real modal through the shared helper and its own shell.
@@ -3015,19 +3016,16 @@ test("the React financial-cycle edit dialog renders the prefilled fields and sta
 		}),
 	);
 
-	// A real dialog, the same three fields as the setup form (including the inclusive end date and the
-	// income as the field renders it), and the exact labels this unit specifies.
+	// A real dialog with the same range picker as the setup form (the calendar is the only date picker,
+	// showing the inclusive end date) and the income as the field renders it.
 	assert.match(dialogMarkup, /<dialog/);
 	assert.match(dialogMarkup, /Cambiar período/);
-	assert.match(dialogMarkup, /Fecha de inicio/);
-	assert.match(dialogMarkup, /Fecha de término \(inclusive\)/);
+	assert.doesNotMatch(dialogMarkup, /Fecha de inicio|Fecha de término \(inclusive\)/);
 	assert.match(dialogMarkup, /¿Cuánto ganas al mes\? <span>\(opcional\)<\/span>/);
-	assert.equal((dialogMarkup.match(/type="date"/g) ?? []).length, 2);
-	assert.match(dialogMarkup, /value="2026-02-01"/);
-	assert.match(dialogMarkup, /value="2026-02-28"/);
+	assert.equal((dialogMarkup.match(/type="date"/g) ?? []).length, 0);
+	assert.match(dialogMarkup, /Inicio<\/dt><dd>1 de febrero de 2026<\/dd>/);
+	assert.match(dialogMarkup, /Término<\/dt><dd>28 de febrero de 2026<\/dd>/);
 	assert.match(dialogMarkup, /value="900\.000"/);
-	assert.match(dialogMarkup, /id="financial-cycle-start-date"/);
-	assert.match(dialogMarkup, /id="financial-cycle-end-date"/);
 	assert.match(dialogMarkup, /id="financial-cycle-income"/);
 	assert.match(dialogMarkup, /Guardar cambios<\/button>/);
 	assert.match(dialogMarkup, /Cancelar<\/button>/);
@@ -8688,7 +8686,7 @@ test("the React movement selection and detail surfaces add no request of their o
 	assert.doesNotMatch(selectionSource, /useState|useEffect/);
 });
 
-test("the React cycle calendar keeps date-only math timezone-safe and bounds the grid to the current year so far", async (t) => {
+test("the React cycle calendar keeps date-only math timezone-safe and bounds the grid to the selectable window", async (t) => {
 	const configPath = fileURLToPath(new URL("../vite.config.ts", import.meta.url));
 	const loadedConfig = await loadConfigFromFile(
 		{ command: "serve", mode: "test" },
@@ -8716,11 +8714,16 @@ test("the React cycle calendar keeps date-only math timezone-safe and bounds the
 	assert.equal(calendar.shiftDateOnly("2026-03-01", -1), "2026-02-28");
 	assert.equal(calendar.getCurrentDateKey(new Date(2026, 1, 28, 23, 30)), "2026-02-28");
 
-	// The selectable/navigation window is January of the current year through today; the year comes
-	// from the local date, never a hard-coded constant.
-	assert.deepEqual(calendar.getCurrentYearCalendarBounds(new Date(2026, 1, 15, 23, 30)), {
+	// The selectable/navigation window is January of the previous year through December of the next
+	// one, like a travel date picker: a cycle can start last year (a January period that began in
+	// December) and end in the future (a pay-day cycle). The years come from the local date.
+	assert.deepEqual(calendar.getCycleCalendarBounds(new Date(2026, 1, 15, 23, 30)), {
+		startDate: "2025-01-01",
+		endDate: "2027-12-31",
+	});
+	assert.deepEqual(calendar.getCycleCalendarBounds(new Date(2027, 0, 1, 0, 5)), {
 		startDate: "2026-01-01",
-		endDate: "2026-02-15",
+		endDate: "2028-12-31",
 	});
 	assert.deepEqual(
 		calendar.getCalendarMonthKeys({ startDate: "2026-01-01", endDate: "2026-03-10" }),
@@ -8753,13 +8756,21 @@ test("the React cycle calendar keeps date-only math timezone-safe and bounds the
 			label: "5 de febrero de 2026",
 		},
 	);
-	// A future day inside the period is disabled: the correction this port applies to the legacy grid.
+	// A future day outside the window is disabled; the window, not today, is the only bound.
 	const futureDay = grid.days.find((day) => day.dateKey === "2026-02-20");
 	assert.equal(futureDay.isFuture, true);
 	assert.equal(futureDay.disabled, true);
+	const openGrid = calendar.buildCalendarMonthGrid("2026-02", {
+		bounds: { startDate: "2025-01-01", endDate: "2027-12-31" },
+		range,
+		today: "2026-02-10",
+	});
+	const openFutureDay = openGrid.days.find((day) => day.dateKey === "2026-02-20");
+	assert.equal(openFutureDay.isFuture, true);
+	assert.equal(openFutureDay.disabled, false);
 
-	// The disabled rule is exactly "outside the selectable window or in the future": a day the
-	// configured cycle does not include is still selectable while it is inside the year so far.
+	// The disabled rule is exactly "outside the selectable window": a day the configured cycle does
+	// not include is still selectable while it is inside the window.
 	const partialBounds = { startDate: "2026-02-10", endDate: "2026-02-20" };
 	const partialGrid = calendar.buildCalendarMonthGrid("2026-02", {
 		bounds: partialBounds,
@@ -8811,7 +8822,7 @@ test("the React cycle calendar keeps date-only math timezone-safe and bounds the
 	);
 });
 
-test("the React cycle calendar renders the year-to-date grid, the range summary and the validation error", async (t) => {
+test("the React cycle calendar renders the bounded grid, the range summary and the validation error", async (t) => {
 	const configPath = fileURLToPath(new URL("../vite.config.ts", import.meta.url));
 	const loadedConfig = await loadConfigFromFile(
 		{ command: "serve", mode: "test" },
@@ -8846,9 +8857,26 @@ test("the React cycle calendar renders the year-to-date grid, the range summary 
 	assert.match(markup, /class="react-cycle-calendar-weekday" aria-hidden="true">L</);
 	assert.match(markup, /class="react-cycle-calendar-day react-cycle-calendar-day-selected" data-date="2026-02-15"[^>]*aria-pressed="true"[^>]*aria-current="date"/);
 	assert.doesNotMatch(dayButton(markup, "2026-02-15"), /disabled=""/);
-	// A future day inside the period is disabled even while the range still selects it.
+	// A future day inside the window is selectable, so a cycle can end after today.
 	assert.match(dayButton(markup, "2026-02-20"), /aria-pressed="true"/);
-	assert.match(dayButton(markup, "2026-02-20"), /disabled=""/);
+	assert.doesNotMatch(dayButton(markup, "2026-02-20"), /disabled=""/);
+	// A day past the window stays disabled.
+	const pastWindow = render({
+		bounds,
+		range: { startDate: "2026-03-10", endDate: "", awaitingEnd: false },
+		onSelectDate: () => {},
+		today: "2026-02-15",
+	});
+	assert.match(dayButton(pastWindow, "2026-03-20"), /disabled=""/);
+	// With no range yet, a wide window opens on today's month, not on its first month.
+	const emptyWide = render({
+		bounds: { startDate: "2025-01-01", endDate: "2027-12-31" },
+		range: { startDate: "", endDate: "", awaitingEnd: false },
+		onSelectDate: () => {},
+		today: "2026-02-15",
+	});
+	assert.match(emptyWide, /<strong aria-live="polite">febrero de 2026<\/strong>/);
+	assert.doesNotMatch(dayButton(pastWindow, "2026-03-12"), /disabled=""/);
 	assert.match(markup, /Desde el 10 de febrero de 2026 hasta el 20 de febrero de 2026\./);
 	assert.match(markup, /Inicio<\/dt><dd>10 de febrero de 2026<\/dd>/);
 	assert.match(markup, /Término<\/dt><dd>20 de febrero de 2026<\/dd>/);
@@ -8916,7 +8944,7 @@ test("the React financial-cycle setup and edit flows mount the modal setup and t
 		),
 	]);
 
-	// The setup form keeps its two date inputs and the income input, and adds the calendar over them.
+	// The setup form picks the range with the calendar alone (no duplicate native date inputs) and keeps the income input.
 	const setupFile = await readFile(
 		new URL("../src/client/components/financial-cycle/FinancialCycleSetupForm.tsx", import.meta.url),
 		"utf8",
@@ -8928,13 +8956,13 @@ test("the React financial-cycle setup and edit flows mount the modal setup and t
 	assert.match(setupSource, /<CycleCalendar/);
 	assert.match(setupSource, /validateCalendarRange/);
 	assert.match(setupSource, /selectCalendarDate/);
-	assert.match(setupSource, /type="date"/);
+	assert.doesNotMatch(setupSource, /type="date"/);
 	assert.match(setupSource, /id="financial-cycle-income"/);
 	// The setup is a real modal, not an inline section: the shared dialog helper plus the shipped
-	// `react-financial-state` card, with a current-year-to-today calendar window.
+	// `react-financial-state` card, with the travel-picker calendar window.
 	assert.match(setupSource, /<dialog/);
 	assert.match(setupSource, /syncNativeModalDialog/);
-	assert.match(setupSource, /getCurrentYearCalendarBounds/);
+	assert.match(setupSource, /getCycleCalendarBounds/);
 	assert.match(setupSource, /bounds=\{calendarBounds\}/);
 
 	// The edit dialog mounts the same calendar inside its form and keeps its fields.
@@ -8953,21 +8981,33 @@ test("the React financial-cycle setup and edit flows mount the modal setup and t
 		}),
 	);
 	assert.match(markup, /class="react-cycle-calendar"/);
-	assert.equal((markup.match(/type="date"/g) ?? []).length, 2);
+	assert.equal((markup.match(/type="date"/g) ?? []).length, 0);
 	assert.match(markup, /id="financial-cycle-income"/);
 	assert.match(markup, /Desde el 1 de febrero de 2026 hasta el 28 de febrero de 2026\./);
 	assert.match(dialogSource, /<CycleCalendar/);
-	// The edit calendar uses the same year-to-date window as the setup modal, not the stored cycle.
-	assert.match(dialogSource, /getCurrentYearCalendarBounds/);
+	// The edit calendar uses the same window as the setup modal, not the stored cycle.
+	assert.match(dialogSource, /getCycleCalendarBounds/);
 	assert.match(dialogSource, /bounds=\{calendarBounds\}/);
-	// The calendar sits inside the form, in the "Otro rango" reveal and before the date fields it
-	// augments; the income is its own section after the options.
+	// The calendar sits inside the form, in the "Otro rango" reveal, and is the only date picker; the
+	// income is its own section after the options.
 	const formSource = dialogSource.slice(
 		dialogSource.indexOf("react-financial-cycle-form"),
 		dialogSource.indexOf("react-financial-cycle-status"),
 	);
-	assert.match(formSource, /<CycleCalendar[\s\S]*?<div className="cycle-dates">/);
-	assert.match(formSource, /<div className="cycle-dates">[\s\S]*?<section className="cycle-income">/);
+	assert.doesNotMatch(formSource, /cycle-dates/);
+	assert.match(formSource, /<CycleCalendar[\s\S]*?<section className="cycle-income">/);
+
+	// An unconfigured cycle still gets the calendar in the edit dialog (no stored period required).
+	const unconfiguredMarkup = renderer.renderToStaticMarkup(
+		React.createElement(dialog.FinancialCycleEditDialog, {
+			isOpen: true,
+			cycle: { selectedPeriod: null, incomeAmount: null, completedAt: null },
+			onClose: () => {},
+			submitCycle: async () => ({ status: "saved", reloadFailed: false }),
+			onSaved: () => {},
+		}),
+	);
+	assert.match(unconfiguredMarkup, /class="react-cycle-calendar"/);
 });
 
 test("the React demo dashboard composes the read-only analytics without API, Gmail or mutations", async (t) => {

@@ -12,12 +12,12 @@ import { ReviewPeriod } from "../../../shared/review-period.js";
  *
  * All arithmetic is date-only and UTC based, so a day never shifts with the runner's timezone; "today"
  * is the viewer's local calendar date, read from the local `Date` components, which is the day the
- * person actually sees. The calendar is bounded by the current calendar year through the current
- * month (`getCurrentYearCalendarBounds`): it navigates only across those months, and every day outside
- * that window (including a future day) is disabled. The configured cycle is deliberately not the bound,
- * so a narrower stored period can still be widened to any month of the year so far. The existing
- * text/date inputs remain authoritative for a range the calendar cannot express, which is why the
- * calendar never mutates the draft on its own.
+ * person actually sees. The calendar is the only date picker of the wizard, like a travel date
+ * picker: it is bounded by January of the previous year through December of the next one
+ * (`getCycleCalendarBounds`), so a cycle can start last year or end in the future (a pay-day cycle).
+ * It navigates only across those months and every day outside that window is disabled. The configured
+ * cycle is deliberately not the bound, so a narrower stored period can still be widened. The calendar
+ * never mutates the draft on its own: the parent owns the range.
  *
  * No React import: these are decisions, not rendering.
  */
@@ -143,19 +143,19 @@ export function getReadableDate(dateKey: string): string {
 export interface CalendarBounds {
 	/** First selectable day, inclusive. */
 	startDate: string;
-	/** Last selectable day, inclusive; never in the future. */
+	/** Last selectable day, inclusive; may be in the future. */
 	endDate: string;
 }
 
 /**
- * The calendar's selectable/navigation window: January 1 of the viewer's current calendar year through
- * the viewer's local today. The year is derived from the local date and never hard-coded, so the window
- * rolls forward on its own. Both bounds are date-only strings, so the comparison that uses them never
- * shifts with a timezone.
+ * The calendar's selectable/navigation window: January 1 of the viewer's previous calendar year through
+ * December 31 of the next one. The years are derived from the local date and never hard-coded, so the
+ * window rolls forward on its own. Both bounds are date-only strings, so the comparison that uses them
+ * never shifts with a timezone.
  */
-export function getCurrentYearCalendarBounds(referenceDate: Date = new Date()): CalendarBounds {
-	const today = getCurrentDateKey(referenceDate);
-	return { startDate: `${today.slice(0, 4)}-01-01`, endDate: today };
+export function getCycleCalendarBounds(referenceDate: Date = new Date()): CalendarBounds {
+	const year = Number(getCurrentDateKey(referenceDate).slice(0, 4));
+	return { startDate: `${year - 1}-01-01`, endDate: `${year + 1}-12-31` };
 }
 
 /**
@@ -211,11 +211,11 @@ export interface CalendarDayCell {
 	label: string;
 	/** False for a day outside the calendar's selectable window or a padded leading blank cell. */
 	inBounds: boolean;
-	/** True when the day is after today; the port disables it (legacy did not). */
+	/** True when the day is after today; informational only, it does not disable the day. */
 	isFuture: boolean;
 	/** True while the day is inside the selected range (or is the pending start). */
 	selected: boolean;
-	/** True when the button must be inert: outside the window, in the future, or saving. */
+	/** True when the button must be inert: outside the selectable window. */
 	disabled: boolean;
 }
 
@@ -238,9 +238,8 @@ function isSelected(dateKey: string, startDate: string, endDate: string): boolea
 }
 
 /**
- * One month of the calendar. A day is disabled when it falls outside the selectable window or after
- * today, so the surface can never offer a day outside the current year so far or a future date the
- * data cannot yet describe.
+ * One month of the calendar. A day is disabled when it falls outside the selectable window, so the
+ * surface can never offer a day the navigation cannot reach.
  */
 export function buildCalendarMonthGrid(
 	monthKey: string,
@@ -264,7 +263,7 @@ export function buildCalendarMonthGrid(
 			inBounds,
 			isFuture,
 			selected: isSelected(dateKey, startDate, endDate),
-			disabled: !inBounds || isFuture,
+			disabled: !inBounds,
 		});
 	}
 

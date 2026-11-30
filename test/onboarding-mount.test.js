@@ -29,7 +29,7 @@ test("signed-out screen is onboarding step 1 with the trust points, demo link an
 	assert.equal((html.match(/<main/g) ?? []).length, 1);
 });
 
-test("first cycle setup offers the options with the unchanged calendar and date inputs revealed by Otro rango", () => {
+test("first cycle setup offers the options with the calendar revealed by Otro rango", () => {
 	const form = setupFormSource.slice(setupFormSource.indexOf("function FinancialCycleSetupForm"));
 	const presets = form.indexOf("<CyclePresets");
 	assert.ok(presets > 0);
@@ -37,8 +37,7 @@ test("first cycle setup offers the options with the unchanged calendar and date 
 	// Every option fills the same start/end state the inputs and the payload read.
 	assert.match(form, /onOptionChange=\{handleOptionChange\}/);
 	assert.match(form, /const applyRange = [\s\S]*?setStartDate\(range.startDate\);\s*setEndDate\(range.endDate\);/);
-	assert.match(form, /id="financial-cycle-start-date"/);
-	assert.match(form, /id="financial-cycle-end-date"/);
+	assert.doesNotMatch(form, /type="date"/);
 });
 
 test("onboarding step 3 starts only after the first cycle save and closes through the seen flag", async () => {

@@ -19,7 +19,7 @@ export interface CyclePresetsProps {
 	onPayDayChange: (payDay: number) => void;
 	/** The range the form would save; the calendar-month and pay day result lines read it. */
 	range: CyclePresetRange;
-	/** What "Otro rango" reveals: the calendar and the start/end inputs, owned by the form. */
+	/** What "Otro rango" reveals: the range calendar, owned by the form. */
 	customPane?: ReactNode;
 	/** Disables every control while a save is in flight. */
 	disabled?: boolean;

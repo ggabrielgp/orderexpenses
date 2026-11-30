@@ -9,14 +9,13 @@ import {
 } from "./cycleCalendar";
 
 /**
- * The calendar half of the period wizard: a Monday-first month grid bounded by the current calendar
- * year through the current month, with a two-click start/end range, a range summary and the date
+ * The period wizard's only date picker: a Monday-first month grid bounded by January of the previous year through December of the next one, with a two-click start/end range, a range summary and the date
  * validation error.
  *
  * It renders only the decisions the pure module made (`buildCalendarMonthGrid`, `getCalendarRangeSummary`):
- * the parent owns the range state, so the calendar never edits the draft on its own and the existing
- * date/income inputs keep their unchanged submit behaviour. Days outside the selectable window or after
- * today are disabled; the selected days carry `aria-pressed` and today carries `aria-current`. The
+ * the parent owns the range state, so the calendar never edits the draft on its own and the form keeps its
+ * unchanged submit behaviour. Days outside the selectable window are disabled (future days inside it
+ * are selectable); the selected days carry `aria-pressed` and today carries `aria-current`. The
  * visible month is bounded to the window's own months, so navigation never walks past it, even while the
  * configured cycle is narrower.
  *
@@ -48,13 +47,15 @@ export function CycleCalendar({
 }: CycleCalendarProps) {
 	const resolvedToday = today ?? getCurrentDateKey();
 	const monthKeys = useMemo(() => getCalendarMonthKeys(bounds), [bounds]);
-	// The visible month starts on the range's own month when it is reachable, and on the window's
-	// first month otherwise. It never leaves the bounded `monthKeys` list.
+	// The visible month starts on the range's own month when it is reachable, then on today's month,
+	// and on the window's first month otherwise. It never leaves the bounded `monthKeys` list.
 	const defaultMonthKey = useMemo(() => {
 		const rangeMonthKey = range.startDate ? range.startDate.slice(0, 7) : "";
 		if (rangeMonthKey && monthKeys.includes(rangeMonthKey)) return rangeMonthKey;
+		const todayMonthKey = resolvedToday.slice(0, 7);
+		if (monthKeys.includes(todayMonthKey)) return todayMonthKey;
 		return monthKeys[0] ?? bounds.startDate.slice(0, 7);
-	}, [range.startDate, monthKeys, bounds.startDate]);
+	}, [range.startDate, monthKeys, bounds.startDate, resolvedToday]);
 	const [requestedMonthKey, setRequestedMonthKey] = useState(defaultMonthKey);
 	const activeMonthKey = monthKeys.includes(requestedMonthKey) ? requestedMonthKey : defaultMonthKey;
 	const monthIndex = monthKeys.indexOf(activeMonthKey);

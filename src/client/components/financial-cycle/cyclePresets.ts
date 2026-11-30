@@ -3,7 +3,7 @@
  *
  * Dates are ISO `YYYY-MM-DD` strings built by hand and day arithmetic uses `Date.UTC`, so nothing
  * depends on the runner's timezone and no date-only string is ever parsed by `new Date(string)`.
- * The end date is inclusive, matching the `#financial-cycle-end-date` input.
+ * The end date is inclusive, matching the range calendar's end date.
  */
 
 /** A calendar day in the viewer's local date; `month` is 1..12. */

@@ -9,7 +9,7 @@ import { inferCycleOption, resolveCycleOption, type CycleOptionChoice } from "./
 import { confirmSignInPeriod } from "./signInPeriodPrompt";
 import {
 	createCalendarRange,
-	getCurrentYearCalendarBounds,
+	getCycleCalendarBounds,
 	selectCalendarDate,
 	validateCalendarRange,
 } from "./cycleCalendar";
@@ -38,7 +38,7 @@ import type { FinancialCycleResponse } from "../../api/types";
  * The structure is the first-cycle setup's (S20): "¿Cuándo empieza tu período?" with three options that
  * reveal only what they need, the optional income as its own field, and a sticky footer with the
  * chosen period. It opens on the option that produces the configured range (a historical range opens
- * on "Otro rango" with the calendar and both date inputs), and its save, validation and messages are
+ * on "Otro rango" with the range calendar), and its save, validation and messages are
  * the ones it always had.
  *
  * It is a real modal through the same `syncNativeModalDialog` helper as the movement, Gmail, settings
@@ -119,10 +119,10 @@ export function FinancialCycleEditDialog({
 	// Closing keeps the last cycle rendered through the CSS exit, then releases it. The effects and the
 	// submit below keep reading the live `cycle`.
 	const shown = useRetainedWhileClosing(isOpen ? cycle : null);
-	// The calendar's selectable/navigation window is the current calendar year through the current
-	// month, so a stored cycle narrower than the year so far can still be widened. It is frozen for the
+	// The calendar's selectable/navigation window is January of the previous year through December of the next one,
+	// so a stored cycle can be widened, start last year or end in the future. It is frozen for the
 	// life of the dialog so a midnight rollover cannot re-anchor the grid mid-edit.
-	const calendarBounds = useMemo(() => getCurrentYearCalendarBounds(), []);
+	const calendarBounds = useMemo(() => getCycleCalendarBounds(), []);
 	// Derived during render rather than filled by an effect, so an open dialog never renders empty
 	// fields first and the prefilled values are what the markup shows.
 	const [draft, setDraft] = useState<CycleEditDraft>(() => createCycleEditDraft(cycle));
@@ -317,9 +317,8 @@ export function FinancialCycleEditDialog({
 						<p className="cycle-why">{signIn ? SIGN_IN_WHY : "¿Cuándo empieza tu período?"}</p>
 					</header>
 					<FinancialCycleClosureNote cycle={shownCycle} draft={draft} />
-					{/* One question, three options; each reveals only what it needs. The calendar and the
-					    date inputs live in "Otro rango", bounded by the current year through the current
-					    month rather than by the stored cycle. */}
+					{/* One question, three options; each reveals only what it needs. The range calendar
+					    lives in "Otro rango", bounded by its own window rather than by the stored cycle. */}
 					<CyclePresets
 						option={option}
 						onOptionChange={handleOptionChange}
@@ -329,47 +328,14 @@ export function FinancialCycleEditDialog({
 						disabled={isSaving}
 						customPane={
 							<>
-								{shownCycle.selectedPeriod && (
-									<CycleCalendar
-										bounds={calendarBounds}
-										range={calendarRange}
-										onSelectDate={handleCalendarSelect}
-										disabled={isSaving}
-										error={calendarError}
-									/>
-								)}
-								{/* The same fields and ids the setup form uses. The two forms cannot be on screen at
-								    the same time: the setup form is the unconfigured state and this dialog is the ready one. */}
-								<div className="cycle-dates">
-									<label htmlFor="financial-cycle-start-date">
-										<span>Fecha de inicio</span>
-										<input
-											id="financial-cycle-start-date"
-											type="date"
-											value={draft.startDate}
-											onChange={(event) => {
-												updateDraft({ startDate: event.target.value });
-												setCalendarError(null);
-											}}
-											disabled={isSaving}
-											required
-										/>
-									</label>
-									<label htmlFor="financial-cycle-end-date">
-										<span>Fecha de término (inclusive)</span>
-										<input
-											id="financial-cycle-end-date"
-											type="date"
-											value={draft.endDate}
-											onChange={(event) => {
-												updateDraft({ endDate: event.target.value });
-												setCalendarError(null);
-											}}
-											disabled={isSaving}
-											required
-										/>
-									</label>
-								</div>
+								{/* The calendar is the only date picker, the same one the setup form uses. */}
+								<CycleCalendar
+									bounds={calendarBounds}
+									range={calendarRange}
+									onSelectDate={handleCalendarSelect}
+									disabled={isSaving}
+									error={calendarError}
+								/>
 							</>
 						}
 					/>

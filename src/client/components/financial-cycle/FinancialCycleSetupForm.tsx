@@ -10,7 +10,7 @@ import { CyclePresets } from "./CyclePresetsControl";
 import { CycleCalendar } from "./FinancialCycleCalendar";
 import {
   createCalendarRange,
-  getCurrentYearCalendarBounds,
+  getCycleCalendarBounds,
   selectCalendarDate,
   validateCalendarRange,
 } from "./cycleCalendar";
@@ -42,11 +42,11 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: () => void }) {
     syncNativeModalDialog(dialogRef.current, isOpen);
   }, [isOpen]);
   // The configured review period for a first setup is the current month: it is the range the form
-  // starts on. The calendar's own navigation and selectable bounds are the current year through the
-  // current month, so a historical range the default does not cover is still reachable. Both are
+  // starts on. The calendar's own navigation and selectable bounds are January of the previous year through December of the next one,
+  // so a historical or future range the default does not cover is still reachable. Both are
   // frozen for the life of the form so a midnight rollover cannot re-anchor either mid-edit.
   const configuredPeriod = useMemo(() => ReviewPeriod.currentMonth().toJSON(), []);
-  const calendarBounds = useMemo(() => getCurrentYearCalendarBounds(), []);
+  const calendarBounds = useMemo(() => getCycleCalendarBounds(), []);
   const presetToday = useMemo(() => todayInSantiago(new Date()), []);
   const [startDate, setStartDate] = useState(configuredPeriod.startDate);
   const [endDate, setEndDate] = useState<string>(ReviewPeriod.create(configuredPeriod).visibleEndDate);
@@ -188,8 +188,8 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: () => void }) {
             <h2 id="react-financial-setup-title" className="cycle-title">¿Cuándo empieza tu período?</h2>
             <p className="cycle-why">Así sabemos cuánto del período pasó y cuánto te queda.</p>
           </header>
-          {/* One question, three options; each reveals only what it needs. The date inputs and the
-              calendar live in "Otro rango", and every option fills the same start/end state below. */}
+          {/* One question, three options; each reveals only what it needs. The range calendar
+              lives in "Otro rango", and every option fills the same start/end state below. */}
           <CyclePresets
             option={option}
             onOptionChange={handleOptionChange}
@@ -199,8 +199,8 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: () => void }) {
             disabled={isSaving}
             customPane={
               <>
-                {/* The calendar augments the text inputs; it never replaces them. It is bounded to the
-                    current year through the current month, so any month of the year so far is selectable. */}
+                {/* The calendar is the only date picker, like a travel date picker: two clicks pick start
+                    and end, from January of last year through December of next year. */}
                 <CycleCalendar
                   bounds={calendarBounds}
                   range={calendarRange}
@@ -208,36 +208,6 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: () => void }) {
                   disabled={isSaving}
                   error={calendarError}
                 />
-                <div className="cycle-dates">
-                  <label htmlFor="financial-cycle-start-date">
-                    <span>Fecha de inicio</span>
-                    <input
-                      id="financial-cycle-start-date"
-                      type="date"
-                      value={startDate}
-                      onChange={(event) => {
-                        setStartDate(event.target.value);
-                        setCalendarError(null);
-                      }}
-                      disabled={isSaving}
-                      required
-                    />
-                  </label>
-                  <label htmlFor="financial-cycle-end-date">
-                    <span>Fecha de término (inclusive)</span>
-                    <input
-                      id="financial-cycle-end-date"
-                      type="date"
-                      value={endDate}
-                      onChange={(event) => {
-                        setEndDate(event.target.value);
-                        setCalendarError(null);
-                      }}
-                      disabled={isSaving}
-                      required
-                    />
-                  </label>
-                </div>
               </>
             }
           />

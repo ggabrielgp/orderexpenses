@@ -230,11 +230,10 @@ test("the edit-period dialog has the same structure: options, income and a summa
 	assert.ok(payDay.includes("¿Qué día te pagan?"));
 	assert.equal((payDay.match(/type="date"/g) ?? []).length, 0);
 
-	// A historical range cannot be produced by the shortcuts: Otro rango opens with the calendar and both inputs.
+	// A historical range cannot be produced by the shortcuts: Otro rango opens with the calendar as the only date picker.
 	const custom = renderEdit({ selectedPeriod: { startDate: "2026-02-01", endDateExclusive: "2026-03-01" }, incomeAmount: null, completedAt: null });
-	assert.equal((custom.match(/type="date"/g) ?? []).length, 2);
-	assert.match(custom, /id="financial-cycle-start-date"/);
-	assert.match(custom, /id="financial-cycle-end-date"/);
+	assert.equal((custom.match(/type="date"/g) ?? []).length, 0);
+	assert.doesNotMatch(custom, /financial-cycle-start-date|financial-cycle-end-date/);
 	assert.match(custom, /class="react-cycle-calendar"/);
 	assert.match(custom, /Desde el 1 de febrero de 2026 hasta el 28 de febrero de 2026\./);
 });
@@ -242,9 +241,10 @@ test("the edit-period dialog has the same structure: options, income and a summa
 test("the setup form keeps its handlers: the same ids, the same validation, dismissal and the single income field", async () => {
 	const source = await read("src/client/components/financial-cycle/FinancialCycleSetupForm.tsx");
 	const form = source.slice(source.indexOf("function FinancialCycleSetupForm"));
-	for (const id of ["financial-cycle-start-date", "financial-cycle-end-date", "financial-cycle-income", "financial-cycle-income-help"]) {
+	for (const id of ["financial-cycle-income", "financial-cycle-income-help"]) {
 		assert.equal((form.match(new RegExp(`id="${id}"`, "g")) ?? []).length, 1, id);
 	}
+	assert.doesNotMatch(form, /type="date"/);
 	assert.ok(form.includes("¿Cuándo empieza tu período?"));
 	assert.ok(form.includes("Paso 2 de 3 · Tu período"));
 	assert.ok(form.includes("¿Cuánto ganas al mes?"));
@@ -257,7 +257,7 @@ test("the setup form keeps its handlers: the same ids, the same validation, dism
 	assert.match(form, /requestFinancialSetupDismiss\(saveLock, isSaving/);
 	// The default selection is the calendar month, so the form is valid without extra input.
 	assert.match(form, /useState<CycleOptionChoice>\("calendar"\)/);
-	// The two date inputs only live inside the Otro rango reveal.
-	assert.ok(form.indexOf("customPane=") < form.indexOf('id="financial-cycle-start-date"'));
+	// The calendar only lives inside the Otro rango reveal.
+	assert.ok(form.indexOf("customPane=") < form.indexOf("<CycleCalendar"));
 	assert.ok(form.indexOf('id="financial-cycle-income"') > form.indexOf("customPane="));
 });
