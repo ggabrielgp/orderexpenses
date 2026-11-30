@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "02-contigo-vs-nosotros.html",
+  "handoffs": {
+    "02-contigo-vs-nosotros.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-11-30T23:31:05.885Z",
+      "startedAt": "2026-11-30T23:31:11.844Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/home-data-map.md",
+      "note": "Reemplazando la sección #datos de la landing (LandingDataMapSection) por las dos tarjetas."
+    }
+  }
+}

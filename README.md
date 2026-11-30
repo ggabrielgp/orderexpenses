@@ -32,20 +32,16 @@ runtime processing from stored tokens/profile and user-authored data (including 
 and local disconnection from Google permission revocation. It states that no automatic deletion period
 is defined and links to Google's third-party connections for revocation.
 
-Between **Cómo funciona** and the security section, **Tus datos** (`#datos`) explains in plain
-language that bank expenses are not stored: they are read from the email when the app opens. Two
-statements carry the promise, and both must stay true: income and the noted account balance never reach
-the server (they stay in this browser until sign-out), the only stored amounts are manual expenses, and
-other users cannot see anything because data is tied to the user's Google account. The copy never claims that nobody else can read the data. An animated diagram
-shows the category story (open the app → choose a category → «Usar siempre para» → applied next time;
-a change to one expense still wins), next to a plain list of everything kept. Below, **¿Cómo sabe la
-app a qué gasto va tu cambio?** animates the match: each bank notice has its own code, the saved change
-is stored with a mark derived from it (`movementKey`, hashed; never the amount), and both join when the
-expense reappears. Rules join by normalized merchant name; a notice deleted from the mailbox shows
-nothing, because no copy exists.
-The 12-second loops start once visible, share a **Pausar animación** toggle, and reduced-motion
-preferences show the final state without animation or toggle. Diagrams are `aria-hidden`; the text
-carries the same content. Focused check: `node scripts/run-tests.js test/landing-data-map.test.js`.
+Between **Cómo funciona** and the security section, **Tus datos** (`#datos`) says in plain language
+that bank expenses are not stored: they are read from the email when the app opens. Two cards follow
+(artboard `design/datos-simple/02-contigo-vs-nosotros.html`): a dark **Se queda contigo** card lists
+what does not stay on our server (bank expenses, emails, income, balance and what remains; income,
+balance and remaining live only in this browser while the session is open), and a light **Guardamos**
+card lists what is kept, tied to the Google account (categories and rules, changes to an expense but
+never the amount, manual expenses with their amount, cycle dates, Google access). The copy never claims
+that nobody else can read the data or that expenses never reach the server. Chips rise in and their
+lock/check strokes draw once when the block becomes visible; reduced motion shows the final state.
+Focused check: `node scripts/run-tests.js test/landing-data-map.test.js`.
 The 12-second loop starts once the section is visible, has a **Pausar animación** toggle, and
 reduced-motion preferences show its final state without animation or toggle. The diagram is
 `aria-hidden`; the numbered steps carry the same content. Focused check:

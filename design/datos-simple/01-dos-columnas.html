@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Dos columnas — Tus datos</title>
+<style>
+	:root {
+		--canvas: #faf8ff; --surface: #ffffff; --subtle: #f1f2fc; --primary: #174ea6; --primary-rgb: 23 78 166;
+		--ink: #182033; --muted: #687086; --line: #e3e5ef; --no: #8a3b3b; --no-bg: #fbefef;
+		--ease: cubic-bezier(0.16, 1, 0.3, 1);
+		--font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+		--display: Sora, Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+	}
+	* { box-sizing: border-box; }
+	body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font); }
+	main { max-width: 1120px; margin: 0 auto; padding: 96px 32px; }
+	.eyebrow { margin: 0; color: var(--primary); font-size: .75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+	h2 { margin: 12px 0 0; font-family: var(--display); font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 600; letter-spacing: -.04em; line-height: 1.1; }
+	.lead { margin: 16px 0 0; color: var(--muted); font-size: 1.125rem; line-height: 1.6; }
+	.columns { display: grid; gap: 20px; margin-top: 48px; }
+	@media (min-width: 760px) { .columns { grid-template-columns: 1fr 1fr; gap: 28px; } }
+	.col { border: 1px solid var(--line); border-radius: 20px; background: var(--surface); padding: 28px; }
+	.col h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 1.0625rem; }
+	.col > p { margin: 0 0 18px; color: var(--muted); font-size: .9375rem; }
+	.badge { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; font-size: .9rem; font-weight: 700; }
+	.col-no .badge { background: var(--no-bg); color: var(--no); }
+	.col-yes .badge { background: rgb(var(--primary-rgb) / .1); color: var(--primary); }
+	ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+	li { display: grid; grid-template-columns: 24px 1fr; gap: 12px; align-items: baseline; border-top: 1px solid var(--line); padding: 13px 0; font-size: 1rem; line-height: 1.45; }
+	li small { display: block; color: var(--muted); font-size: .8125rem; }
+	.mark { font-weight: 700; text-align: center; }
+	.col-no .mark { color: var(--no); }
+	.col-yes .mark { color: var(--primary); }
+	.col-no li span:last-child { color: var(--ink); }
+	.note { display: grid; gap: 8px; margin-top: 28px; border-radius: 16px; background: var(--subtle); padding: 18px 22px; font-size: .9375rem; line-height: 1.6; }
+	.note p { margin: 0; }
+	.note strong { color: var(--ink); }
+	.replay { margin-top: 24px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); padding: 8px 16px; font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; }
+	.replay:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+	/* One-time stagger: each item slides in and its mark pops, once. */
+	@media (prefers-reduced-motion: no-preference) {
+		.play li { animation: item-in 520ms var(--ease) both; animation-delay: calc(var(--i) * 110ms + var(--col) * 80ms); }
+		.play li .mark { animation: mark-pop 420ms var(--ease) both; animation-delay: calc(var(--i) * 110ms + var(--col) * 80ms + 220ms); }
+	}
+	@keyframes item-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+	@keyframes mark-pop { 0% { opacity: 0; transform: scale(.4); } 70% { transform: scale(1.2); } 100% { opacity: 1; transform: scale(1); } }
+</style>
+</head>
+<body>
+<main>
+	<section aria-labelledby="t">
+		<p class="eyebrow">Tus datos</p>
+		<h2 id="t">Tus gastos del banco no se guardan.</h2>
+		<p class="lead">Los leemos de tu correo cuando abres la app, y listo.</p>
+
+		<div class="columns play" id="columns">
+			<div class="col col-no" style="--col:0">
+				<h3><span class="badge" aria-hidden="true">✕</span>No guardamos</h3>
+				<p>Nada de esto queda guardado en nuestro servidor.</p>
+				<ul>
+					<li style="--i:0"><span class="mark" aria-hidden="true">✕</span><span>Los gastos de tu banco</span></li>
+					<li style="--i:1"><span class="mark" aria-hidden="true">✕</span><span>Tus correos</span></li>
+					<li style="--i:2"><span class="mark" aria-hidden="true">✕</span><span>Tu ingreso</span></li>
+					<li style="--i:3"><span class="mark" aria-hidden="true">✕</span><span>Tu saldo</span></li>
+					<li style="--i:4"><span class="mark" aria-hidden="true">✕</span><span>Lo que te queda</span></li>
+				</ul>
+			</div>
+			<div class="col col-yes" style="--col:1">
+				<h3><span class="badge" aria-hidden="true">✓</span>Sí guardamos</h3>
+				<p>Solo tus ajustes, para no pedírtelos otra vez.</p>
+				<ul>
+					<li style="--i:0"><span class="mark" aria-hidden="true">✓</span><span>Tus categorías y reglas</span></li>
+					<li style="--i:1"><span class="mark" aria-hidden="true">✓</span><span>Los cambios que haces a un gasto<small>Nunca el monto.</small></span></li>
+					<li style="--i:2"><span class="mark" aria-hidden="true">✓</span><span>Los gastos que agregas tú<small>Con su monto, como un pago en efectivo.</small></span></li>
+					<li style="--i:3"><span class="mark" aria-hidden="true">✓</span><span>Las fechas de tu ciclo</span></li>
+					<li style="--i:4"><span class="mark" aria-hidden="true">✓</span><span>Tu acceso con Google</span></li>
+				</ul>
+			</div>
+		</div>
+
+		<div class="note">
+			<p><strong>Tu ingreso, tu saldo y lo que te queda</strong> viven solo en este navegador mientras tengas la sesión abierta.</p>
+			<p>¿Cómo recuerda tu categoría? Guardamos tu cambio con una marca del aviso del banco, no el gasto.</p>
+		</div>
+		<button class="replay" type="button" onclick="const c=document.getElementById('columns');c.classList.remove('play');void c.offsetWidth;c.classList.add('play');">Repetir animación (solo maqueta)</button>
+	</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "title": "Tus datos, simple",
+  "brief": "Reemplazar el diagrama animado de 'Tus gastos del banco no se guardan.' por un punteo simple No guardamos / Sí guardamos, animado una sola vez, inspirado en Apple (tabla Sí/No), Signal (promesa precisa) y DuckDuckGo (tarjetas cortas).",
+  "feature": "odd/tasks/home-data-map.md",
+  "artboards": [
+    { "file": "01-dos-columnas.html", "title": "01 · Dos columnas ✕ / ✓", "tradeoff": "La más directa y fácil de escanear; visualmente sobria, poco memorable", "width": 1440, "height": 900 },
+    { "file": "02-contigo-vs-nosotros.html", "title": "02 · Se queda contigo vs. Guardamos", "tradeoff": "Contraste fuerte (tarjeta oscura) que destaca lo privado; más peso visual y menos detalle por ítem", "width": 1440, "height": 900 },
+    { "file": "03-tabla-si-no.html", "title": "03 · Tabla ¿Lo guardamos? Sí/No", "tradeoff": "Máxima transparencia, dice dónde vive cada dato; más larga y más 'documento' que landing", "width": 1440, "height": 1100 }
+  ]
+}
