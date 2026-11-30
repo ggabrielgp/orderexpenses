@@ -142,20 +142,23 @@ test("Continuar with nothing changed skips the PUT; any change goes through the 
 	assert.deepEqual(submitted, [changed]);
 });
 
-test("an emptied income saves no income with the same payload rules as the edit dialog", async () => {
+test("an emptied income clears the browser income with the same payload rules as the edit dialog, and the PUT carries none", async () => {
 	const puts = [];
+	const incomes = [];
 	const submitter = settings.createCycleEditSubmitter({
-		updateCycle: async (payload) => (puts.push(payload), { ...cycle, incomeAmount: payload.incomeAmount }),
+		updateCycle: async (payload) => (puts.push(payload), { ...cycle, incomeAmount: null }),
+		saveIncome: (period, income) => void incomes.push({ period, income }),
 		reload: async () => true,
 		lock: { current: false },
 	});
 	const emptied = { ...unchangedDraft, incomeValue: "" };
 	const outcome = await prompt.confirmSignInPeriod({ cycle, draft: emptied, submitCycle: submitter });
 	assert.deepEqual(outcome, { status: "saved", reloadFailed: false });
-	assert.equal(puts.length, 1);
-	assert.deepEqual(puts[0], settings.validateCycleEditDraft(emptied).payload);
-	assert.equal(puts[0].incomeAmount, null);
-	assert.deepEqual(puts[0].selectedPeriod, { startDate: "2026-11-01", endDateExclusive: "2026-12-01" });
+	const validated = settings.validateCycleEditDraft(emptied).payload;
+	assert.equal(validated.incomeAmount, null);
+	assert.deepEqual(puts, [{ selectedPeriod: { startDate: "2026-11-01", endDateExclusive: "2026-12-01" } }]);
+	assert.equal("incomeAmount" in puts[0], false);
+	assert.deepEqual(incomes, [{ period: validated.selectedPeriod, income: null }]);
 });
 
 test("an invalid draft is refused by the existing validation and nothing is sent", async () => {

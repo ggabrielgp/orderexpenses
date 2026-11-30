@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { clearAllCycleAmounts } from "../components/financial-cycle/cycleAmounts";
 import { getSessionProfile } from "../api/client";
 import type { SessionResponse } from "../api/types";
 import { loadDemoDashboardData, type DemoDashboardData } from "../demo-data";
@@ -56,6 +57,14 @@ export function DemoDashboardRoute() {
 	return <DemoDashboardPage data={state.data} />;
 }
 
+function browserLocalStorage(): Storage | null {
+	try {
+		return typeof window === "undefined" ? null : window.localStorage;
+	} catch {
+		return null;
+	}
+}
+
 function AccountDashboardRoute() {
 	const [state, setState] = useState<LoadState>({ status: "loading" });
 	const [retryToken, setRetryToken] = useState(0);
@@ -66,7 +75,11 @@ function AccountDashboardRoute() {
 		setState({ status: "loading" });
 		getSessionProfile(controller.signal)
 			.then((session) => {
-				if (!controller.signal.aborted) setState({ status: "ready", session });
+				if (!controller.signal.aborted) {
+					// S2: without a session the browser-only amounts end too (expired or signed out elsewhere).
+					if (!session.authenticated) clearAllCycleAmounts(browserLocalStorage());
+					setState({ status: "ready", session });
+				}
 			})
 			.catch(() => {
 				if (!controller.signal.aborted) {

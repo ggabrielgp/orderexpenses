@@ -125,6 +125,9 @@ test("authenticated summary feeds the gauge from the configured cycle and offers
 	assert.equal(panels.split("<DashboardPaceGauge").length - 1, 1, "the gauge mounts once, inside the shared body");
 	assert.equal(source.split("<DashboardPaceGauge").length - 1, 0, "the page delegates the gauge mount to the shared body");
 	assert.match(source, /getDashboardPace\(\{[\s\S]*?startDate: selectedPeriod!\.startDate[\s\S]*?incomeAmount,[\s\S]*?\}\)/);
+	// The income and the balance come from the browser overlay of the server's cycle (S5), not from the response.
+	assert.match(source, /const shownCycle = overlayCycleAmounts\(state\.data\.cycle, cycleAmounts\);\s*const \{ selectedPeriod, incomeAmount \} = shownCycle;/);
+	assert.match(source, /actualBalance: shownCycle\.actualBalance \?\? null,\s*actualBalanceAt: shownCycle\.actualBalanceAt \?\? null,/);
 	assert.match(source, /onAddIncome=\{openCycleEdit\}/);
 	// Empty summary: the existing copy plus two real actions.
 	assert.match(source, /No se encontraron gastos reconocidos para este ciclo\./);

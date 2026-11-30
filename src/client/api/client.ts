@@ -14,7 +14,6 @@ import type {
 	MovementUpdateTarget,
 	SessionResponse,
 	TransactionsResponse,
-	UpdateFinancialCycleReconciliationRequest,
 	UpdateFinancialCycleRequest,
 	UpdateTransactionRequest,
 	UpsertCategoryRequest,
@@ -50,6 +49,10 @@ export function getFinancialCycle(signal?: AbortSignal) {
 	return getJson<FinancialCycleResponse>("/api/financial-cycle", signal);
 }
 
+/**
+ * Saves the configured period. Only `selectedPeriod` is sent: the income is browser-only, so even a caller
+ * that hands over more cannot put it on the wire.
+ */
 export async function updateFinancialCycle(
 	cycle: UpdateFinancialCycleRequest,
 	signal?: AbortSignal,
@@ -57,29 +60,12 @@ export async function updateFinancialCycle(
 	const response = await fetch("/api/financial-cycle", {
 		method: "PUT",
 		headers: { "content-type": "application/json" },
-		body: JSON.stringify(cycle),
+		body: JSON.stringify({ selectedPeriod: cycle.selectedPeriod }),
 		signal,
 		credentials: "same-origin",
 	});
 	if (!response.ok) {
 		throw new ApiError(`Request to /api/financial-cycle failed (${response.status})`);
-	}
-	return (await response.json()) as FinancialCycleResponse;
-}
-
-export async function updateFinancialCycleReconciliation(
-	payload: UpdateFinancialCycleReconciliationRequest,
-	signal?: AbortSignal,
-) {
-	const response = await fetch("/api/financial-cycle/reconciliation", {
-		method: "PUT",
-		headers: { "content-type": "application/json" },
-		body: JSON.stringify(payload),
-		signal,
-		credentials: "same-origin",
-	});
-	if (!response.ok) {
-		throw new ApiError(`Request to /api/financial-cycle/reconciliation failed (${response.status})`);
 	}
 	return (await response.json()) as FinancialCycleResponse;
 }
@@ -347,8 +333,12 @@ export async function upsertCounterpartyRule(
  * fetched while a new tab always starts clean. Versioned so a future shape change is not read as this
  * one; the stored response is only trusted after the shape check below.
  */
-const LEGACY_FINANCIAL_DASHBOARD_CACHE_KEY = "gastos-controlados:financial-dashboard:v1";
-const FINANCIAL_DASHBOARD_CACHE_KEY = "gastos-controlados:financial-dashboard:v2";
+const LEGACY_FINANCIAL_DASHBOARD_CACHE_KEYS = [
+	"gastos-controlados:financial-dashboard:v1",
+	// v2 entries could still hold the income the server used to answer; they are dropped, never read.
+	"gastos-controlados:financial-dashboard:v2",
+];
+const FINANCIAL_DASHBOARD_CACHE_KEY = "gastos-controlados:financial-dashboard:v3";
 // A logout invalidates even a request that resolves before navigation unmounts the page.
 let cacheGeneration = 0;
 
@@ -362,7 +352,7 @@ export function clearFinancialDashboardCache(): void {
 	cacheGeneration += 1;
 	const storage = getFinancialDashboardStorage();
 	if (!storage) return;
-	for (const key of [FINANCIAL_DASHBOARD_CACHE_KEY, LEGACY_FINANCIAL_DASHBOARD_CACHE_KEY]) {
+	for (const key of [FINANCIAL_DASHBOARD_CACHE_KEY, ...LEGACY_FINANCIAL_DASHBOARD_CACHE_KEYS]) {
 		try {
 			storage.removeItem(key);
 		} catch {
@@ -425,7 +415,7 @@ export function readFinancialDashboardCache(email: string): FinancialDashboardDa
 	let serialized: string | null;
 	try {
 		// An older entry has no owner and cannot safely be assigned to this session.
-		storage.removeItem(LEGACY_FINANCIAL_DASHBOARD_CACHE_KEY);
+		for (const key of LEGACY_FINANCIAL_DASHBOARD_CACHE_KEYS) storage.removeItem(key);
 		serialized = storage.getItem(FINANCIAL_DASHBOARD_CACHE_KEY);
 	} catch {
 		return null;

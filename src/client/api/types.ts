@@ -51,6 +51,10 @@ export interface FinancialPeriod {
 	endDateExclusive: string;
 }
 
+/**
+ * The server never persists or answers the amounts: `incomeAmount`, `actualBalance` and `actualBalanceAt` come
+ * back `null` and the dashboard takes them from the browser store (`cycleAmounts.ts`) instead.
+ */
 export interface FinancialCycleResponse {
 	selectedPeriod: FinancialPeriod | null;
 	incomeAmount: number | null;
@@ -59,14 +63,9 @@ export interface FinancialCycleResponse {
 	actualBalanceAt?: string | null;
 }
 
+/** `PUT /api/financial-cycle` body. The income is browser-only and is never part of it. */
 export interface UpdateFinancialCycleRequest {
 	selectedPeriod: FinancialPeriod;
-	incomeAmount: number | null;
-}
-
-export interface UpdateFinancialCycleReconciliationRequest {
-	period: FinancialPeriod;
-	actualBalance: number | null;
 }
 
 /**

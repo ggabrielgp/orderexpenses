@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { updateFinancialCycle } from "../../api/client";
-import type { UpdateFinancialCycleRequest } from "../../api/types";
 import { todayInSantiago } from "../analytics/dashboardPace";
 import { syncNativeModalDialog } from "../movements/CreateManualExpenseDialog";
 import { formatIncomeInput } from "../movements/manualExpense";
@@ -19,7 +18,7 @@ import {
   resolveCycleOption,
   type CycleOptionChoice,
 } from "./cycleOptions";
-import { parseCycleIncome } from "./cycleSettings";
+import { parseCycleIncome, type CycleDraftPayload } from "./cycleSettings";
 // @ts-expect-error The shared JavaScript review-period contract has no TypeScript declaration.
 import { ReviewPeriod } from "../../../shared/review-period.js";
 
@@ -34,7 +33,11 @@ export function requestFinancialSetupDismiss(
   return true;
 }
 
-export function FinancialCycleSetupForm({ onSaved }: { onSaved: () => void }) {
+/**
+ * `onSaved` receives the validated draft: the period is already stored by the server, and the caller keeps
+ * the income in the browser (`cycleAmounts.ts`), because the PUT never carries it.
+ */
+export function FinancialCycleSetupForm({ onSaved }: { onSaved: (cycle: CycleDraftPayload) => void }) {
   // Keep the form mounted while dismissed: reopening retains its draft and validation messages.
   const [isOpen, setIsOpen] = useState(true);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -122,7 +125,7 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: () => void }) {
     }
     setCalendarError(null);
 
-    let cycle: UpdateFinancialCycleRequest;
+    let cycle: CycleDraftPayload;
     try {
       cycle = createFinancialCycleSetupPayload(startDate, endDate, incomeValue);
     } catch {
@@ -135,8 +138,8 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: () => void }) {
     setIsSaving(true);
     setError(null);
     try {
-      await updateFinancialCycle(cycle);
-      onSaved();
+      await updateFinancialCycle({ selectedPeriod: cycle.selectedPeriod });
+      onSaved(cycle);
     } catch {
       saveLock.current = false;
       setError("No se pudo guardar tu ciclo de gastos. Inténtalo de nuevo.");

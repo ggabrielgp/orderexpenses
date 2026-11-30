@@ -253,7 +253,9 @@ test("the setup form keeps its handlers: the same ids, the same validation, dism
 	assert.match(form, /<CyclePeriodSummary/);
 	assert.match(form, /validateCalendarRange\(startDate, endDate\)/);
 	assert.match(form, /createFinancialCycleSetupPayload\(startDate, endDate, incomeValue\)/);
-	assert.match(form, /await updateFinancialCycle\(cycle\)/);
+	// The PUT carries the period only; the income is handed to the caller, which keeps it in the browser.
+	assert.match(form, /await updateFinancialCycle\(\{ selectedPeriod: cycle\.selectedPeriod \}\);\s*onSaved\(cycle\)/);
+	assert.doesNotMatch(form, /updateFinancialCycle\(cycle\)/);
 	assert.match(form, /requestFinancialSetupDismiss\(saveLock, isSaving/);
 	// The default selection is the calendar month, so the form is valid without extra input.
 	assert.match(form, /useState<CycleOptionChoice>\("calendar"\)/);

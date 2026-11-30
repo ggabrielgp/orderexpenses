@@ -40,7 +40,6 @@ import {
   removeTransaction,
   syncGmail,
   updateFinancialCycle,
-  updateFinancialCycleReconciliation,
   updateTransaction,
   upsertCategory,
   upsertCounterpartyRule,
@@ -147,8 +146,17 @@ import {
 import {
   createCycleEditSubmitter,
   getCycleEditNotice,
+  type CycleDraftPayload,
   type CycleEditNotice,
 } from "../components/financial-cycle/cycleSettings";
+import {
+  clearCycleAmounts,
+  overlayCycleAmounts,
+  readCycleAmounts,
+  saveActualBalance,
+  updateCycleAmounts,
+  type CycleAmountsStore,
+} from "../components/financial-cycle/cycleAmounts";
 import {
   formatPeriodLabel,
   getMovementUpdateTarget,
@@ -453,7 +461,11 @@ export function DashboardPage({ session }: DashboardPageProps) {
             href="/auth/logout"
             role="menuitem"
             className="react-account-logout"
-            onClick={clearFinancialDashboardCache}
+            onClick={() => {
+              // Sign-out ends the browser-only amounts too (S2), not just the tab's dashboard cache.
+              clearFinancialDashboardCache();
+              clearCycleAmounts(browserStorage(), profile?.email ?? "");
+            }}
           >
             <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" />
             Cerrar sesión
@@ -681,10 +693,32 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
   // Onboarding step 3 (S21): the first cycle save continues into "Paso 3 de 3 · Tu medidor", a dialog
   // that opens at once, loads until the reload yields the ready state and then shows the real gauge.
   const [firstResultPhase, setFirstResultPhase] = useState<FirstResultPhase>("idle");
-  const handleFirstCycleSaved = useCallback(() => {
+  /**
+   * The income and the actual balance of every cycle live in this browser only (S1-S3). The store is
+   * mirrored in state so a save shows at once; the cycle the dashboard uses is always the server's period
+   * overlaid with these values (`overlayCycleAmounts`).
+   */
+  const [cycleAmounts, setCycleAmounts] = useState<CycleAmountsStore>(() =>
+    readCycleAmounts(browserStorage(), email),
+  );
+  const cycleAmountsRef = useRef(cycleAmounts);
+  const publishCycleAmounts = useCallback((next: CycleAmountsStore) => {
+    cycleAmountsRef.current = next;
+    setCycleAmounts(next);
+  }, []);
+  const saveCycleIncome = useCallback(
+    (period: FinancialPeriod, incomeAmount: number | null) => {
+      publishCycleAmounts(
+        updateCycleAmounts(browserStorage(), email, period, { incomeAmount }, cycleAmountsRef.current).store,
+      );
+    },
+    [email, publishCycleAmounts],
+  );
+  const handleFirstCycleSaved = useCallback((cycle: CycleDraftPayload) => {
+    saveCycleIncome(cycle.selectedPeriod, cycle.incomeAmount);
     setFirstResultPhase(startFirstResult(hasSeenFirstResult(browserStorage())));
     retry();
-  }, [retry]);
+  }, [retry, saveCycleIncome]);
   useEffect(() => {
     setFirstResultPhase((phase) => observeFirstResult(phase, state.status));
   }, [state.status]);
@@ -831,6 +865,7 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
     () =>
       createCycleEditSubmitter({
         updateCycle: updateFinancialCycle,
+        saveIncome: saveCycleIncome,
         reload: reloadFinancialDashboard,
         lock: cycleEditLock,
         prepareIncomeOnlyReuse: (payload) => {
@@ -841,7 +876,7 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
             period === null || !mounted.current || dashboardStale.current || activeLoad.current !== null ||
             period.startDate !== payload.selectedPeriod.startDate ||
             period.endDateExclusive !== payload.selectedPeriod.endDateExclusive ||
-            initial.data.cycle.incomeAmount === payload.incomeAmount
+            overlayCycleAmounts(initial.data.cycle, cycleAmountsRef.current).incomeAmount === payload.incomeAmount
           ) return null;
           const previousCycle = initial.data.cycle;
           return (savedCycle) => {
@@ -854,7 +889,6 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
               !mounted.current || dashboardStale.current || activeLoad.current !== null || currentPeriod === null ||
               currentPeriod.startDate !== payload.selectedPeriod.startDate ||
               currentPeriod.endDateExclusive !== payload.selectedPeriod.endDateExclusive ||
-              current.data.cycle.incomeAmount !== previousCycle.incomeAmount ||
               current.data.cycle.completedAt !== previousCycle.completedAt
             ) return false;
             const merged = { ...current.data, cycle: savedCycle };
@@ -864,7 +898,7 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
           };
         },
       }),
-    [email, publishState, reloadFinancialDashboard],
+    [email, publishState, reloadFinancialDashboard, saveCycleIncome],
   );
 
   /** "edit" is the period button's dialog; "signIn" is the same dialog asking to confirm the stored period (S27). */
@@ -1072,7 +1106,9 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
     );
   }
 
-  const { selectedPeriod, incomeAmount } = state.data.cycle;
+  // The server's period and closure, with the browser's amounts for that period.
+  const shownCycle = overlayCycleAmounts(state.data.cycle, cycleAmounts);
+  const { selectedPeriod, incomeAmount } = shownCycle;
   const summary = summarizeRecognizedExpenses(state.data.transactions);
   // The hero reads the summary and the configured income the cycle already loaded, so it issues no
   // request and its balance is exactly the stated income minus the stated total.
@@ -1096,17 +1132,16 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
     incomeAmount,
     totalSpending: summary.totalSpending,
     pendingAmountCount: summary.pendingAmountCount,
-    actualBalance: state.data.cycle.actualBalance ?? null,
-    actualBalanceAt: state.data.cycle.actualBalanceAt ?? null,
+    actualBalance: shownCycle.actualBalance ?? null,
+    actualBalanceAt: shownCycle.actualBalanceAt ?? null,
     transactions: state.data.transactions,
   });
   const handleSaveActualBalance = async (actualBalance: number | null) => {
-    await updateFinancialCycleReconciliation({
-      period: selectedPeriod!,
-      actualBalance,
-    });
+    // Browser-only (S3): no request. `actualBalanceAt` is stamped now, and null when the balance is cleared.
+    publishCycleAmounts(
+      saveActualBalance(browserStorage(), email, selectedPeriod!, actualBalance, new Date(), cycleAmountsRef.current).store,
+    );
     showSuccessToast(actualBalance === null ? "Saldo real borrado" : "Saldo real guardado");
-    void reloadInBackground();
   };
   const periodAnalytics = getPeriodAnalytics(state.data.transactions);
   const spendingByKind = summarizeRecognizedExpensesByKind(state.data.transactions);
@@ -1532,7 +1567,7 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
         <Suspense fallback={null}>
           <FinancialCycleEditDialog
             isOpen={isCycleEditOpen}
-            cycle={state.data.cycle}
+            cycle={shownCycle}
             onClose={() => setIsCycleEditOpen(false)}
             submitCycle={submitCycleEdit}
             onSaved={handleCycleEdited}

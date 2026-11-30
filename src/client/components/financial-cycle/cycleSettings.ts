@@ -1,5 +1,5 @@
 import { ApiError } from "../../api/client";
-import type { FinancialCycleResponse, UpdateFinancialCycleRequest } from "../../api/types";
+import type { FinancialCycleResponse, FinancialPeriod, UpdateFinancialCycleRequest } from "../../api/types";
 import {
 	acquireInFlightLock,
 	releaseInFlightLock,
@@ -90,12 +90,20 @@ export function parseCycleIncome(value: string): number | null {
 	return incomeAmount;
 }
 
+/**
+ * What a validated draft decides: the period the server stores and the income the browser stores. Only
+ * `selectedPeriod` is ever sent; the income goes to the browser store (`cycleAmounts.ts`).
+ */
+export interface CycleDraftPayload extends UpdateFinancialCycleRequest {
+	incomeAmount: number | null;
+}
+
 export type CycleEditValidation =
-	| { ok: true; payload: UpdateFinancialCycleRequest }
+	| { ok: true; payload: CycleDraftPayload }
 	| { ok: false; message: string };
 
 /**
- * Validates a draft and produces the exact `PUT /api/financial-cycle` body.
+ * Validates a draft and produces the period for `PUT /api/financial-cycle` plus the income to keep in the browser.
  *
  * The order is the legacy wizard's — start, end, range, income — so a draft that fails more than one
  * rule reports the one the user has to fix first. A draft that fails here is an invalid draft, never
@@ -235,8 +243,13 @@ export type CycleEditSettledOutcome = Exclude<CycleEditSubmitOutcome, { status: 
 export type CycleEditSubmitter = (draft: CycleEditDraft) => Promise<CycleEditSubmitOutcome>;
 
 export interface CycleEditSubmitterDeps {
-	/** PUTs the cycle; rejects when the server refuses it. */
+	/** PUTs the cycle (the period only, never the income); rejects when the server refuses it. */
 	updateCycle: (payload: UpdateFinancialCycleRequest) => Promise<FinancialCycleResponse>;
+	/**
+	 * Keeps the income in the browser for the saved period. It runs after the PUT is confirmed and before
+	 * the summary is refreshed or reused, so what is shown already reads the new value. It must not throw.
+	 */
+	saveIncome?: (period: FinancialPeriod, incomeAmount: number | null) => void;
 	/**
 	 * The reload the financial summary publishes as `FinancialDashboardHandle.reload`, or `null` while
 	 * it has not been published. `null` is reported as a failed refresh, never as a refresh: the period
@@ -251,7 +264,7 @@ export interface CycleEditSubmitterDeps {
 	 * cycle-first reload; callers without this dependency retain that behavior.
 	 */
 	prepareIncomeOnlyReuse?: (
-		payload: UpdateFinancialCycleRequest,
+		payload: CycleDraftPayload,
 	) => ((savedCycle: FinancialCycleResponse) => boolean) | null;
 }
 
@@ -316,6 +329,7 @@ export function getCycleEditNotice(outcome: { status: "saved"; reloadFailed: boo
  */
 export function createCycleEditSubmitter({
 	updateCycle,
+	saveIncome,
 	reload,
 	lock,
 	prepareIncomeOnlyReuse,
@@ -332,15 +346,20 @@ export function createCycleEditSubmitter({
 			} catch {
 				// A missing or unsafe fast path must not prevent the normal save and reload.
 			}
-			const savedCycle = await updateCycle(validation.payload);
+			const requestedPeriod = validation.payload.selectedPeriod;
+			// The income stays in the browser: the request carries the period alone.
+			const savedCycle = await updateCycle({ selectedPeriod: requestedPeriod });
+			try {
+				saveIncome?.(requestedPeriod, validation.payload.incomeAmount);
+			} catch {
+				// A browser that cannot keep the income must not turn a stored period into a failed save.
+			}
 			let reused = false;
 			const savedPeriod = savedCycle.selectedPeriod;
-			const requestedPeriod = validation.payload.selectedPeriod;
 			if (
 				reuse !== null && savedPeriod !== null &&
 				savedPeriod.startDate === requestedPeriod.startDate &&
-				savedPeriod.endDateExclusive === requestedPeriod.endDateExclusive &&
-				savedCycle.incomeAmount === validation.payload.incomeAmount
+				savedPeriod.endDateExclusive === requestedPeriod.endDateExclusive
 			) {
 				try {
 					reused = reuse(savedCycle);

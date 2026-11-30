@@ -600,7 +600,8 @@ test("the account route remounts by identity and logout clears the tab cache bef
 	const client = await readFile(new URL("../src/client/api/client.ts", import.meta.url), "utf8");
 	assert.match(route, /<DashboardPage key=\{state\.session\.profile\?\.email\?\.trim\(\)\.toLowerCase\(\) \?\? ""\}/);
 	assert.match(page, /<FinancialSummary[\s\S]*?key=\{profile\?\.email\?\.trim\(\)\.toLowerCase\(\) \?\? ""\}[\s\S]*?email=\{profile\?\.email \?\? ""\}/);
-	assert.match(page, /href="\/auth\/logout"[\s\S]*?onClick=\{clearFinancialDashboardCache\}/);
+	// odd/tasks/browser-cycle-amounts.md S2: sign-out clears the tab cache and the browser-only amounts.
+	assert.match(page, /href="\/auth\/logout"[\s\S]*?onClick=\{\(\) => \{[\s\S]*?clearFinancialDashboardCache\(\);[\s\S]*?clearCycleAmounts\(/);
 	assert.match(page, /refreshFinancialDashboardData\(email, controller\.signal\)/);
 	assert.match(page, /loadFinancialDashboardWithCache\(email, controller\.signal\)/);
 	assert.match(page, /activeLoad\.current\?\.abort\(\)/);
@@ -1097,9 +1098,9 @@ test("the React financial-cycle setup validates inclusive dates and reloads thro
 			"/api/transactions?startDate=2028-02-29&endDateExclusive=2028-03-01",
 		]);
 		assert.equal(calls[0][1]?.method, "PUT");
+		// browser-cycle-amounts S1: the income never travels to the server, even if a caller passes it.
 		assert.deepEqual(JSON.parse(calls[0][1]?.body), {
 			selectedPeriod: { startDate: "2028-02-29", endDateExclusive: "2028-03-01" },
-			incomeAmount: 900000,
 		});
 	} finally {
 		globalThis.fetch = originalFetch;
@@ -2837,10 +2838,7 @@ test("the React financial-cycle edit submitter sends the exact PUT body, holds o
 	const second = submit(moved);
 	assert.deepEqual(await second, { status: "busy" });
 	assert.deepEqual(calls, [
-		{
-			selectedPeriod: { startDate: "2026-01-01", endDateExclusive: "2026-02-01" },
-			incomeAmount: null,
-		},
+		{ selectedPeriod: { startDate: "2026-01-01", endDateExclusive: "2026-02-01" } },
 	]);
 	settle();
 	assert.deepEqual(await first, { status: "saved", reloadFailed: false });
@@ -2877,7 +2875,6 @@ test("the React financial-cycle edit submitter sends the exact PUT body, holds o
 		assert.equal(bodies[0][1]?.method, "PUT");
 		assert.deepEqual(JSON.parse(bodies[0][1]?.body), {
 			selectedPeriod: { startDate: "2026-04-01", endDateExclusive: "2026-05-01" },
-			incomeAmount: null,
 		});
 	} finally {
 		globalThis.fetch = originalFetch;
@@ -6698,7 +6695,7 @@ test("the React authenticated header exposes one Configuración action opening t
 	// action stays the first menuitem.
 	assert.match(
 		accountMenuSource,
-		/<a\s+href="\/auth\/logout"\s+role="menuitem"\s+className="react-account-logout"\s+onClick=\{clearFinancialDashboardCache\}\s*>/,
+		/<a\s+href="\/auth\/logout"\s+role="menuitem"\s+className="react-account-logout"\s+onClick=\{\(\) => \{[\s\S]*?clearFinancialDashboardCache\(\);[\s\S]*?clearCycleAmounts\([\s\S]*?\);\s*\}\}\s*>/,
 	);
 	assert.match(accountMenuSource, /Cerrar sesión/);
 	assert.ok(

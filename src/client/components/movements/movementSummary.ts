@@ -4,13 +4,12 @@ import type {
   FinancialPeriod,
   FinancialTransaction,
   RecognizedExpenseKind,
-  UpdateFinancialCycleRequest,
 } from "../../api/types";
 import {
   getSpendingChartKindLabel,
   type SpendingChartDetailMovement,
 } from "../analytics/spendingChart";
-import { parseCycleIncome } from "../financial-cycle/cycleSettings";
+import { parseCycleIncome, type CycleDraftPayload } from "../financial-cycle/cycleSettings";
 import {
   getMovementUpdateTarget,
   normalizeLocalDateTime,
@@ -263,7 +262,7 @@ export function createFinancialCycleSetupPayload(
   startDate: string,
   endDate: string,
   incomeValue: string,
-): UpdateFinancialCycleRequest {
+): CycleDraftPayload {
   return {
     selectedPeriod: ReviewPeriod.fromInclusive(startDate, endDate).toJSON(),
     // The same rule the edit draft uses, owned by the cycle module: one income parser for both
