@@ -19,9 +19,9 @@ Branch `feat/browser-cycle-amounts`, stacked on `feat/home-data-map`.
   - Browser store: localStorage key `gastos-controlados:cycle-amounts:v1:<lowercased email>` holding `{ "<startDate>|<endDateExclusive>": { incomeAmount: int|null, actualBalance: int|null, actualBalanceAt: string|null } }`. Removed on sign-out. No legacy migration in the browser.
 
 ## Tasks
-- T1 (S1, S3, S4) server: stop persisting amounts, startup NULL migration (legacy endpoints removed per L5), tests — gentle-ai-worker — commit: pending
+- T1 (S1, S3, S4) server: stop persisting amounts, startup NULL migration (legacy endpoints removed per L5), tests — gentle-ai-worker — commit: see Log L8
 - T2 (S2, S5) client: browser store, cycle save/reconciliation wiring, sign-out clear, tests (legacy migration removed per L5) — gentle-ai-worker — commit: pending
-- T3 (S5) landing/security copy + README — inline — commit: pending (landing-home-polish pin updated to the new security phrase)
+- T3 (S5) landing/security copy + README — inline — (landing-home-polish pin updated to the new security phrase) — see Log L8
 - T4 independent verification (Risk items 1 and 3) — gentle-ai-verify — PASS S1-S6 (151/151 focused, tsc clean); minors fixed: sign-out without the click now cleared on unauthenticated load (clearAllCycleAmounts), S6 text drift
 
 ## Log
@@ -32,3 +32,4 @@ Branch `feat/browser-cycle-amounts`, stacked on `feat/home-data-map`.
 - L5: "igual mejor con los ingresos que ya estan guardados en la base simplemente los borramos y que el usuario los coloque de nuevo pero esta vez funcionando desde el navegador y ya, tampoco nos compliquemos intentando que el ingreso que estaba en bd se pase a al navegador y luego de eso borrarlo.."
 - L6: legacy endpoints and browser migration are removed; S4/S6 rewritten; verification restarted after the rework.
 - L7: T4 verify: S1-S6 met; minor: amounts survived expiry/other-tab logout → clear all cycle-amount keys whenever the app or landing sees no session.
+- L8: commits: T1 aca4aeb (server, own commit for risk items 1/3); T2 4fe0e4e (client); T3 102cabe (copy/README). Full suite 770/770, build ok. Slice boundaries: landing 89d4cfc..ae2a178, cycle amounts d812f55..102cabe; ~2.1k lines total → publish as chained PRs (landing first).
