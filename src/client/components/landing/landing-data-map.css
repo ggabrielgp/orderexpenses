@@ -357,3 +357,21 @@
 	.landing-data-map-stage * { animation: none; }
 	.landing-data-map-toggle { display: none; }
 }
+
+/* Plain-language promise under the heading (S7). */
+.landing-data-map-promise { display: grid; gap: 10px; max-width: 40rem; margin: 24px 0 0; padding: 0; list-style: none; }
+.landing-data-map-promise li {
+	display: grid;
+	grid-template-columns: 24px 1fr;
+	gap: 10px;
+	align-items: start;
+	border: 1px solid rgb(var(--marketing-primary-rgb) / .25);
+	border-radius: 14px;
+	background: var(--marketing-surface);
+	padding: 12px 14px;
+	color: var(--marketing-ink);
+	font-size: .9375rem;
+	font-weight: 500;
+	line-height: 1.55;
+}
+.landing-data-map-promise .material-symbols-outlined { color: var(--marketing-primary); font-size: 1.25rem; }

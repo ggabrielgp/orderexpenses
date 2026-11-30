@@ -17,31 +17,31 @@ interface SavedItem {
 // applied first and a movement's own correction is applied last, so the correction wins (src/movements.js).
 const flowSteps: readonly FlowStep[] = [
 	{
-		title: "Llega un comprobante",
-		description: "Al cargar tu dashboard, la app lee los avisos de Banco de Chile y arma cada movimiento en el momento. El comprobante no se guarda.",
+		title: "Abres la app",
+		description: "Leemos los avisos de Banco de Chile de tu correo y armamos tus gastos en ese momento. No los guardamos.",
 	},
 	{
 		title: "Eliges una categoría",
-		description: "Al cambiar la categoría de un movimiento se guarda una corrección con la referencia de ese comprobante, no una copia del gasto.",
+		description: "Guardamos solo tu cambio y una marca para reconocer ese gasto. El gasto no.",
 	},
 	{
 		title: "Marcas «Usar siempre»",
-		description: "Con «Usar siempre para» el comercio, se guarda una regla de contraparte con la categoría que elegiste.",
+		description: "Con «Usar siempre para» guardamos el nombre del comercio y la categoría que elegiste.",
 	},
 	{
 		title: "Se aplica sola",
-		description: "En la próxima carga, los movimientos de ese comercio llegan con su categoría. Si corregiste un movimiento puntual, la corrección de ese movimiento manda.",
+		description: "La próxima vez, los gastos de ese comercio ya llegan con su categoría. Si cambiaste un gasto en particular, se respeta ese cambio.",
 	},
 ];
 
 const savedItems: readonly SavedItem[] = [
-	{ icon: "rule", title: "Reglas de contraparte", description: "La categoría que usas siempre para un comercio." },
-	{ icon: "edit_note", title: "Correcciones", description: "Fecha, categoría, descripción, contraparte o estado que cambiaste en un movimiento." },
-	{ icon: "visibility_off", title: "Movimientos ocultos", description: "Lo que sacas con «Ocultar del dashboard»; el correo sigue en Gmail." },
-	{ icon: "add_card", title: "Gastos manuales", description: "Lo que sumas con «Agregar gasto», como un pago en efectivo." },
-	{ icon: "palette", title: "Categorías y colores", description: "Las categorías que creas y su color." },
-	{ icon: "event_repeat", title: "Ciclo de gastos e ingreso", description: "El rango que eliges, tu ingreso y el saldo real que informas." },
-	{ icon: "key", title: "Sesión y conexión con Google", description: "Tu sesión y el acceso de solo lectura, con nombre, correo y foto." },
+	{ icon: "rule", title: "Tus reglas por comercio", description: "Qué categoría usar siempre para un comercio." },
+	{ icon: "edit_note", title: "Tus cambios a un gasto", description: "Lo que cambiaste, por ejemplo la categoría o la descripción. Nunca el monto." },
+	{ icon: "visibility_off", title: "Gastos que ocultas", description: "Una marca para no mostrarlos. El aviso sigue en tu correo." },
+	{ icon: "add_card", title: "Gastos que agregas tú", description: "Lo que sumas con «Agregar gasto», con su monto, como un pago en efectivo." },
+	{ icon: "palette", title: "Tus categorías", description: "Su nombre y su color." },
+	{ icon: "event_repeat", title: "Tu ciclo, tu ingreso y tu saldo", description: "Las fechas de tu ciclo, el ingreso que declaras y, si lo anotas, el saldo de tu cuenta para compararlo con lo calculado." },
+	{ icon: "key", title: "Tu acceso con Google", description: "Tu sesión y el permiso de solo lectura de Gmail, con tu nombre, correo y foto." },
 ];
 
 interface MatchKind {
@@ -54,16 +54,16 @@ interface MatchKind {
 // counterparty rules under the normalized counterparty name.
 const matchKinds: readonly MatchKind[] = [
 	{
-		term: "Por movimiento",
-		description: "Una corrección o un movimiento oculto se guarda con la referencia del comprobante, un código calculado desde su identificador, y solo los campos que cambiaste. Al cargar, cada gasto vuelve a calcular su referencia y, si coincide, se le aplica lo tuyo.",
+		term: "Para un gasto",
+		description: "Tu cambio, o la marca de oculto, se une al gasto que tiene la misma marca.",
 	},
 	{
-		term: "Por comercio",
-		description: "Una regla guarda el nombre del comercio y la categoría. Se aplica a cada gasto cuyo comercio coincide, sin importar mayúsculas ni tildes.",
+		term: "Para un comercio",
+		description: "Tu regla se une a todos los gastos de ese comercio, aunque esté escrito con mayúsculas o tildes distintas.",
 	},
 	{
-		term: "Sin coincidencia",
-		description: "Si un comprobante ya no aparece en tu correo, lo que guardaste para él no se muestra: no hay una copia del gasto que mostrar.",
+		term: "Si el aviso ya no está",
+		description: "Si borras el aviso de tu correo, ese gasto no aparece: no tenemos una copia para mostrar.",
 	},
 ];
 
@@ -76,9 +76,19 @@ export function LandingDataMapSection() {
 			<div className="landing-shell">
 				<RevealOnScroll>
 					<div className="landing-data-map-heading">
-						<p className="landing-eyebrow">Qué se guarda</p>
-						<h2 id="data-map-title">Se guardan tus decisiones, no tus correos.</h2>
-						<p>Corrige una vez y la app lo recuerda. Así viaja una categoría desde el comprobante hasta la próxima carga.</p>
+						<p className="landing-eyebrow">Tus datos</p>
+						<h2 id="data-map-title">Tus gastos del banco no se guardan.</h2>
+						<p>Se leen de tu correo solo cuando abres la app. Guardamos solo tus ajustes, para no pedírtelos otra vez.</p>
+						<ul className="landing-data-map-promise">
+							<li>
+								<span className="material-symbols-outlined" aria-hidden="true">payments</span>
+								<span>Lo único con montos que guardamos es lo que tú escribes: tu ingreso, tu saldo y tus gastos manuales.</span>
+							</li>
+							<li>
+								<span className="material-symbols-outlined" aria-hidden="true">lock</span>
+								<span>Otros usuarios no pueden ver nada tuyo: todo queda ligado a tu cuenta de Google.</span>
+							</li>
+						</ul>
 					</div>
 				</RevealOnScroll>
 				<RevealOnScroll>
@@ -96,7 +106,7 @@ export function LandingDataMapSection() {
 									</span>
 									<span className="landing-data-map-node landing-data-map-node-live">
 										<span className="material-symbols-outlined">bolt</span>
-										Al momento
+										Al abrir
 									</span>
 									<span className="landing-data-map-node">
 										<span className="material-symbols-outlined">dashboard</span>
@@ -140,7 +150,7 @@ export function LandingDataMapSection() {
 							</button>
 						</div>
 						<div className="landing-data-map-inventory">
-							<p className="landing-data-map-inventory-title">Se guarda en el servidor, en tu cuenta</p>
+							<p className="landing-data-map-inventory-title">Lo que sí guardamos, ligado a tu cuenta</p>
 							<ul className="landing-data-map-saved">
 								{savedItems.map((item) => (
 									<li key={item.title}>
@@ -154,7 +164,7 @@ export function LandingDataMapSection() {
 							</ul>
 							<div className="landing-data-map-not-saved">
 								<span className="material-symbols-outlined" aria-hidden="true">block</span>
-								<p><strong>No se guarda:</strong> los comprobantes de Gmail. Se leen y se procesan cada vez que cargas tu ciclo.</p>
+								<p><strong>No guardamos:</strong> los gastos de tu banco ni tus correos. Se leen cada vez que abres la app.</p>
 							</div>
 						</div>
 					</div>
@@ -162,26 +172,26 @@ export function LandingDataMapSection() {
 				<RevealOnScroll>
 					<div className={`landing-data-map-stage landing-data-map-match${isPaused ? " is-paused" : ""}`}>
 						<div className="landing-data-map-match-copy">
-							<h3 id="data-map-match-title">Cómo se une lo guardado con tu gasto</h3>
-							<p>Tus gastos de Gmail no quedan en nuestra base de datos: se arman desde el correo cada vez que cargas tu ciclo. Lo que se guarda es tu decisión, con una referencia para volver a encontrar ese gasto.</p>
+							<h3 id="data-map-match-title">¿Cómo sabe la app a qué gasto va tu cambio?</h3>
+							<p>Cada aviso del banco trae un código propio. Con él creamos una marca, que no revela el monto ni la fecha. Guardamos tu cambio junto a esa marca. Cuando abres la app y el gasto vuelve a aparecer, la marca coincide y se unen.</p>
 						</div>
 						<div className="landing-data-map-match-visual" aria-hidden="true">
 							<div className="landing-data-map-match-card landing-data-map-match-source">
 								<span className="landing-data-map-match-label">
 									<span className="material-symbols-outlined">mail</span>
-									Desde tu correo, al cargar
+									Desde tu correo, al abrir
 								</span>
 								<strong>Café Central</strong>
 								<span>$4.500 · 12 nov</span>
-								<span className="landing-data-map-ref">ref. 7f3a…</span>
+								<span className="landing-data-map-ref">marca 7f3a…</span>
 							</div>
 							<span className="landing-data-map-match-link material-symbols-outlined">link</span>
 							<div className="landing-data-map-match-card landing-data-map-match-saved">
 								<span className="landing-data-map-match-label">
 									<span className="material-symbols-outlined">database</span>
-									Guardado en tu cuenta
+									Guardado
 								</span>
-								<span className="landing-data-map-ref">ref. 7f3a…</span>
+								<span className="landing-data-map-ref">marca 7f3a…</span>
 								<strong>Categoría: Café y salidas</strong>
 								<span>sin monto ni fecha</span>
 							</div>

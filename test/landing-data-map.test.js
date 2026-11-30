@@ -5,8 +5,8 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 
-// odd/tasks/home-data-map.md (S1-S5): the home shows, with an animated diagram, which user decisions are
-// saved and that Gmail receipts are only processed when the dashboard loads.
+// odd/tasks/home-data-map.md (S1-S7): the home shows, in plain language and with an animated diagram, that bank
+// expenses are read from the email when the app opens and not stored, and what the app does keep.
 let vite, html, section, css;
 
 before(async () => {
@@ -30,55 +30,62 @@ test("S3: the data map sits between Cómo funciona and Seguridad", () => {
 	const security = html.indexOf('id="seguridad"');
 	assert.ok(how < map && map < security, "order: como-funciona → datos → seguridad");
 	assert.match(section, /aria-labelledby="data-map-title"/);
-	assert.match(section, /<h2 id="data-map-title">/);
+});
+
+test("S7: the headline states the honest promise in plain words", () => {
+	assert.match(section, /<h2 id="data-map-title">Tus gastos del banco no se guardan\.<\/h2>/);
+	const text = plain(section);
+	assert.match(text, /Se leen de tu correo solo cuando abres la app\./);
+	assert.match(text, /Lo único con montos que guardamos es lo que tú escribes: tu ingreso, tu saldo y tus gastos manuales\./);
+	assert.match(text, /Otros usuarios no pueden ver nada tuyo: todo queda ligado a tu cuenta de Google\./);
+	assert.doesNotMatch(text, /nadie (m[aá]s )?(que t[uú] )?(los |la )?(puede|podr[aá]) (ver|leer)/i, "no claim the product cannot keep");
+	assert.doesNotMatch(text, /no (guardamos|almacenamos) tu informaci[oó]n monetaria/i);
 });
 
 test("S1: the category story is told step by step with the app's real labels", () => {
 	const steps = section.match(/<ol class="landing-data-map-steps"[\s\S]*?<\/ol>/)?.[0] ?? "";
 	const titles = [...steps.matchAll(/<h3>([^<]+)<\/h3>/g)].map((match) => match[1]);
-	assert.deepEqual(titles, ["Llega un comprobante", "Eliges una categoría", "Marcas «Usar siempre»", "Se aplica sola"]);
+	assert.deepEqual(titles, ["Abres la app", "Eliges una categoría", "Marcas «Usar siempre»", "Se aplica sola"]);
 	const text = plain(steps);
+	assert.match(text, /No los guardamos\./);
 	assert.match(text, /Usar siempre para/);
-	assert.match(text, /no se guarda/);
-	assert.match(text, /la corrección de ese movimiento manda/);
+	assert.match(text, /se respeta ese cambio/);
 });
 
-test("S2: the map lists every saved kind of data and what is not stored", () => {
+test("S2: the list names everything kept, with plain titles, and what is not kept", () => {
 	const saved = plain(section.match(/<ul class="landing-data-map-saved"[\s\S]*?<\/ul>/)?.[0] ?? "");
-	for (const item of ["Reglas de contraparte", "Correcciones", "Movimientos ocultos", "Gastos manuales", "Categorías y colores", "Ciclo de gastos e ingreso", "Sesión y conexión con Google"]) {
+	for (const item of ["Tus reglas por comercio", "Tus cambios a un gasto", "Gastos que ocultas", "Gastos que agregas tú", "Tus categorías", "Tu ciclo, tu ingreso y tu saldo", "Tu acceso con Google"]) {
 		assert.ok(saved.includes(item), `saved: ${item}`);
 	}
-	assert.match(saved, /Ocultar del dashboard/);
+	assert.match(saved, /Nunca el monto\./);
 	assert.match(saved, /Agregar gasto/);
+	assert.match(saved, /las fechas de tu ciclo, el ingreso que declaras y, si lo anotas, el saldo de tu cuenta/i);
 	const notSaved = plain(section.match(/class="landing-data-map-not-saved"[\s\S]*?<\/div>/)?.[0] ?? "");
-	assert.match(notSaved, /comprobantes de Gmail/i);
-	assert.match(notSaved, /cada vez que cargas/);
+	assert.match(notSaved, /No guardamos:/);
+	assert.match(notSaved, /los gastos de tu banco/);
 	assert.doesNotMatch(plain(section), /\bper[ií]odos?\b|localmente|en tu dispositivo|presupuesto/i);
 });
 
-test("S6: the match block explains how a saved decision joins its expense at load time", () => {
+test("S6: the match block explains in plain words how a change finds its expense", () => {
 	const block = section.match(/<div class="landing-data-map-stage landing-data-map-match[^"]*"[\s\S]*?<\/dl>/)?.[0] ?? "";
 	assert.ok(block, "match block is a pausable stage");
-	assert.match(block, /<h3[^>]*>Cómo se une lo guardado con tu gasto<\/h3>/);
+	assert.match(block, /<h3[^>]*>¿Cómo sabe la app a qué gasto va tu cambio\?<\/h3>/);
 	assert.match(block, /class="landing-data-map-match-visual"[^>]*aria-hidden="true"/);
 	const text = plain(block);
-	assert.match(text, /no quedan en nuestra base de datos/);
-	assert.match(text, /cada vez que cargas tu ciclo/);
-	for (const term of ["Por movimiento", "Por comercio", "Sin coincidencia"]) {
+	assert.match(text, /Cada aviso del banco trae un código propio/);
+	assert.match(text, /no revela el monto ni la fecha/);
+	for (const term of ["Para un gasto", "Para un comercio", "Si el aviso ya no está"]) {
 		assert.match(block, new RegExp(`<dt>${term}</dt>`), term);
 	}
-	assert.match(text, /referencia del comprobante/);
-	assert.match(text, /solo los campos que cambiaste/);
-	assert.match(text, /sin importar mayúsculas ni tildes/);
-	assert.match(text, /sin monto ni fecha/);
-	assert.doesNotMatch(text, /nadie (los )?puede ver/i);
+	assert.match(text, /mayúsculas o tildes distintas/);
+	assert.match(text, /no tenemos una copia para mostrar/);
 });
 
 test("S5: the animation is decorative, pausable and starts paused until the section is visible", () => {
 	assert.match(section, /class="landing-data-map-visual"[^>]*aria-hidden="true"/);
 	assert.match(section, /<button[^>]*aria-pressed="false"[^>]*>Pausar animación<\/button>/);
-	assert.match(css, /@keyframes landing-data-map-/);
 	assert.match(section, /class="landing-data-map-stage"/);
+	assert.match(css, /@keyframes landing-data-map-/);
 	assert.match(css, /\.landing-data-map-stage \*[^{]*\{[^}]*animation-play-state: paused/);
 	assert.match(css, /\.is-visible \.landing-data-map-stage:not\(\.is-paused\) \*[^{]*\{[^}]*animation-play-state: running/);
 	const reduce = css.match(/@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\n\}/)?.[0] ?? "";

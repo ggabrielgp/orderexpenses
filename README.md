@@ -26,16 +26,20 @@ runtime processing from stored tokens/profile and user-authored data (including 
 and local disconnection from Google permission revocation. It states that no automatic deletion period
 is defined and links to Google's third-party connections for revocation.
 
-Between **Cómo funciona** and the security section, **Qué se guarda** (`#datos`) animates how a
-category decision travels: a Gmail receipt is processed on load and not stored, choosing a category
-saves a correction for that movement, **Usar siempre para** saves a counterparty rule, and the next
-load applies it (a movement's own correction still wins, as in `src/movements.js`). Beside it, a list
-names every kind of data stored in the user's account and states that Gmail receipts are not stored.
-Below, **Cómo se une lo guardado con tu gasto** animates the join at load time: the receipt rebuilt
-from the email and the saved decision share the same reference (`movementKey`, hashed from the
-receipt identifier), so the stored correction holds only the changed fields, never the amount.
-It also explains matches **Por comercio** (normalized counterparty name) and **Sin coincidencia**
-(a receipt no longer in the mailbox shows nothing, because no copy of the expense exists).
+Between **Cómo funciona** and the security section, **Tus datos** (`#datos`) explains in plain
+language that bank expenses are not stored: they are read from the email when the app opens. Two
+statements carry the promise, and both must stay true: the only amounts stored are what the user types
+(income, balance and manual expenses), and other users cannot see anything because data is tied to the
+user's Google account. The copy never claims that nobody else can read the data. An animated diagram
+shows the category story (open the app → choose a category → «Usar siempre para» → applied next time;
+a change to one expense still wins), next to a plain list of everything kept. Below, **¿Cómo sabe la
+app a qué gasto va tu cambio?** animates the match: each bank notice has its own code, the saved change
+is stored with a mark derived from it (`movementKey`, hashed; never the amount), and both join when the
+expense reappears. Rules join by normalized merchant name; a notice deleted from the mailbox shows
+nothing, because no copy exists.
+The 12-second loops start once visible, share a **Pausar animación** toggle, and reduced-motion
+preferences show the final state without animation or toggle. Diagrams are `aria-hidden`; the text
+carries the same content. Focused check: `node scripts/run-tests.js test/landing-data-map.test.js`.
 The 12-second loop starts once the section is visible, has a **Pausar animación** toggle, and
 reduced-motion preferences show its final state without animation or toggle. The diagram is
 `aria-hidden`; the numbered steps carry the same content. Focused check:
