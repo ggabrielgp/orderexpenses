@@ -68,13 +68,11 @@ test("uses canonical selected-period query boundaries independent of rollout fla
 	process.env.FINANCIAL_CYCLE_ONBOARDING = previous;
 });
 
-test("rejects malformed, impossible, reversed periods and invalid CLP income", async () => {
+test("rejects malformed, impossible and reversed periods", async () => {
 	const { api } = createApi();
 	for (const [selectedPeriod, incomeAmount, field] of [
 		[{ ...period, startDate: "2026-02-30" }, null, "startDate"],
 		[{ ...period, startDate: "2026-02-01" }, null, "startDate"],
-		[period, 1.5, "incomeAmount"],
-		[period, -1, "incomeAmount"],
 	]) {
 		const response = await api({
 			method: "PUT",
@@ -111,13 +109,74 @@ test("persists selected settings per user and range without cross-user access", 
 		body: { selectedPeriod: period, incomeAmount: 900000 },
 	});
 	assert.equal(saved.status, 200);
-	assert.equal(saved.body.incomeAmount, 900000);
-	assert.equal((await api({ method: "GET", user })).body.incomeAmount, 900000);
+	assert.deepEqual(saved.body.selectedPeriod, period);
+	assert.equal(saved.body.incomeAmount, null);
+	assert.equal(saved.body.actualBalance, null);
+	assert.equal(saved.body.actualBalanceAt, null);
+	const read = await api({ method: "GET", user });
+	assert.deepEqual(read.body.selectedPeriod, period);
+	assert.equal(read.body.incomeAmount, null);
+	assert.equal(read.body.actualBalance, null);
+	assert.equal(read.body.actualBalanceAt, null);
 	assert.equal(
 		(await api({ method: "GET", user: { email: "other@example.com" } })).body
 			.selectedPeriod,
 		null,
 	);
+});
+
+test("PUT ignores incomeAmount: never validated, never handed to storage", async () => {
+	for (const incomeAmount of [900000, -5, 1.5, "x", 0, undefined, null]) {
+		const { api, records } = createApi();
+		const response = await api({
+			method: "PUT",
+			user,
+			body: { selectedPeriod: period, incomeAmount },
+		});
+		assert.equal(response.status, 200, String(incomeAmount));
+		assert.equal(response.body.incomeAmount, null);
+		assert.equal(records.get(`${user.email}:selected`).incomeAmount ?? null, null);
+	}
+});
+
+test("GET answers null amounts even when storage still holds legacy values", async () => {
+	const api = createFinancialCycleApi({
+		isConnected: async () => true,
+		read: async () => ({
+			selectedPeriod: period,
+			incomeAmount: 900000,
+			completedAt: "2026-01-02T00:00:00.000Z",
+			actualBalance: 100,
+			actualBalanceAt: "2026-01-02T00:00:00.000Z",
+		}),
+		write: async () => assert.fail("write must not run"),
+	});
+	const response = await api({ method: "GET", user });
+	assert.deepEqual(response.body, {
+		selectedPeriod: period,
+		incomeAmount: null,
+		completedAt: "2026-01-02T00:00:00.000Z",
+		actualBalance: null,
+		actualBalanceAt: null,
+	});
+});
+
+test("completion never passes a stored income through to storage", async () => {
+	let completed;
+	const api = createFinancialCycleApi({
+		isConnected: async () => true,
+		syncPeriod: async () => ({ scanned: 0, transactions: [] }),
+		read: async () => null,
+		readPeriod: async () => ({ selectedPeriod: period, incomeAmount: 700000, completedAt: null }),
+		write: async () => assert.fail("write must not run"),
+		complete: async (_email, record) => {
+			completed = record;
+			return record;
+		},
+	});
+	const response = await api({ method: "POST", user, body: { period } });
+	assert.equal(response.status, 200);
+	assert.equal(completed.incomeAmount, null);
 });
 
 test("completes empty synchronization and is idempotent across retries", async () => {
@@ -187,6 +246,7 @@ test("production financial-cycle dispatch rejects invalid path and method combin
 		["/api/financial-cycle", "POST"],
 		["/api/financial-cycle/complete", "GET"],
 		["/api/financial-cycle/complete", "PUT"],
+		["/api/financial-cycle", "DELETE"],
 	]) {
 		const response = await dispatchFinancialCycleRequest({
 			pathname,
@@ -206,6 +266,23 @@ test("production financial-cycle dispatch rejects invalid path and method combin
 		api: async () => assert.fail("API must not run"),
 	});
 	assert.equal(rejectedOrigin.status, 403);
+	for (const [pathname, method] of [
+		["/api/financial-cycle/reconciliation", "PUT"],
+		["/api/financial-cycle/legacy-amounts", "GET"],
+		["/api/financial-cycle/legacy-amounts", "DELETE"],
+	]) {
+		assert.equal(
+			await dispatchFinancialCycleRequest({
+				pathname,
+				method,
+				user,
+				readBody: bodyWasRead,
+				api: async () => assert.fail("API must not run"),
+			}),
+			null,
+			`${method} ${pathname}`,
+		);
+	}
 	for (const [pathname, method] of [
 		["/api/financial-cycle", "GET"],
 		["/api/financial-cycle", "PUT"],
@@ -249,5 +326,5 @@ test("completion reads and writes exact period metadata without changing the sel
 	);
 	assert.ok(records.get(`${user.email}:${otherPeriod.startDate}`).completedAt);
 	assert.deepEqual(records.get(`${user.email}:selected`).selectedPeriod, period);
-	assert.equal(records.get(`${user.email}:selected`).incomeAmount, 900000);
+	assert.equal(records.get(`${user.email}:selected`).incomeAmount ?? null, null);
 });

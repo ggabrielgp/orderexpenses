@@ -14,157 +14,25 @@ const server = await import("../src/server.js");
 const period = { startDate: "2026-11-01", endDateExclusive: "2026-12-01" };
 const user = { email: "reconcile@example.com" };
 
-test("db: upsertFinancialCycleReconciliation persists actualBalance (including 0) and preserves incomeAmount", async () => {
+test("db: upsertFinancialCycleReconciliation is gone and settings never persist income", async () => {
 	await db.initDb();
-	await db.upsertFinancialCycleSettings(user.email, {
+	assert.equal(db.upsertFinancialCycleReconciliation, undefined);
+	const saved = await db.upsertFinancialCycleSettings(user.email, {
 		selectedPeriod: period,
 		incomeAmount: 1_450_000,
 	});
-
-	const updated = await db.upsertFinancialCycleReconciliation(user.email, {
-		selectedPeriod: period,
-		actualBalance: 495_070,
-		actualBalanceAt: "2026-11-25T22:20:00.000Z",
-	});
-	assert.equal(updated.incomeAmount, 1_450_000);
-	assert.equal(updated.actualBalance, 495_070);
-	assert.equal(updated.actualBalanceAt, "2026-11-25T22:20:00.000Z");
-
-	// Updating income preserves existing reconciliation fields
-	const afterIncomeUpdate = await db.upsertFinancialCycleSettings(user.email, {
-		selectedPeriod: period,
-		incomeAmount: 1_500_000,
-	});
-	assert.equal(afterIncomeUpdate.incomeAmount, 1_500_000);
-	assert.equal(afterIncomeUpdate.actualBalance, 495_070);
-	assert.equal(afterIncomeUpdate.actualBalanceAt, "2026-11-25T22:20:00.000Z");
-
-	// Zero CLP is a valid actual balance
-	const zeroed = await db.upsertFinancialCycleReconciliation(user.email, {
-		selectedPeriod: period,
-		actualBalance: 0,
-		actualBalanceAt: "2026-11-25T22:30:00.000Z",
-	});
-	assert.equal(zeroed.actualBalance, 0);
-	assert.equal(zeroed.actualBalanceAt, "2026-11-25T22:30:00.000Z");
-
-	// Clearing sets both to null
-	const cleared = await db.upsertFinancialCycleReconciliation(user.email, {
-		selectedPeriod: period,
-		actualBalance: null,
-		actualBalanceAt: null,
-	});
-	assert.equal(cleared.actualBalance, null);
-	assert.equal(cleared.actualBalanceAt, null);
-});
-
-test("server: PUT /api/financial-cycle/reconciliation validates input and persists balance with server timestamp", async () => {
-	const records = new Map();
-	const api = server.createFinancialCycleApi({
-		isConnected: async () => true,
-		read: async (email) => records.get(`${email}:selected`) ?? null,
-		readPeriod: async (email, p) => records.get(`${email}:${p.startDate}`) ?? null,
-		write: async (email, record) => {
-			records.set(`${email}:${record.selectedPeriod.startDate}`, record);
-			records.set(`${email}:selected`, record);
-			return record;
-		},
-		reconcile: async (email, record) => {
-			const prev = records.get(`${email}:${record.selectedPeriod.startDate}`) ?? {
-				selectedPeriod: record.selectedPeriod,
-				incomeAmount: 1_450_000,
-				completedAt: null,
-			};
-			const next = {
-				...prev,
-				actualBalance: record.actualBalance,
-				actualBalanceAt: record.actualBalanceAt,
-			};
-			records.set(`${email}:${record.selectedPeriod.startDate}`, next);
-			records.set(`${email}:selected`, next);
-			return next;
-		},
-	});
-
-	// Rejects non-PUT
-	const badMethod = await server.dispatchFinancialCycleRequest({
-		pathname: "/api/financial-cycle/reconciliation",
-		method: "POST",
-		user,
-		readBody: async () => ({ period, actualBalance: 100 }),
-		api,
-	});
-	assert.equal(badMethod.status, 405);
-
-	// Rejects cross-origin
-	const crossOrigin = await server.dispatchFinancialCycleRequest({
-		pathname: "/api/financial-cycle/reconciliation",
-		method: "PUT",
-		user,
-		sameOrigin: false,
-		readBody: async () => ({ period, actualBalance: 100 }),
-		api,
-	});
-	assert.equal(crossOrigin.status, 403);
-
-	// Rejects invalid amounts (negatives are valid: credit lines can leave the account below zero)
-	for (const badBalance of [12.5, -0.5, "495070", NaN, Number.MAX_SAFE_INTEGER + 1]) {
-		const res = await server.dispatchFinancialCycleRequest({
-			pathname: "/api/financial-cycle/reconciliation",
-			method: "PUT",
-			user,
-			readBody: async () => ({ period, actualBalance: badBalance }),
-			api,
-		});
-		assert.equal(res.status, 400);
-		assert.equal(res.body.error.field, "actualBalance");
-	}
-
-	// Accepts valid CLP amount (including 0) and assigns ISO timestamp
-	const saved = await server.dispatchFinancialCycleRequest({
-		pathname: "/api/financial-cycle/reconciliation",
-		method: "PUT",
-		user,
-		readBody: async () => ({ period, actualBalance: 495_070 }),
-		api,
-	});
-	assert.equal(saved.status, 200);
-	assert.equal(saved.body.actualBalance, 495_070);
-	assert.match(saved.body.actualBalanceAt, /^\d{4}-\d{2}-\d{2}T/);
-
-	const zeroRes = await server.dispatchFinancialCycleRequest({
-		pathname: "/api/financial-cycle/reconciliation",
-		method: "PUT",
-		user,
-		readBody: async () => ({ period, actualBalance: 0 }),
-		api,
-	});
-	assert.equal(zeroRes.status, 200);
-	assert.equal(zeroRes.body.actualBalance, 0);
-
-	// Accepts a negative balance (account drawn into its credit line)
-	const negativeRes = await server.dispatchFinancialCycleRequest({
-		pathname: "/api/financial-cycle/reconciliation",
-		method: "PUT",
-		user,
-		readBody: async () => ({ period, actualBalance: -120_000 }),
-		api,
-	});
-	assert.equal(negativeRes.status, 200);
-	assert.equal(negativeRes.body.actualBalance, -120_000);
-	assert.match(negativeRes.body.actualBalanceAt, /^\d{4}-\d{2}-\d{2}T/);
-
-	// Clears when null
-	const cleared = await server.dispatchFinancialCycleRequest({
-		pathname: "/api/financial-cycle/reconciliation",
-		method: "PUT",
-		user,
-		readBody: async () => ({ period, actualBalance: null }),
-		api,
-	});
-	assert.equal(cleared.status, 200);
-	assert.equal(cleared.body.actualBalance, null);
-	assert.equal(cleared.body.actualBalanceAt, null);
+	assert.equal(saved.incomeAmount, null);
+	assert.equal(saved.actualBalance, null);
+	assert.equal(saved.actualBalanceAt, null);
+	const row = (
+		await db.db.execute({
+			sql: "SELECT income_amount, actual_balance, actual_balance_at FROM financial_periods WHERE user_email = ?",
+			args: [user.email],
+		})
+	).rows[0];
+	assert.equal(row.income_amount, null);
+	assert.equal(row.actual_balance, null);
+	assert.equal(row.actual_balance_at, null);
 });
 
 let vite, cache, recon, card;

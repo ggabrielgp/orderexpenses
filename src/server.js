@@ -33,7 +33,6 @@ import {
 	updateManualMovement,
 	upsertCounterpartyCategoryRule,
 	upsertUserCategory,
-	upsertFinancialCycleReconciliation,
 	upsertFinancialCycleSettings,
 } from "./db.js";
 import { ReviewPeriod } from "./shared/review-period.js";
@@ -135,8 +134,7 @@ export default async function handleRequest(req, res) {
 		}
 		if (
 			url.pathname === "/api/financial-cycle" ||
-			url.pathname === "/api/financial-cycle/complete" ||
-			url.pathname === "/api/financial-cycle/reconciliation"
+			url.pathname === "/api/financial-cycle/complete"
 		) {
 			const user = await requireActiveUser(session);
 			const result = await dispatchFinancialCycleRequest({
@@ -150,7 +148,6 @@ export default async function handleRequest(req, res) {
 					readPeriod: getFinancialCyclePeriod,
 					write: upsertFinancialCycleSettings,
 					complete: completeFinancialCyclePeriod,
-					reconcile: upsertFinancialCycleReconciliation,
 					syncPeriod: syncFinancialCyclePeriod,
 				}),
 			});
@@ -396,9 +393,7 @@ export async function dispatchFinancialCycleRequest({
 			? ["GET", "PUT"]
 			: pathname === "/api/financial-cycle/complete"
 				? ["POST"]
-				: pathname === "/api/financial-cycle/reconciliation"
-					? ["PUT"]
-					: null;
+				: null;
 	if (!allowedMethods) return null;
 	if (!allowedMethods.includes(method))
 		return financialCycleResponse(
@@ -412,7 +407,7 @@ export async function dispatchFinancialCycleRequest({
 			"forbidden",
 			"Same-origin request required",
 		);
-	return api({ pathname, method, user, body: method === "GET" ? null : await readBody() });
+	return api({ pathname, method, user, body: ["PUT", "POST"].includes(method) ? await readBody() : null });
 }
 
 export function createFinancialCycleApi({
@@ -421,7 +416,6 @@ export function createFinancialCycleApi({
 	readPeriod = read,
 	write,
 	complete = write,
-	reconcile = write,
 	syncPeriod = unavailableRangeSync,
 }) {
 	return async ({ pathname = "/api/financial-cycle", method, user, body, sameOrigin = true }) => {
@@ -440,17 +434,15 @@ export function createFinancialCycleApi({
 		if (method === "GET")
 			return {
 				status: 200,
-				body: (await read(user.email)) ?? emptyFinancialCycle(),
+				body: withoutAmounts((await read(user.email)) ?? emptyFinancialCycle()),
 			};
 		if (method === "PUT") {
-			if (pathname === "/api/financial-cycle/reconciliation") {
-				const validation = validateFinancialCycleReconciliation(body);
-				if (validation.error) return validation.error;
-				return { status: 200, body: await reconcile(user.email, validation.value) };
-			}
 			const validation = validateFinancialCycle(body);
 			if (validation.error) return validation.error;
-			return { status: 200, body: await write(user.email, validation.value) };
+			return {
+				status: 200,
+				body: withoutAmounts(await write(user.email, validation.value)),
+			};
 		}
 		if (method !== "POST")
 			return financialCycleResponse(
@@ -460,7 +452,6 @@ export function createFinancialCycleApi({
 			);
 		const validation = validateFinancialCycle({
 			selectedPeriod: body?.period,
-			incomeAmount: null,
 		});
 		if (validation.error) return validation.error;
 		if (!(await isConnected(user.email))) {
@@ -499,7 +490,7 @@ export function createFinancialCycleApi({
 			const completedAt = existing?.completedAt ?? new Date().toISOString();
 			await complete(user.email, {
 				...validation.value,
-				incomeAmount: existing?.incomeAmount ?? null,
+				incomeAmount: null,
 				completedAt,
 			});
 			return {
@@ -523,41 +514,8 @@ export function createFinancialCycleApi({
 function validateFinancialCycle(body) {
 	try {
 		const selectedPeriod = ReviewPeriod.create(body?.selectedPeriod).toJSON();
-		const incomeAmount = body?.incomeAmount;
-		if (
-			incomeAmount !== null &&
-			(!Number.isSafeInteger(incomeAmount) || incomeAmount <= 0)
-		)
-			throw Object.assign(
-				new TypeError("incomeAmount must be a positive whole CLP amount"),
-				{ field: "incomeAmount" },
-			);
-		return { value: { selectedPeriod, incomeAmount } };
-	} catch (error) {
-		const field = error.field ?? financialCycleErrorField(error.message);
-		return {
-			error: {
-				status: 400,
-				body: { error: { code: "invalid_input", message: error.message, field } },
-			},
-		};
-	}
-}
-
-function validateFinancialCycleReconciliation(body) {
-	try {
-		const selectedPeriod = ReviewPeriod.create(body?.period).toJSON();
-		const actualBalance = body?.actualBalance;
-		// Negative balances are valid: an account drawn into its credit line sits below zero.
-		if (actualBalance !== null && !Number.isSafeInteger(actualBalance)) {
-			throw Object.assign(
-				new TypeError("actualBalance must be null or a whole CLP amount"),
-				{ field: "actualBalance" },
-			);
-		}
-		const actualBalanceAt =
-			actualBalance === null ? null : new Date().toISOString();
-		return { value: { selectedPeriod, actualBalance, actualBalanceAt } };
+		// Income stays in the browser: the server never validates nor stores it.
+		return { value: { selectedPeriod, incomeAmount: null } };
 	} catch (error) {
 		const field = error.field ?? financialCycleErrorField(error.message);
 		return {
@@ -574,6 +532,15 @@ export function financialCyclePeriodFromQuery(searchParams) {
 	const endDateExclusive = searchParams.get("endDateExclusive");
 	if (!startDate && !endDateExclusive) return null;
 	return ReviewPeriod.create({ startDate, endDateExclusive }).toJSON();
+}
+
+function withoutAmounts(cycle) {
+	return {
+		...cycle,
+		incomeAmount: null,
+		actualBalance: null,
+		actualBalanceAt: null,
+	};
 }
 
 function emptyFinancialCycle() {

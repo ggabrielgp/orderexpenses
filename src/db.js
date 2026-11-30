@@ -140,6 +140,7 @@ export async function initDb() {
 	`);
 
 	await ensureFinancialPeriodsColumns();
+	await wipeStoredFinancialCycleAmounts();
 }
 
 async function ensureFinancialPeriodsColumns() {
@@ -153,16 +154,21 @@ async function ensureFinancialPeriodsColumns() {
 	}
 }
 
-function normalizeActualBalance(value) {
-	return value === null || value === undefined ? null : Number(value);
+// Income and actual balance live only in the user's browser. Values stored by earlier
+// versions are deleted on every start; the statement is idempotent and keeps the rows,
+// their completion marks and their dates.
+async function wipeStoredFinancialCycleAmounts() {
+	await db.execute(`UPDATE financial_periods
+		SET income_amount = NULL, actual_balance = NULL, actual_balance_at = NULL
+		WHERE income_amount IS NOT NULL OR actual_balance IS NOT NULL OR actual_balance_at IS NOT NULL`);
 }
 
+// The regular reads never expose amounts.
 export async function getFinancialCycleSettings(userEmail) {
 	const result = await db.execute({
 		sql: `SELECT p.selected_start_date AS startDate,
 			p.selected_end_date_exclusive AS endDateExclusive,
-			f.income_amount AS incomeAmount, f.completed_at AS completedAt,
-			f.actual_balance AS actualBalance, f.actual_balance_at AS actualBalanceAt
+			f.completed_at AS completedAt
 			FROM financial_preferences p
 			LEFT JOIN financial_periods f ON f.user_email = p.user_email
 				AND f.start_date = p.selected_start_date
@@ -177,18 +183,17 @@ export async function getFinancialCycleSettings(userEmail) {
 					startDate: row.startDate,
 					endDateExclusive: row.endDateExclusive,
 				},
-				incomeAmount: row.incomeAmount,
+				incomeAmount: null,
 				completedAt: row.completedAt,
-				actualBalance: normalizeActualBalance(row.actualBalance),
-				actualBalanceAt: row.actualBalanceAt ?? null,
+				actualBalance: null,
+				actualBalanceAt: null,
 			}
 		: null;
 }
 
 export async function getFinancialCyclePeriod(userEmail, period) {
 	const result = await db.execute({
-		sql: `SELECT income_amount AS incomeAmount, completed_at AS completedAt,
-			actual_balance AS actualBalance, actual_balance_at AS actualBalanceAt
+		sql: `SELECT completed_at AS completedAt
 			FROM financial_periods
 			WHERE user_email = ? AND start_date = ? AND end_date_exclusive = ?`,
 		args: [userEmail, period.startDate, period.endDateExclusive],
@@ -197,43 +202,23 @@ export async function getFinancialCyclePeriod(userEmail, period) {
 	return row
 		? {
 				selectedPeriod: period,
-				incomeAmount: row.incomeAmount,
+				incomeAmount: null,
 				completedAt: row.completedAt,
-				actualBalance: normalizeActualBalance(row.actualBalance),
-				actualBalanceAt: row.actualBalanceAt ?? null,
+				actualBalance: null,
+				actualBalanceAt: null,
 			}
 		: null;
 }
 
-export async function upsertFinancialCycleReconciliation(userEmail, record) {
-	const { selectedPeriod, actualBalance, actualBalanceAt } = record;
-	await db.execute({
-		sql: `INSERT INTO financial_periods (user_email, start_date, end_date_exclusive, actual_balance, actual_balance_at)
-			VALUES (?, ?, ?, ?, ?)
-			ON CONFLICT(user_email, start_date, end_date_exclusive) DO UPDATE SET
-			actual_balance = excluded.actual_balance,
-			actual_balance_at = excluded.actual_balance_at,
-			updated_at = CURRENT_TIMESTAMP`,
-		args: [
-			userEmail,
-			selectedPeriod.startDate,
-			selectedPeriod.endDateExclusive,
-			actualBalance,
-			actualBalanceAt,
-		],
-	});
-	return getFinancialCyclePeriod(userEmail, selectedPeriod);
-}
-
 export async function completeFinancialCyclePeriod(userEmail, record) {
-	const { selectedPeriod, incomeAmount, completedAt } = record;
+	const { selectedPeriod, completedAt } = record;
 	await db.execute({ sql: `INSERT INTO financial_periods (user_email, start_date, end_date_exclusive, income_amount, completed_at)
-		VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_email, start_date, end_date_exclusive) DO UPDATE SET completed_at = excluded.completed_at, updated_at = CURRENT_TIMESTAMP`, args: [userEmail, selectedPeriod.startDate, selectedPeriod.endDateExclusive, incomeAmount, completedAt] });
+		VALUES (?, ?, ?, NULL, ?) ON CONFLICT(user_email, start_date, end_date_exclusive) DO UPDATE SET completed_at = excluded.completed_at, updated_at = CURRENT_TIMESTAMP`, args: [userEmail, selectedPeriod.startDate, selectedPeriod.endDateExclusive, completedAt] });
 	return getFinancialCyclePeriod(userEmail, selectedPeriod);
 }
 
 export async function upsertFinancialCycleSettings(userEmail, record) {
-	const { selectedPeriod, incomeAmount, completedAt = null } = record;
+	const { selectedPeriod, completedAt = null } = record;
 	await db.batch([
 		{
 			sql: `INSERT INTO financial_preferences (user_email, selected_start_date, selected_end_date_exclusive)
@@ -245,11 +230,11 @@ export async function upsertFinancialCycleSettings(userEmail, record) {
 		},
 		{
 			sql: `INSERT INTO financial_periods (user_email, start_date, end_date_exclusive, income_amount, completed_at)
-				VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_email, start_date, end_date_exclusive) DO UPDATE SET
-				income_amount = excluded.income_amount,
+				VALUES (?, ?, ?, NULL, ?) ON CONFLICT(user_email, start_date, end_date_exclusive) DO UPDATE SET
+				income_amount = NULL,
 				completed_at = COALESCE(excluded.completed_at, financial_periods.completed_at),
 				updated_at = CURRENT_TIMESTAMP`,
-			args: [userEmail, selectedPeriod.startDate, selectedPeriod.endDateExclusive, incomeAmount, completedAt],
+			args: [userEmail, selectedPeriod.startDate, selectedPeriod.endDateExclusive, completedAt],
 		},
 	]);
 	return getFinancialCycleSettings(userEmail);
