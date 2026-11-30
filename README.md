@@ -14,7 +14,13 @@ Privacy-first personal expense dashboard for Banco de Chile Gmail movements.
   - hidden movement flags
   - category rules by counterparty
   - custom categories and colors
-  - view/budget preferences where applicable
+  - the selected cycle dates
+- Never stores the user's income or noted account balance: both live only in the browser
+  (`localStorage` key `gastos-controlados:cycle-amounts:v1:<email>`, per cycle) and are removed on
+  sign-out. `PUT /api/financial-cycle` ignores `incomeAmount`, the reconciliation endpoint no longer
+  exists, and `GET /api/financial-cycle` always answers null amounts. Values stored by earlier versions
+  are deleted on server start (idempotent migration in `src/db.js`); users enter their income again and it
+  stays in the browser.
 
 ## Home previews
 
@@ -28,9 +34,9 @@ is defined and links to Google's third-party connections for revocation.
 
 Between **Cómo funciona** and the security section, **Tus datos** (`#datos`) explains in plain
 language that bank expenses are not stored: they are read from the email when the app opens. Two
-statements carry the promise, and both must stay true: the only amounts stored are what the user types
-(income, balance and manual expenses), and other users cannot see anything because data is tied to the
-user's Google account. The copy never claims that nobody else can read the data. An animated diagram
+statements carry the promise, and both must stay true: income and the noted account balance never reach
+the server (they stay in this browser until sign-out), the only stored amounts are manual expenses, and
+other users cannot see anything because data is tied to the user's Google account. The copy never claims that nobody else can read the data. An animated diagram
 shows the category story (open the app → choose a category → «Usar siempre para» → applied next time;
 a change to one expense still wins), next to a plain list of everything kept. Below, **¿Cómo sabe la
 app a qué gasto va tu cambio?** animates the match: each bank notice has its own code, the saved change

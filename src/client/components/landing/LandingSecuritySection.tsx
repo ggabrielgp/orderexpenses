@@ -18,7 +18,7 @@ export function LandingSecuritySection() {
 							<details>
 								<summary>Qué se guarda y por cuánto tiempo</summary>
 								<p>Los comprobantes de Gmail se procesan en memoria para mostrar los movimientos, sin guardar un historial completo de esos gastos en la base de datos. La app puede conservar el resumen en la caché de la pestaña.</p>
-								<p>En el servidor, asociados a tu cuenta, se guardan tokens de acceso y perfil de Google (nombre, correo y foto), además de tus correcciones, movimientos ocultos, movimientos manuales, categorías, reglas, ciclos e ingresos informados. No hay un plazo de eliminación automática definido.</p>
+								<p>En el servidor, asociados a tu cuenta, se guardan tokens de acceso y perfil de Google (nombre, correo y foto), además de tus correcciones, movimientos ocultos, movimientos manuales, categorías, reglas y las fechas de tus ciclos. Tu ingreso y el saldo que anotas quedan solo en este navegador y se borran al cerrar sesión. No hay un plazo de eliminación automática definido.</p>
 							</details>
 							<details>
 								<summary>Cómo desconectar y revocar el acceso</summary>

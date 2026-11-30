@@ -36,7 +36,10 @@ test("S7: the headline states the honest promise in plain words", () => {
 	assert.match(section, /<h2 id="data-map-title">Tus gastos del banco no se guardan\.<\/h2>/);
 	const text = plain(section);
 	assert.match(text, /Se leen de tu correo solo cuando abres la app\./);
-	assert.match(text, /Lo único con montos que guardamos es lo que tú escribes: tu ingreso, tu saldo y tus gastos manuales\./);
+	// browser-cycle-amounts S5: income and balance stay in this browser; manual expenses are the only stored amounts.
+	assert.match(text, /Tu ingreso y tu saldo no llegan a nuestro servidor: quedan solo en este navegador hasta que cierras sesión\./);
+	assert.match(text, /Los únicos montos que guardamos son los gastos que agregas tú\./);
+	assert.doesNotMatch(text, /(?<!No )guardamos[^.]*tu ingreso/i);
 	assert.match(text, /Otros usuarios no pueden ver nada tuyo: todo queda ligado a tu cuenta de Google\./);
 	assert.doesNotMatch(text, /nadie (m[aá]s )?(que t[uú] )?(los |la )?(puede|podr[aá]) (ver|leer)/i, "no claim the product cannot keep");
 	assert.doesNotMatch(text, /no (guardamos|almacenamos) tu informaci[oó]n monetaria/i);
@@ -54,15 +57,18 @@ test("S1: the category story is told step by step with the app's real labels", (
 
 test("S2: the list names everything kept, with plain titles, and what is not kept", () => {
 	const saved = plain(section.match(/<ul class="landing-data-map-saved"[\s\S]*?<\/ul>/)?.[0] ?? "");
-	for (const item of ["Tus reglas por comercio", "Tus cambios a un gasto", "Gastos que ocultas", "Gastos que agregas tú", "Tus categorías", "Tu ciclo, tu ingreso y tu saldo", "Tu acceso con Google"]) {
+	for (const item of ["Tus reglas por comercio", "Tus cambios a un gasto", "Gastos que ocultas", "Gastos que agregas tú", "Tus categorías", "Las fechas de tu ciclo", "Tu acceso con Google"]) {
 		assert.ok(saved.includes(item), `saved: ${item}`);
 	}
 	assert.match(saved, /Nunca el monto\./);
 	assert.match(saved, /Agregar gasto/);
-	assert.match(saved, /las fechas de tu ciclo, el ingreso que declaras y, si lo anotas, el saldo de tu cuenta/i);
+	assert.doesNotMatch(saved, /ingreso|saldo/i, "income and balance are not in the stored list");
 	const notSaved = plain(section.match(/class="landing-data-map-not-saved"[\s\S]*?<\/div>/)?.[0] ?? "");
 	assert.match(notSaved, /No guardamos:/);
-	assert.match(notSaved, /los gastos de tu banco/);
+	assert.match(notSaved, /los gastos de tu banco, tus correos, tu ingreso ni tu saldo/);
+	const security = plain(html.match(/id="seguridad"[\s\S]*?<\/section>/)?.[0] ?? "");
+	assert.match(security, /Tu ingreso y el saldo que anotas quedan solo en este navegador/);
+	assert.doesNotMatch(security, /ingresos informados/);
 	assert.doesNotMatch(plain(section), /\bper[ií]odos?\b|localmente|en tu dispositivo|presupuesto/i);
 });
 

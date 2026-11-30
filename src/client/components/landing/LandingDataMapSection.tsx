@@ -40,7 +40,7 @@ const savedItems: readonly SavedItem[] = [
 	{ icon: "visibility_off", title: "Gastos que ocultas", description: "Una marca para no mostrarlos. El aviso sigue en tu correo." },
 	{ icon: "add_card", title: "Gastos que agregas tú", description: "Lo que sumas con «Agregar gasto», con su monto, como un pago en efectivo." },
 	{ icon: "palette", title: "Tus categorías", description: "Su nombre y su color." },
-	{ icon: "event_repeat", title: "Tu ciclo, tu ingreso y tu saldo", description: "Las fechas de tu ciclo, el ingreso que declaras y, si lo anotas, el saldo de tu cuenta para compararlo con lo calculado." },
+	{ icon: "event_repeat", title: "Las fechas de tu ciclo", description: "Cuándo empieza y termina, para abrir siempre en tu ciclo." },
 	{ icon: "key", title: "Tu acceso con Google", description: "Tu sesión y el permiso de solo lectura de Gmail, con tu nombre, correo y foto." },
 ];
 
@@ -82,7 +82,11 @@ export function LandingDataMapSection() {
 						<ul className="landing-data-map-promise">
 							<li>
 								<span className="material-symbols-outlined" aria-hidden="true">payments</span>
-								<span>Lo único con montos que guardamos es lo que tú escribes: tu ingreso, tu saldo y tus gastos manuales.</span>
+								<span>Tu ingreso y tu saldo no llegan a nuestro servidor: quedan solo en este navegador hasta que cierras sesión. Si entras desde otro equipo, los vuelves a escribir.</span>
+							</li>
+							<li>
+								<span className="material-symbols-outlined" aria-hidden="true">add_card</span>
+								<span>Los únicos montos que guardamos son los gastos que agregas tú.</span>
 							</li>
 							<li>
 								<span className="material-symbols-outlined" aria-hidden="true">lock</span>
@@ -164,7 +168,7 @@ export function LandingDataMapSection() {
 							</ul>
 							<div className="landing-data-map-not-saved">
 								<span className="material-symbols-outlined" aria-hidden="true">block</span>
-								<p><strong>No guardamos:</strong> los gastos de tu banco ni tus correos. Se leen cada vez que abres la app.</p>
+								<p><strong>No guardamos:</strong> los gastos de tu banco, tus correos, tu ingreso ni tu saldo. Los gastos se leen cada vez que abres la app.</p>
 							</div>
 						</div>
 					</div>

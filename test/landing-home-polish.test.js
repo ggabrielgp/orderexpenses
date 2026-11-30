@@ -60,7 +60,7 @@ test("product and exactly three process steps promise available editing only", (
 test("security distinguishes broad consent, filtered consultation, persistence and revocation", () => {
 	const html = render("LandingSecuritySection");
 	assert.match(html, /id="seguridad"/);
-	for (const copy of ["solo lectura de Gmail", "no se limita a los correos del banco", "perfil y correo electrónico", "La app filtra y procesa solo los avisos de Banco de Chile del ciclo que eliges.", "tokens de acceso", "correcciones", "movimientos manuales", "categorías", "reglas", "ciclos", "ingresos informados", "asociados a tu cuenta", "se procesan en memoria", "No hay un plazo de eliminación automática definido.", "Desconectar Gmail", "elimina los tokens y el perfil", "no revoca el permiso en Google", "no elimina tus datos manuales"]) assert.ok(html.includes(copy), copy);
+	for (const copy of ["solo lectura de Gmail", "no se limita a los correos del banco", "perfil y correo electrónico", "La app filtra y procesa solo los avisos de Banco de Chile del ciclo que eliges.", "tokens de acceso", "correcciones", "movimientos manuales", "categorías", "reglas", "ciclos", "Tu ingreso y el saldo que anotas quedan solo en este navegador", "asociados a tu cuenta", "se procesan en memoria", "No hay un plazo de eliminación automática definido.", "Desconectar Gmail", "elimina los tokens y el perfil", "no revoca el permiso en Google", "no elimina tus datos manuales"]) assert.ok(html.includes(copy), copy);
 	assert.match(html, /href="https:\/\/myaccount.google.com\/connections"/);
 	assert.match(html, /<details[^>]*>\s*<summary>/);
 	assert.doesNotMatch(html, /presupuesto|Acceso autorizado y acotado/);
