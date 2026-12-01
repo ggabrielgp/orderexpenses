@@ -157,12 +157,23 @@ export function getCategoryDisplayRows(categories: Category[]): CategoryDisplayR
  * reassigned. Promising or implying a cascade would be false, and hiding the consequence behind a
  * bare "¿Eliminar?" would leave the user guessing.
  */
-export function getCategoryDeleteConfirmation(name: string): CategoryDeleteConfirmation {
+export function getCategoryDeleteConfirmation(
+	name: string,
+	rulesUsingCategory = 0,
+): CategoryDeleteConfirmation {
 	const normalizedName = normalizeCategoryName(name);
+	// The server does not cascade a deletion into the rules, so a rule keeps assigning the removed
+	// name. The consequence is stated before the user confirms instead of discovered afterwards.
+	const rulesNote =
+		rulesUsingCategory > 0
+			? rulesUsingCategory === 1
+				? ` 1 regla automática seguirá asignando "${normalizedName}" hasta que la edites o la elimines.`
+				: ` ${rulesUsingCategory} reglas automáticas seguirán asignando "${normalizedName}" hasta que las edites o las elimines.`
+			: "";
 	return {
 		name: normalizedName,
 		title: `¿Eliminar la categoría ${normalizedName}?`,
-		message: `Se quita "${normalizedName}" del catálogo. Los movimientos existentes conservan su categoría y no se reasigna ningún movimiento.`,
+		message: `Se quita "${normalizedName}" del catálogo. Los movimientos existentes conservan su categoría y no se reasigna ningún movimiento.${rulesNote}`,
 		confirmLabel: "Eliminar categoría",
 		cancelLabel: "Cancelar",
 	};

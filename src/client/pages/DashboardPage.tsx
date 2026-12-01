@@ -308,6 +308,11 @@ export interface FinancialDashboardHandle {
   onEditPeriod: () => void;
   /** Opens the manual-expense dialog, which the summary still mounts and submits. */
   onCreateExpense: () => void;
+  /**
+   * Movements of the loaded cycle, or `null` while it is not ready. The settings modal reads them
+   * for per-rule and per-category counts and for counterparty suggestions.
+   */
+  transactions: FinancialTransaction[] | null;
 }
 
 type FinancialSummaryState =
@@ -540,6 +545,7 @@ export function DashboardPage({ session }: DashboardPageProps) {
                 submitSync={submitGmailSync}
                 submitCategoryMutation={submitCategoryMutation}
                 submitCounterpartyRule={submitCounterpartyRule}
+                transactions={financialDashboard?.transactions ?? null}
               />
             </Suspense>
           )}
@@ -948,6 +954,7 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
    * states in which there is no period a sync request could carry and no result it could verify.
    */
   const configuredPeriod = state.status === "ready" ? state.data.cycle.selectedPeriod : null;
+  const loadedTransactions = state.status === "ready" ? state.data.transactions : null;
   /**
    * Publishes the period and the reload the Gmail card asks for. A new load re-registers the same
    * helper with the fresh period, which is what
@@ -964,11 +971,13 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
       prepareSyncResultReuse: prepareSyncResultReuse,
       onEditPeriod: openCycleEdit,
       onCreateExpense: openCreateExpense,
+      transactions: loadedTransactions,
     });
     return () => onHandle(null);
   }, [
     onHandle,
     configuredPeriod,
+    loadedTransactions,
     reloadFinancialDashboard,
     reloadInBackground,
     prepareSyncResultReuse,

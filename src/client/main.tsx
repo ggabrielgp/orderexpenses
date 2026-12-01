@@ -17,6 +17,7 @@ import "./motion.css";
 import "./demo-scenarios.css";
 // Dark mode loads last so [data-theme="dark"] overrides both legacy and Identity B layers.
 import "./dark-mode.css";
+import "./settings.css";
 
 const rootElement = document.querySelector<HTMLDivElement>("#root");
 if (!rootElement) throw new Error("React root element is missing");

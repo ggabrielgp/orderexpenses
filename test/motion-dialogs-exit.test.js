@@ -18,8 +18,6 @@ const DIALOGS = {
 	edit: "src/client/components/movements/EditMovementDialog.tsx",
 	remove: "src/client/components/movements/RemoveMovementDialog.tsx",
 	account: "src/client/components/settings/AccountSettingsDialog.tsx",
-	categories: "src/client/components/settings/CategorySettingsDialog.tsx",
-	rules: "src/client/components/settings/CounterpartyRulesDialog.tsx",
 	consent: "src/client/components/gmail/GmailConsentDialog.tsx",
 	complete: "src/client/components/financial-cycle/CompleteCycleDialog.tsx",
 	cycle: "src/client/components/financial-cycle/FinancialCycleEditDialog.tsx",
@@ -53,10 +51,6 @@ const movement = {
 	direction: "outflow", category: "Comida", counterparty: "Café", isManual: true, hasTime: true,
 };
 const consent = { phase: "open", acknowledged: false, message: null };
-const settingsProps = {
-	onClose: noop,
-	submitMutation: async () => ({ status: "saved" }),
-};
 
 // Each entry renders the dialog closed (never opened) and open.
 const renders = {
@@ -74,8 +68,6 @@ const renders = {
 		submitSync: null, submitCategoryMutation: async () => ({ status: "saved" }),
 		submitCounterpartyRule: async () => ({ status: "saved", reloadFailed: false }),
 	}),
-	categories: (isOpen) => createElement(m.categories.CategorySettingsDialog, { isOpen, ...settingsProps }),
-	rules: (isOpen) => createElement(m.rules.CounterpartyRulesDialog, { isOpen, ...settingsProps }),
 	consent: (isOpen) => createElement(m.consent.GmailConsentDialog, {
 		isOpen, state: consent, connectUrl: "/auth/google", onAcknowledge: noop, onClose: noop,
 	}),
@@ -128,7 +120,7 @@ test("reduced motion releases a retained dialog immediately, with no timer", () 
 });
 
 test("a closing edit or removal dialog cannot be driven: it is inert while it fades out", async () => {
-	for (const key of ["edit", "remove", "complete", "cycle", "consent", "account", "categories", "rules"]) {
+	for (const key of ["edit", "remove", "complete", "cycle", "consent", "account"]) {
 		const src = await read(DIALOGS[key]);
 		assert.match(src, /inert=\{/, `${key} must be inert while closing`);
 	}

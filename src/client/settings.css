@@ -1,0 +1,745 @@
+/*
+ * Account settings modal (`Configuración`: Perfil / Categorías / Reglas).
+ *
+ * It reuses the product dialog base from `cycle-setup.css` (`dialog.cycle-dialog`: 20px radius,
+ * ink actions, scroll-shadow body, sticky footer, bottom sheet with grab handle at <= 760px) and only
+ * adds what this surface owns: a fixed header with a segmented tablist, list cards with per-row
+ * actions, and the in-row delete confirmation. The dialog has a fixed height so switching tabs never
+ * makes it jump; only the active panel scrolls. Identity B: ink for primary actions, muted
+ * categorical colors for categories, danger only for destructive actions, targets >= 44px on touch.
+ * Loaded last so the `dialog.cycle-dialog.react-account-settings-dialog` prefix wins without
+ * `!important`.
+ */
+
+dialog.cycle-dialog.react-account-settings-dialog[class] {
+	--settings-danger: var(--color-danger, #b42318);
+	--settings-danger-soft: var(--color-danger-soft, #fff1f0);
+	--settings-warning: var(--color-warning, #9a6700);
+	--settings-warning-soft: var(--color-warning-soft, #fff7df);
+	--settings-row-pad-x: 16px;
+	width: min(40rem, calc(100vw - 32px));
+	height: min(46rem, calc(100vh - 32px));
+	height: min(46rem, calc(100dvh - 32px));
+}
+
+/* ───────── header: title, why line, segmented tabs ───────── */
+
+.react-account-settings-dialog .react-account-settings-head {
+	flex: none;
+	padding: 24px 32px 0;
+	border-bottom: 1px solid var(--color-line, #e3e1dc);
+	background: var(--color-surface, #ffffff);
+}
+
+.react-account-settings-dialog .react-account-settings-tabs {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 4px;
+	margin: 18px 0 16px;
+	padding: 4px;
+	border: 0;
+	border-radius: var(--radius-control, 12px);
+	background: var(--color-surface-subtle, #f1f0ec);
+}
+
+.react-account-settings-dialog .react-account-settings-tab {
+	min-width: 0;
+	min-height: 40px;
+	margin: 0;
+	padding: 0 12px;
+	overflow: hidden;
+	border: 1px solid transparent;
+	border-radius: 9px;
+	background: transparent;
+	box-shadow: none;
+	color: var(--color-ink-muted, #59647a);
+	font-size: 15px;
+	font-weight: 700;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	transition:
+		background-color var(--duration-fast, 150ms) ease,
+		color var(--duration-fast, 150ms) ease;
+}
+
+.react-account-settings-dialog .react-account-settings-tab:hover {
+	background: var(--color-surface-pressed, #e8e7e2);
+	color: var(--color-ink, #131b2e);
+	box-shadow: none;
+}
+
+.react-account-settings-dialog .react-account-settings-tab[aria-selected="true"] {
+	border-color: var(--color-line, #e3e1dc);
+	background: var(--color-surface, #ffffff);
+	box-shadow: var(--shadow-sm, 0 1px 5px rgba(30, 38, 52, 0.05));
+	color: var(--color-ink, #131b2e);
+}
+
+.react-account-settings-dialog :is(button, input, select):focus-visible {
+	outline: 2px solid var(--color-ink, #131b2e);
+	outline-offset: 2px;
+}
+
+/* ───────── body and panels ───────── */
+
+dialog.cycle-dialog.react-account-settings-dialog .react-account-settings-body {
+	padding: 20px 32px 24px;
+}
+
+.react-account-settings-dialog .react-account-settings-panel {
+	display: grid;
+	gap: 20px;
+	align-content: start;
+}
+
+.react-account-settings-dialog .react-account-settings-panel[hidden] {
+	display: none;
+}
+
+.react-account-settings-dialog .react-settings-section {
+	display: grid;
+	gap: 20px;
+	min-width: 0;
+}
+
+.react-account-settings-dialog h3 {
+	margin: 0;
+	color: var(--color-ink, #131b2e);
+	font-size: 16px;
+	font-weight: 800;
+	letter-spacing: -0.01em;
+}
+
+.react-account-settings-dialog :is(.react-category-section, .react-counterparty-section) {
+	display: grid;
+	gap: 10px;
+	margin: 0;
+}
+
+.react-account-settings-dialog .react-settings-intro {
+	margin: 0;
+	color: var(--color-ink-secondary, #3f4b63);
+	font-size: 15px;
+	line-height: 1.5;
+}
+
+/* ───────── form card ───────── */
+
+.react-account-settings-dialog .react-settings-form-card {
+	display: grid;
+	gap: 14px;
+	margin: 0;
+	padding: 16px;
+	border: 1px solid var(--color-line, #e3e1dc);
+	border-radius: var(--radius-card, 16px);
+	background: var(--color-surface, #ffffff);
+	box-shadow: var(--shadow-sm, 0 1px 5px rgba(30, 38, 52, 0.05));
+}
+
+.react-account-settings-dialog .react-settings-form-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 36px;
+}
+
+.react-account-settings-dialog .react-settings-form-fields {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 12px;
+	min-width: 0;
+}
+
+.react-account-settings-dialog .react-category-form-fields {
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.react-account-settings-dialog .react-settings-form-card label {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+	color: var(--color-ink, #131b2e);
+	font-size: 14px;
+	font-weight: 700;
+}
+
+/* Fields keep the shared dialog field fill (dialog-polish.css); this only sizes them for touch. */
+dialog.cycle-dialog.react-account-settings-dialog .react-settings-form-card :is(input[type="text"], select) {
+	width: 100%;
+	min-height: 44px;
+	border-radius: var(--radius-control, 12px);
+	font-size: 16px;
+	font-weight: 500;
+}
+
+dialog.cycle-dialog.react-account-settings-dialog .react-settings-form-card input::placeholder {
+	color: var(--color-ink-muted, #59647a);
+	font-weight: 400;
+}
+
+.react-account-settings-dialog h2.cycle-title:focus {
+	outline: none;
+}
+
+.react-account-settings-dialog .react-settings-form-card input[readonly] {
+	border-style: dashed;
+	background: transparent;
+	color: var(--color-ink-secondary, #3f4b63);
+	cursor: default;
+}
+
+.react-account-settings-dialog .react-category-form input[type="color"] {
+	width: 56px;
+	height: 44px;
+	padding: 4px;
+	border: 1px solid var(--control-border, #8b94a6);
+	border-radius: var(--radius-control, 12px);
+	background: var(--color-surface, #ffffff);
+	cursor: pointer;
+}
+
+.react-account-settings-dialog :is(.react-category-form-help, .react-counterparty-form-help) {
+	margin: 0;
+	color: var(--color-ink-muted, #59647a);
+	font-size: 13px;
+	line-height: 1.45;
+}
+
+.react-account-settings-dialog .react-settings-form-card .react-shell-actions {
+	justify-content: flex-end;
+	margin: 0;
+}
+
+.react-account-settings-dialog .react-settings-form-card button[type="submit"] {
+	min-height: 44px;
+	padding: 0 20px;
+	border: 0;
+	border-radius: var(--radius-control, 12px);
+	background: var(--color-ink, #131b2e);
+	box-shadow: none;
+	color: #ffffff;
+	font-weight: 800;
+}
+
+.react-account-settings-dialog .react-settings-form-card button[type="submit"]:hover:not(:disabled) {
+	background: var(--accent-hover, #26324d);
+	box-shadow: none;
+}
+
+.react-account-settings-dialog :is(input, select, button):disabled {
+	cursor: not-allowed;
+	opacity: 0.65;
+}
+
+/* ───────── list card and rows ───────── */
+
+.react-account-settings-dialog .react-settings-list {
+	display: grid;
+	gap: 0;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--color-line, #e3e1dc);
+	border-radius: var(--radius-card, 16px);
+	background: var(--color-surface, #ffffff);
+	list-style: none;
+}
+
+.react-account-settings-dialog :is(.react-category-row, .react-counterparty-rule-row) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 8px 12px;
+	margin: 0;
+	padding: 12px var(--settings-row-pad-x);
+	border: 0;
+	border-top: 1px solid var(--color-line, #e3e1dc);
+	transition: background-color var(--duration-fast, 150ms) ease;
+}
+
+.react-account-settings-dialog .react-category-row {
+	grid-template-columns: 14px minmax(0, 1fr) auto;
+}
+
+.react-account-settings-dialog :is(.react-category-row, .react-counterparty-rule-row):first-child {
+	border-top: 0;
+}
+
+.react-account-settings-dialog :is(.react-category-row, .react-counterparty-rule-row).is-editing {
+	background: var(--color-surface-subtle, #f1f0ec);
+	box-shadow: inset 3px 0 0 var(--color-ink, #131b2e);
+}
+
+.react-account-settings-dialog .react-category-swatch {
+	width: 14px;
+	height: 14px;
+	border-radius: 5px;
+	background: var(--category-color, #64748b);
+	box-shadow: inset 0 0 0 1px rgb(19 27 46 / 12%);
+}
+
+.react-account-settings-dialog :is(.react-category-main, .react-counterparty-rule-main) {
+	display: grid;
+	gap: 3px;
+	min-width: 0;
+}
+
+/* The badge keeps its class (tests and the color variable) but reads as the row's name. */
+.react-account-settings-dialog .react-category-badge {
+	justify-self: start;
+	max-width: 100%;
+	padding: 0;
+	overflow-wrap: anywhere;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	color: var(--color-ink, #131b2e);
+	font-size: 15px;
+	font-weight: 700;
+}
+
+.react-account-settings-dialog :is(.react-category-meta, .react-counterparty-rule-target) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	min-width: 0;
+}
+
+.react-account-settings-dialog :is(.react-category-origin, .react-settings-usage) {
+	color: var(--color-ink-muted, #59647a);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+}
+
+.react-account-settings-dialog .react-category-meta .react-settings-usage::before {
+	content: "·";
+	margin-right: 8px;
+	color: var(--color-line-strong, #d2d0ca);
+}
+
+.react-account-settings-dialog .react-counterparty-rule-name {
+	overflow-wrap: anywhere;
+	color: var(--color-ink, #131b2e);
+	font-size: 15px;
+	font-weight: 700;
+}
+
+.react-account-settings-dialog .react-counterparty-rule-arrow {
+	color: var(--color-ink-muted, #59647a);
+	font-size: 13px;
+}
+
+.react-account-settings-dialog .react-counterparty-rule-origin {
+	padding: 2px 10px;
+	border-radius: var(--radius-pill, 999px);
+	background: var(--color-surface-subtle, #f1f0ec);
+	color: var(--color-ink-secondary, #3f4b63);
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.react-account-settings-dialog .react-counterparty-rule-row.is-stale .react-counterparty-rule-origin {
+	text-decoration: line-through;
+	text-decoration-color: var(--color-ink-muted, #59647a);
+}
+
+.react-account-settings-dialog .react-counterparty-rule-stale {
+	padding: 2px 10px;
+	border-radius: var(--radius-pill, 999px);
+	background: var(--settings-warning-soft);
+	color: var(--settings-warning);
+	font-size: 12px;
+	font-weight: 800;
+}
+
+.react-account-settings-dialog .react-settings-row-actions {
+	display: flex;
+	gap: 6px;
+	justify-content: flex-end;
+}
+
+.react-account-settings-dialog .react-settings-row-action {
+	min-height: 36px;
+	margin: 0;
+	padding: 0 12px;
+	border: 1px solid var(--color-line-strong, #d2d0ca);
+	border-radius: 10px;
+	background: var(--color-surface, #ffffff);
+	box-shadow: none;
+	color: var(--color-ink, #131b2e);
+	font-size: 14px;
+	font-weight: 700;
+}
+
+.react-account-settings-dialog .react-settings-row-action:hover:not(:disabled) {
+	border-color: var(--color-ink-secondary, #3f4b63);
+	background: var(--color-surface-subtle, #f1f0ec);
+	box-shadow: none;
+}
+
+/* The dialog prefix outranks the dark-mode `button.secondary` colour so the action stays danger. */
+dialog.cycle-dialog.react-account-settings-dialog .react-settings-row-action-danger {
+	color: var(--settings-danger);
+}
+
+dialog.cycle-dialog.react-account-settings-dialog .react-settings-row-action-danger:hover:not(:disabled) {
+	border-color: var(--settings-danger);
+	background: var(--settings-danger-soft);
+	color: var(--settings-danger);
+}
+
+/* ───────── in-row delete confirmation ───────── */
+
+.react-account-settings-dialog .react-settings-delete-confirmation {
+	grid-column: 1 / -1;
+	display: grid;
+	gap: 10px;
+	margin: 0;
+	padding: 12px 14px;
+	border: 1px solid var(--settings-danger);
+	border-radius: var(--radius-control, 12px);
+	background: var(--settings-danger-soft);
+}
+
+.react-account-settings-dialog .react-settings-delete-confirmation p {
+	margin: 0;
+	color: var(--color-ink, #131b2e);
+	font-size: 14px;
+	line-height: 1.45;
+}
+
+.react-account-settings-dialog .react-settings-delete-confirmation .react-shell-actions {
+	justify-content: flex-end;
+	gap: 8px;
+	margin: 0;
+}
+
+.react-account-settings-dialog .react-settings-delete-confirmation button {
+	min-height: 40px;
+	padding: 0 16px;
+	border-radius: 10px;
+	box-shadow: none;
+	font-size: 14px;
+	font-weight: 800;
+}
+
+.react-account-settings-dialog .react-settings-delete-confirmation button.secondary {
+	border: 1px solid var(--color-line-strong, #d2d0ca);
+	background: var(--color-surface, #ffffff);
+	color: var(--color-ink, #131b2e);
+}
+
+.react-account-settings-dialog .react-settings-danger-button {
+	border: 0;
+	background: var(--settings-danger);
+	color: #ffffff;
+}
+
+.react-account-settings-dialog .react-settings-danger-button:hover:not(:disabled) {
+	background: var(--settings-danger);
+	box-shadow: none;
+	filter: brightness(0.92);
+}
+
+/* ───────── states and status lines ───────── */
+
+.react-account-settings-dialog :is(.react-category-loading, .react-counterparty-loading, .react-counterparty-load-error) {
+	margin: 0;
+	color: var(--color-ink-muted, #59647a);
+	font-size: 14px;
+}
+
+.react-account-settings-dialog .react-settings-empty {
+	padding: 20px 16px;
+	border: 1px dashed var(--color-line-strong, #d2d0ca);
+	border-radius: var(--radius-card, 16px);
+	text-align: center;
+}
+
+.react-account-settings-dialog :is(.react-category-catalog-error, .react-counterparty-form-error) {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+	padding: 12px 14px;
+	border: 1px solid var(--color-line-strong, #d2d0ca);
+	border-radius: var(--radius-control, 12px);
+	background: var(--color-surface, #ffffff);
+}
+
+.react-account-settings-dialog :is(.react-category-catalog-error, .react-counterparty-form-error) p {
+	margin: 0;
+	font-size: 14px;
+}
+
+.react-account-settings-dialog :is(
+	.react-category-catalog-retry,
+	.react-counterparty-list-retry,
+	.react-counterparty-category-retry
+) {
+	justify-self: start;
+	min-height: 36px;
+	border-radius: 10px;
+}
+
+.react-account-settings-dialog :is(.react-category-status, .react-counterparty-status) {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.react-account-settings-dialog :is(.react-category-status-pending, .react-counterparty-status-pending) {
+	color: var(--color-ink-muted, #59647a);
+}
+
+.react-account-settings-dialog :is(.react-category-status-success, .react-counterparty-status-success) {
+	color: var(--color-success, #087c61);
+}
+
+.react-account-settings-dialog .react-counterparty-status-warning {
+	color: var(--settings-warning);
+}
+
+.react-account-settings-dialog :is(.react-category-status-error, .react-counterparty-status-error) {
+	color: var(--settings-danger);
+}
+
+/* ───────── profile tab ───────── */
+
+.react-account-settings-dialog .react-account-settings-profile {
+	display: grid;
+	grid-template-columns: 52px minmax(0, 1fr);
+	align-items: center;
+	gap: 14px;
+	margin: 0;
+	padding: 16px;
+	border: 1px solid var(--color-line, #e3e1dc);
+	border-radius: var(--radius-card, 16px);
+	background: var(--color-surface-subtle, #f1f0ec);
+}
+
+.react-account-settings-dialog .react-account-settings-avatar {
+	display: grid;
+	place-items: center;
+	width: 52px;
+	height: 52px;
+	border-radius: 50%;
+	background: var(--color-ink, #131b2e);
+	color: #ffffff;
+	font-size: 20px;
+	font-weight: 800;
+}
+
+.react-account-settings-dialog .react-account-settings-identity {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+}
+
+/* The `Perfil` heading names the section for assistive tech; the kicker already labels it visually. */
+.react-account-settings-dialog .react-account-settings-identity h3 {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+.react-account-settings-dialog .react-account-settings-identity .section-kicker {
+	margin: 0;
+	color: var(--color-ink-muted, #59647a);
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.react-account-settings-dialog .react-account-settings-identity strong {
+	overflow-wrap: anywhere;
+	color: var(--color-ink, #131b2e);
+	font-size: 17px;
+	font-weight: 800;
+}
+
+.react-account-settings-dialog .react-account-settings-identity p {
+	margin: 0;
+	overflow-wrap: anywhere;
+	color: var(--color-ink-muted, #59647a);
+	font-size: 14px;
+}
+
+.react-account-settings-dialog .react-account-settings-gmail {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+	padding: 16px;
+	border: 1px solid var(--color-line, #e3e1dc);
+	border-radius: var(--radius-card, 16px);
+}
+
+.react-account-settings-dialog .react-account-settings-gmail .section-kicker {
+	margin: 0;
+}
+
+.react-account-settings-dialog .react-account-settings-gmail .button {
+	justify-self: start;
+	margin-top: 8px;
+}
+
+/* ───────── footer ───────── */
+
+dialog.cycle-dialog.react-account-settings-dialog .react-account-settings-foot {
+	padding: 12px 32px 16px;
+}
+
+/* ───────── bottom sheet (<= 760px) ───────── */
+
+@media (max-width: 760px) {
+	dialog.cycle-dialog.react-account-settings-dialog[class] {
+		--settings-row-pad-x: 14px;
+		width: 100%;
+		height: calc(100vh - 40px);
+		height: calc(100dvh - 40px);
+		max-height: none;
+	}
+
+	.react-account-settings-dialog .react-account-settings-head {
+		padding: 10px 20px 0;
+	}
+
+	.react-account-settings-dialog .react-account-settings-head .cycle-grab {
+		margin-bottom: 12px;
+	}
+
+	.react-account-settings-dialog .react-account-settings-head h2.cycle-title {
+		font-size: 24px;
+	}
+
+	.react-account-settings-dialog .react-account-settings-head p.cycle-why {
+		font-size: 15px;
+	}
+
+	.react-account-settings-dialog .react-account-settings-tabs {
+		margin: 14px 0 12px;
+	}
+
+	.react-account-settings-dialog .react-account-settings-tab {
+		min-height: 44px;
+		padding: 0 6px;
+	}
+
+	dialog.cycle-dialog.react-account-settings-dialog .react-account-settings-body {
+		padding: 16px 16px 20px;
+	}
+
+	.react-account-settings-dialog .react-settings-form-card {
+		padding: 14px;
+	}
+
+	.react-account-settings-dialog .react-settings-form-fields {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.react-account-settings-dialog .react-category-form-fields {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.react-account-settings-dialog .react-settings-form-card .react-shell-actions button[type="submit"] {
+		width: 100%;
+		min-height: 48px;
+	}
+
+	/* Rows stack the actions under the text so long names keep the full width. */
+	.react-account-settings-dialog .react-counterparty-rule-row {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.react-account-settings-dialog .react-category-row {
+		grid-template-columns: 14px minmax(0, 1fr);
+	}
+
+	.react-account-settings-dialog .react-category-row .react-settings-row-actions {
+		grid-column: 2;
+	}
+
+	.react-account-settings-dialog .react-settings-row-actions {
+		justify-content: flex-start;
+	}
+
+	.react-account-settings-dialog .react-settings-row-action {
+		min-height: 44px;
+		padding: 0 16px;
+	}
+
+	.react-account-settings-dialog .react-settings-delete-confirmation .react-shell-actions {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.react-account-settings-dialog .react-settings-delete-confirmation button {
+		min-height: 44px;
+	}
+
+	dialog.cycle-dialog.react-account-settings-dialog .react-account-settings-foot {
+		padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+	}
+
+	dialog.cycle-dialog.react-account-settings-dialog .react-account-settings-foot .cycle-btn {
+		width: 100%;
+	}
+}
+
+/* ───────── dark mode ───────── */
+
+:root[data-theme="dark"] dialog.cycle-dialog.react-account-settings-dialog[class] {
+	--settings-danger: #f0897b;
+	--settings-danger-soft: rgb(229 122 107 / 0.14);
+	--settings-warning: #e2b14d;
+	--settings-warning-soft: rgb(226 177 77 / 0.15);
+}
+
+:root[data-theme="dark"] .react-account-settings-dialog .react-account-settings-tab[aria-selected="true"] {
+	border-color: var(--dark-active-border);
+	background: var(--dark-active-bg);
+	box-shadow: none;
+	color: var(--dark-active-text);
+}
+
+:root[data-theme="dark"] .react-account-settings-dialog .react-account-settings-tab:hover {
+	background: var(--color-surface-pressed);
+}
+
+:root[data-theme="dark"] .react-account-settings-dialog :is(button, input, select):focus-visible {
+	outline-color: var(--color-focus);
+}
+
+:root[data-theme="dark"] .react-account-settings-dialog .react-settings-form-card button[type="submit"],
+:root[data-theme="dark"] .react-account-settings-dialog .react-account-settings-avatar {
+	background: var(--dark-action-bg);
+	color: var(--dark-action-text);
+}
+
+:root[data-theme="dark"] .react-account-settings-dialog .react-settings-form-card button[type="submit"]:hover:not(:disabled) {
+	background: var(--dark-action-hover);
+}
+
+:root[data-theme="dark"] .react-account-settings-dialog .react-settings-danger-button {
+	background: #c4483a;
+	color: #ffffff;
+}
+
+:root[data-theme="dark"] .react-account-settings-dialog .react-category-swatch {
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 14%);
+}
+
+:root[data-theme="dark"] .react-account-settings-dialog :is(.react-category-row, .react-counterparty-rule-row).is-editing {
+	box-shadow: inset 3px 0 0 var(--color-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.react-account-settings-dialog :is(.react-account-settings-tab, .react-category-row, .react-counterparty-rule-row) {
+		transition: none;
+	}
+}

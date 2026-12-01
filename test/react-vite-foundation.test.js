@@ -1215,6 +1215,144 @@ test("the React category settings module validates drafts before any request and
 	assert.equal(confirmation.cancelLabel, "Cancelar");
 });
 
+test("the React category delete confirmation states how many rules keep assigning the category", async (t) => {
+	const configPath = fileURLToPath(new URL("../vite.config.ts", import.meta.url));
+	const loadedConfig = await loadConfigFromFile(
+		{ command: "serve", mode: "test" },
+		configPath,
+	);
+	const vite = await createViteServer({
+		...loadedConfig?.config,
+		configFile: false,
+		appType: "custom",
+		server: { middlewareMode: true },
+	});
+	t.after(() => vite.close());
+
+	const settings = await vite.ssrLoadModule(
+		"/src/client/components/settings/categorySettings.ts",
+	);
+	const base =
+		'Se quita "Casa" del catálogo. Los movimientos existentes conservan su categoría y no se reasigna ningún movimiento.';
+
+	// Without rules (the default) the copy is the original one, word for word.
+	assert.equal(settings.getCategoryDeleteConfirmation("Casa").message, base);
+	assert.equal(settings.getCategoryDeleteConfirmation("Casa", 0).message, base);
+	assert.equal(settings.getCategoryDeleteConfirmation("Casa", -1).message, base);
+
+	// One rule: singular, and the way out is spelled.
+	assert.equal(
+		settings.getCategoryDeleteConfirmation("Casa", 1).message,
+		`${base} 1 regla automática seguirá asignando "Casa" hasta que la edites o la elimines.`,
+	);
+	// Several rules: plural.
+	assert.equal(
+		settings.getCategoryDeleteConfirmation("  Casa ", 2).message,
+		`${base} 2 reglas automáticas seguirán asignando "Casa" hasta que las edites o las elimines.`,
+	);
+
+	// The rest of the confirmation does not depend on the rules.
+	for (const count of [0, 1, 2]) {
+		const confirmation = settings.getCategoryDeleteConfirmation("Casa", count);
+		assert.equal(confirmation.name, "Casa");
+		assert.equal(confirmation.title, "¿Eliminar la categoría Casa?");
+		assert.equal(confirmation.confirmLabel, "Eliminar categoría");
+		assert.equal(confirmation.cancelLabel, "Cancelar");
+	}
+});
+
+test("the settings usage summary counts the loaded cycle by category and by counterparty", async (t) => {
+	const configPath = fileURLToPath(new URL("../vite.config.ts", import.meta.url));
+	const loadedConfig = await loadConfigFromFile(
+		{ command: "serve", mode: "test" },
+		configPath,
+	);
+	const vite = await createViteServer({
+		...loadedConfig?.config,
+		configFile: false,
+		appType: "custom",
+		server: { middlewareMode: true },
+	});
+	t.after(() => vite.close());
+
+	const usageModule = await vite.ssrLoadModule("/src/client/components/settings/settingsUsage.ts");
+	const rulesModule = await vite.ssrLoadModule("/src/client/components/settings/counterpartyRules.ts");
+	const tx = (counterparty, category) => ({
+		id: `${counterparty}-${category}-${Math.random()}`,
+		amount: 1000,
+		counterparty,
+		category,
+	});
+
+	// No loaded cycle is "unknown", never a zero.
+	assert.equal(usageModule.summarizeSettingsUsage(null), null);
+	assert.equal(usageModule.summarizeSettingsUsage(undefined), null);
+	const empty = usageModule.summarizeSettingsUsage([]);
+	assert.equal(empty.byCategory.size, 0);
+	assert.equal(empty.byCounterparty.size, 0);
+
+	const usage = usageModule.summarizeSettingsUsage([
+		tx("Café Juan", "Comida"),
+		tx("CAFE JUAN", "comida"),
+		tx("Café Juan", "  Comida "),
+		tx("Netflix", "Ocio"),
+		tx("Uber", "Transporte"),
+		tx("Uber", ""),
+		tx("  ", "Comida"),
+		tx(undefined, undefined),
+	]);
+
+	// Categories are keyed by their lowercased, whitespace-collapsed name.
+	assert.equal(usageModule.getCategoryUsageKey("  Comida  "), "comida");
+	assert.equal(usageModule.getCategoryUsageKey("Gastos   fijos"), "gastos fijos");
+	assert.equal(usageModule.getCategoryUsageKey(undefined), "");
+	assert.deepEqual([...usage.byCategory.entries()].sort(), [
+		["comida", 4],
+		["ocio", 1],
+		["transporte", 1],
+	]);
+
+	// Counterparties are keyed like the server's rules (accent and case insensitive); the display name
+	// is the most frequent spelling (Café Juan twice, CAFE JUAN once); a blank counterparty is not counted at all.
+	assert.equal(usage.byCounterparty.size, 3);
+	assert.deepEqual(usage.byCounterparty.get(rulesModule.normalizeCounterpartyKey("Café Juan")), {
+		name: "Café Juan",
+		count: 3,
+	});
+	assert.equal(usage.byCounterparty.get("netflix").count, 1);
+	assert.equal(usage.byCounterparty.get("uber").count, 2);
+	const spelled = usageModule.summarizeSettingsUsage([
+		tx("Ñandú", "Comida"),
+		tx("ñandu", "Comida"),
+		tx("Ñandú", "Comida"),
+	]);
+	assert.deepEqual(spelled.byCounterparty.get("nandu"), { name: "Ñandú", count: 3 });
+
+	// Suggestions: only counterparties without a rule, most frequent first, ties by name.
+	const suggestions = usageModule.getCounterpartySuggestions(usage, new Set(["netflix"]));
+	assert.deepEqual(suggestions, ["Café Juan", "Uber"]);
+	assert.deepEqual(usageModule.getCounterpartySuggestions(usage, new Set()), [
+		"Café Juan",
+		"Uber",
+		"Netflix",
+	]);
+	assert.deepEqual(usageModule.getCounterpartySuggestions(usage, new Set(["netflix", "uber", "cafe juan"])), []);
+	assert.deepEqual(usageModule.getCounterpartySuggestions(null, new Set()), []);
+	const many = usageModule.summarizeSettingsUsage(
+		Array.from({ length: usageModule.MAX_COUNTERPARTY_SUGGESTIONS + 10 }, (_, index) => tx(`Comercio ${index}`, "Comida")),
+	);
+	assert.equal(
+		usageModule.getCounterpartySuggestions(many, new Set()).length,
+		usageModule.MAX_COUNTERPARTY_SUGGESTIONS,
+	);
+
+	// Count copy: null (no cycle) renders nothing, then zero, singular and plural.
+	assert.equal(usageModule.formatCycleUsage(null), null);
+	assert.equal(usageModule.formatCycleUsage(0), "Sin movimientos en este ciclo");
+	assert.equal(usageModule.formatCycleUsage(1), "1 movimiento en este ciclo");
+	assert.equal(usageModule.formatCycleUsage(5), "5 movimientos en este ciclo");
+});
+
 test("the React category mutations send the exact request and surface the server message", async (t) => {
 	const configPath = fileURLToPath(new URL("../vite.config.ts", import.meta.url));
 	const loadedConfig = await loadConfigFromFile(
@@ -1493,23 +1631,59 @@ test("the React category settings dialog renders the catalog controls and the tr
 				row,
 				confirmation,
 				busy: false,
+				onEdit: noop,
 				onRequestDelete: noop,
 				onCancelDelete: noop,
 				onConfirmDelete: noop,
 			}),
 		);
 
-	// A builtin is listed and labelled, and offers no delete control at all.
+	// A builtin is listed and labelled, can be edited (its colour), and offers no delete control at all.
 	const builtinMarkup = renderRow(builtin);
 	assert.match(builtinMarkup, /Comida/);
 	assert.match(builtinMarkup, /Predeterminada/);
+	assert.match(builtinMarkup, /aria-label="Editar la categoría Comida"[^>]*>Editar<\/button>/);
 	assert.doesNotMatch(builtinMarkup, /Eliminar/);
 
+	// A custom row offers both actions, the delete one styled as danger.
 	const customMarkup = renderRow(custom);
 	assert.match(customMarkup, /Casa/);
 	assert.match(customMarkup, /Personalizada/);
-	assert.match(customMarkup, /Eliminar<\/button>/);
+	assert.match(customMarkup, /aria-label="Editar la categoría Casa"[^>]*>Editar<\/button>/);
+	assert.match(customMarkup, /aria-label="Eliminar la categoría Casa"[^>]*>Eliminar<\/button>/);
+	assert.match(customMarkup, /react-settings-row-action-danger/);
 	assert.match(customMarkup, /--category-color:#ff8800/);
+
+	// The row states how many movements of the loaded cycle use it, and marks the one being edited.
+	const usageMarkup = renderer.renderToStaticMarkup(
+		React.createElement(dialog.CategorySettingsRow, {
+			row: custom,
+			confirmation: null,
+			busy: false,
+			usageLabel: "3 movimientos en este ciclo",
+			editing: true,
+			onEdit: noop,
+			onRequestDelete: noop,
+			onCancelDelete: noop,
+			onConfirmDelete: noop,
+		}),
+	);
+	assert.match(usageMarkup, /3 movimientos en este ciclo/);
+	assert.match(usageMarkup, /react-category-row is-editing/);
+
+	// While a mutation is in flight the row offers no second one.
+	const busyMarkup = renderer.renderToStaticMarkup(
+		React.createElement(dialog.CategorySettingsRow, {
+			row: custom,
+			confirmation: null,
+			busy: true,
+			onEdit: noop,
+			onRequestDelete: noop,
+			onCancelDelete: noop,
+			onConfirmDelete: noop,
+		}),
+	);
+	assert.equal((busyMarkup.match(/disabled=""/g) ?? []).length, 2);
 
 	// The confirmation states the real consequence: existing movements keep the category and
 	// nothing is reassigned.
@@ -1524,48 +1698,62 @@ test("the React category settings dialog renders the catalog controls and the tr
 	assert.match(confirmationMarkup, /Cancelar/);
 
 	const submitMutation = async () => ({ status: "saved" });
-	const dialogMarkup = renderer.renderToStaticMarkup(
-		React.createElement(dialog.CategorySettingsDialog, {
+	const contentMarkup = renderer.renderToStaticMarkup(
+		React.createElement(dialog.CategorySettingsContent, {
 			isOpen: true,
-			onClose: noop,
 			submitMutation,
 		}),
 	);
-	assert.match(dialogMarkup, /<dialog/);
-	assert.match(dialogMarkup, /Configuración/);
-	assert.match(dialogMarkup, /Categorías/);
+	// The content is an embedded section, not a modal: the account dialog is the only host.
+	assert.doesNotMatch(contentMarkup, /<dialog/);
+	assert.match(contentMarkup, /react-category-content/);
+	// The form comes first, titled for creation, and the list follows under its own title.
+	assert.match(contentMarkup, /Nueva categoría/);
+	assert.match(contentMarkup, /Tus categorías/);
+	assert.ok(
+		contentMarkup.indexOf("react-category-form") < contentMarkup.indexOf("react-category-list-title"),
+		"the form sits above the list",
+	);
 	// React 19 serializes the `maxLength` prop in camelCase; HTML attribute names are
 	// case-insensitive, so the parsed DOM attribute is the legacy `maxlength="40"`.
-	assert.match(dialogMarkup, /maxlength="40"/i);
-	assert.doesNotMatch(dialogMarkup, /maxlength="41"/i);
-	assert.match(dialogMarkup, /type="color"/);
-	assert.match(dialogMarkup, /Guardar categoría/);
-	assert.match(dialogMarkup, /Cerrar/);
+	assert.match(contentMarkup, /maxlength="40"/i);
+	assert.doesNotMatch(contentMarkup, /maxlength="41"/i);
+	assert.match(contentMarkup, /type="color"/);
+	assert.match(contentMarkup, />Crear categoría<\/button>/);
+	assert.doesNotMatch(contentMarkup, /Guardar categoría/);
+	// It no longer owns a close control: the account dialog's single footer does.
+	assert.doesNotMatch(contentMarkup, /Cerrar/);
 	assert.equal(
 		renderer.renderToStaticMarkup(
-			React.createElement(dialog.CategorySettingsDialog, {
+			React.createElement(dialog.CategorySettingsContent, {
 				isOpen: false,
-				onClose: noop,
 				submitMutation,
 			}),
 		),
 		"",
 	);
 
-	// A real modal through the shared helper, and the catalog is only requested while it is open.
-	assert.match(dialogSource, /syncNativeModalDialog\(dialogRef\.current, isOpen\)/);
+	// The catalog is only requested while the surface is open.
 	assert.match(dialogSource, /if \(!isOpen\) return;/);
 	assert.match(dialogSource, /getCategories\(controller\.signal\)/);
+	// Edit mode loads the row into the form and states the colour-only consequence of saving.
+	assert.match(dialogSource, /isEditing \? "Editar categoría" : "Nueva categoría"/);
+	assert.match(dialogSource, /isEditing \? "Guardar cambios" : "Crear categoría"/);
 	// The in-flight phase decision is not re-implemented in the component: the runner asks the
 	// tested predicate whether this outcome settles the attempt (behaviour covered above in the
 	// dedicated phase test).
 	assert.match(dialogSource, /shouldClearCategoryMutationPhase\(outcome\)/);
+	// The standalone dialog is gone; nothing exports it any more.
+	assert.doesNotMatch(dialogSource, /export function CategorySettingsDialog\b/);
+	assert.equal(dialog.CategorySettingsDialog, undefined);
 });
 
 test("the React dashboard owns category management instead of redirecting to the legacy dashboard", async () => {
-	const [page, styles] = await Promise.all([
+	const [page, styles, legacyStyles, mainSource] = await Promise.all([
 		readFile(new URL("../src/client/pages/DashboardPage.tsx", import.meta.url), "utf8"),
+		readFile(new URL("../src/client/settings.css", import.meta.url), "utf8"),
 		readFile(new URL("../src/client/styles.css", import.meta.url), "utf8"),
+		readFile(new URL("../src/client/main.tsx", import.meta.url), "utf8"),
 	]);
 
 	// The claim this unit makes false is gone.
@@ -1597,12 +1785,16 @@ test("the React dashboard owns category management instead of redirecting to the
 
 	// Scoped styles under the React prefixes; the legacy `.settings-*` / `.category-*` classes are
 	// not imported or copied.
-	assert.match(styles, /\.react-settings-dialog \{/);
-	assert.match(styles, /\.react-category-list \{/);
-	assert.match(styles, /\.react-category-row \{/);
-	assert.match(styles, /\.react-category-delete-confirmation \{/);
+	// The settings block lives in its own stylesheet, imported last so it wins over the shared
+	// dialog base; the old block is gone from the global stylesheet.
+	assert.match(styles, /\.react-account-settings-dialog \.react-settings-list \{/);
+	assert.match(styles, /\.react-account-settings-dialog \.react-category-row \{/);
+	assert.match(styles, /\.react-account-settings-dialog \.react-settings-delete-confirmation \{/);
 	assert.doesNotMatch(styles, /\.settings-[a-z]/);
 	assert.doesNotMatch(styles, /\.category-form\b/);
+	assert.doesNotMatch(legacyStyles, /\.react-settings-dialog \{|\.react-category-row \{|\.react-counterparty-rule-row \{/);
+	const imports = [...mainSource.matchAll(/^import "(\.\/[^"]+\.css)";$/gm)].map((match) => match[1]);
+	assert.equal(imports.at(-1), "./settings.css", "settings.css is the last stylesheet imported");
 });
 
 test("the React category mutation phase is cleared only by an outcome that settled", async (t) => {
@@ -2260,16 +2452,84 @@ test("the React counterparty rules dialog renders the stored rules, the Sin cate
 	]);
 	assert.ok(row);
 
-	// A stored rule shows the name the user wrote and the category the server holds, and nothing else:
-	// the free-entry form above updates or clears a rule by retyping the counterparty, so the row owns
-	// no edit control at all.
+	// A row without handlers is read-only: it shows the name the user wrote and the category the
+	// server holds, and no control.
 	const rowMarkup = renderer.renderToStaticMarkup(
 		React.createElement(dialog.CounterpartyRuleRow, { row }),
 	);
 	assert.match(rowMarkup, /José Pérez/);
 	assert.match(rowMarkup, /Comida/);
 	assert.match(rowMarkup, /react-counterparty-rule-row/);
-	assert.doesNotMatch(rowMarkup, /<button|Editar/);
+	assert.doesNotMatch(rowMarkup, /<button|Editar|Eliminar|Categoría eliminada/);
+
+	const renderRuleRow = (props) =>
+		renderer.renderToStaticMarkup(
+			React.createElement(dialog.CounterpartyRuleRow, {
+				row,
+				onEdit: noop,
+				onRequestDelete: noop,
+				onCancelDelete: noop,
+				onConfirmDelete: noop,
+				...props,
+			}),
+		);
+
+	// With handlers the row owns Editar and Eliminar, each naming the rule for assistive technology,
+	// the delete one styled as danger. A healthy rule carries no stale flag.
+	const actionsMarkup = renderRuleRow({});
+	assert.match(actionsMarkup, /aria-label="Editar la regla de José Pérez"[^>]*>Editar<\/button>/);
+	assert.match(actionsMarkup, /aria-label="Eliminar la regla de José Pérez"[^>]*>Eliminar<\/button>/);
+	assert.match(actionsMarkup, /react-settings-row-action-danger/);
+	assert.doesNotMatch(actionsMarkup, /Categoría eliminada|is-stale|Eliminar regla/);
+
+	// A rule pointing at a category no longer in the catalog is flagged in its own row.
+	const staleMarkup = renderRuleRow({ staleCategory: true });
+	assert.match(staleMarkup, new RegExp(`>${dialog.STALE_RULE_CATEGORY_LABEL}<`));
+	assert.equal(dialog.STALE_RULE_CATEGORY_LABEL, "Categoría eliminada");
+	assert.match(staleMarkup, /react-counterparty-rule-row is-stale/);
+	assert.match(staleMarkup, /Comida/);
+
+	// Deleting is confirmed in the row: the actions give way to the confirmation, whose confirm
+	// button is "Eliminar regla", and the busy state locks both buttons.
+	const confirmMarkup = renderRuleRow({ confirmingDelete: true });
+	assert.match(confirmMarkup, /role="group" aria-label="¿Eliminar la regla de José Pérez\?"/);
+	assert.match(confirmMarkup, />Eliminar regla<\/button>/);
+	assert.match(confirmMarkup, />Cancelar<\/button>/);
+	assert.doesNotMatch(confirmMarkup, />Editar<\/button>|>Eliminar<\/button>/);
+	assert.equal((renderRuleRow({ confirmingDelete: true, busy: true }).match(/disabled=""/g) ?? []).length, 2);
+
+	// The cycle usage and the edit highlight come from the owner.
+	const usageMarkup = renderRuleRow({ usageLabel: "2 movimientos en este ciclo", editing: true });
+	assert.match(usageMarkup, /2 movimientos en este ciclo/);
+	assert.match(usageMarkup, /react-counterparty-rule-row is-editing/);
+
+	// The list flags only a rule whose category is known to be missing from a known catalog, and
+	// counts movements per counterparty key from the loaded cycle.
+	const listState = rules.reduceCounterpartyRuleList(rules.createCounterpartyRuleListState(), {
+		type: "loaded",
+		rules: [
+			{ counterpartyKey: "netflix", displayName: "Netflix", category: "Ocio" },
+			{ counterpartyKey: "mercado", displayName: "Mercado", category: "Comida" },
+		],
+	});
+	const renderRulesList = (props) =>
+		renderer.renderToStaticMarkup(
+			React.createElement(dialog.CounterpartyRulesList, { state: listState, ...props }),
+		);
+	const flagged = renderRulesList({ categoryKeys: new Set(["comida"]) });
+	assert.equal((flagged.match(/Categoría eliminada/g) ?? []).length, 1);
+	assert.match(flagged, /Netflix[\s\S]*Categoría eliminada/);
+	assert.doesNotMatch(renderRulesList({ categoryKeys: null }), /Categoría eliminada/);
+	assert.doesNotMatch(renderRulesList({ categoryKeys: new Set(["comida", "ocio"]) }), /Categoría eliminada/);
+	const usageList = renderRulesList({
+		usage: {
+			byCounterparty: new Map([["netflix", { name: "Netflix", count: 4 }]]),
+			byCategory: new Map(),
+		},
+	});
+	assert.match(usageList, /4 movimientos en este ciclo/);
+	assert.match(usageList, /Sin movimientos en este ciclo/);
+	assert.doesNotMatch(renderRulesList({ usage: null }), /en este ciclo/);
 
 	const renderList = (state) =>
 		renderer.renderToStaticMarkup(
@@ -2278,7 +2538,7 @@ test("the React counterparty rules dialog renders the stored rules, the Sin cate
 
 	// Loading, loaded-and-empty, never-loaded and stale are four different statements: an empty list is
 	// not "loading", and a failed load is never reported as an empty catalog.
-	assert.match(renderList(rules.createCounterpartyRuleListState()), /Cargando reglas de contraparte/);
+	assert.match(renderList(rules.createCounterpartyRuleListState()), /Cargando reglas\.\.\./);
 	const emptyList = renderList(
 		rules.reduceCounterpartyRuleList(rules.createCounterpartyRuleListState(), {
 			type: "loaded",
@@ -2311,44 +2571,55 @@ test("the React counterparty rules dialog renders the stored rules, the Sin cate
 	assert.match(staleList, /Netflix/);
 
 	const submitMutation = async () => ({ status: "saved", reloadFailed: false });
-	const dialogMarkup = renderer.renderToStaticMarkup(
-		React.createElement(dialog.CounterpartyRulesDialog, {
+	const contentMarkup = renderer.renderToStaticMarkup(
+		React.createElement(dialog.CounterpartyRulesContent, {
 			isOpen: true,
-			onClose: noop,
 			submitMutation,
 		}),
 	);
-	assert.match(dialogMarkup, /<dialog/);
-	assert.match(dialogMarkup, /Reglas de contraparte/);
-	assert.match(dialogMarkup, /Contraparte/);
-	assert.match(dialogMarkup, />Sin categoría<\/option>/);
-	assert.match(dialogMarkup, /Guardar regla/);
-	assert.match(dialogMarkup, /Cerrar/);
-	// The form is the only mutation surface: no per-rule edit control exists anywhere in the dialog.
-	assert.doesNotMatch(dialogMarkup, /Editar/);
-	assert.match(dialogMarkup, /react-settings-dialog/);
-	assert.match(dialogMarkup, /react-counterparty-dialog/);
+	// The content is an embedded section, not a modal: the account dialog is the only host.
+	assert.doesNotMatch(contentMarkup, /<dialog/);
+	assert.match(contentMarkup, /react-counterparty-content/);
+	assert.match(contentMarkup, /Nueva regla/);
+	assert.match(contentMarkup, /Comercio o persona/);
+	assert.match(contentMarkup, /<datalist id="counterparty-rule-suggestions">/);
+	assert.match(contentMarkup, /list="counterparty-rule-suggestions"/);
+	assert.match(contentMarkup, />Crear regla<\/button>/);
+	assert.match(contentMarkup, /Reglas guardadas/);
+	assert.doesNotMatch(contentMarkup, /Guardar regla/);
+	// "Sin categoría" is no longer a choice: removing a rule is the row's `Eliminar`.
+	assert.doesNotMatch(contentMarkup, /Sin categoría/);
+	assert.doesNotMatch(contentMarkup, /<option[^>]*value=""/);
+	// The form owns no close control and the title is not repeated as a third heading.
+	assert.doesNotMatch(contentMarkup, /Cerrar/);
+	assert.doesNotMatch(contentMarkup, /Reglas de contraparte/);
 	assert.equal(
 		renderer.renderToStaticMarkup(
-			React.createElement(dialog.CounterpartyRulesDialog, {
+			React.createElement(dialog.CounterpartyRulesContent, {
 				isOpen: false,
-				onClose: noop,
 				submitMutation,
 			}),
 		),
 		"",
 	);
 
-	// A real modal through the shared helper, both loads only while open, and the in-flight phase
-	// decision delegated to the tested predicate instead of re-implemented here.
-	assert.match(dialogSource, /syncNativeModalDialog\(dialogRef\.current, isOpen\)/);
+	// Both loads happen only while open, and the in-flight phase decision is delegated to the tested
+	// predicate instead of re-implemented here.
 	assert.match(dialogSource, /if \(!isOpen\) return;/);
 	assert.match(dialogSource, /getCounterpartyRules\(controller\.signal\)/);
 	assert.match(dialogSource, /getCategories\(controller\.signal\)/);
 	assert.match(dialogSource, /shouldClearCounterpartyRuleMutationPhase\(outcome\)/);
-	// Choosing Sin categoría is the clearing path: the select value is the empty category the server
-	// deletes on, so no second control with the same outcome exists.
-	assert.match(dialogSource, /<option value=\{NO_CATEGORY_VALUE\}>\{NO_CATEGORY_LABEL\}<\/option>/);
+	assert.match(dialogSource, /isEditing \? "Guardar cambios" : "Crear regla"/);
+	assert.match(dialogSource, /isEditing \? "Editar regla" : "Nueva regla"/);
+	// Row deletion reuses the documented clearing path through the same submitter: the empty
+	// category, so the period reload, lock and feedback of the existing flow all apply (L2).
+	assert.match(dialogSource, /runMutation\(\{ counterparty: row\.key, category: NO_CATEGORY_VALUE \}\)/);
+	assert.equal(rules.NO_CATEGORY_VALUE, "");
+	// The select no longer offers the clearing option.
+	assert.doesNotMatch(dialogSource, /<option value=\{NO_CATEGORY_VALUE\}>/);
+	// The standalone dialog is gone; nothing exports it any more.
+	assert.doesNotMatch(dialogSource, /export function CounterpartyRulesDialog\b/);
+	assert.equal(dialog.CounterpartyRulesDialog, undefined);
 });
 
 test("the React counterparty rules cannot send the category placeholder as a category", async (t) => {
@@ -2421,9 +2692,8 @@ test("the React counterparty rules cannot send the category placeholder as a cat
 	// The select cannot offer it as a choice either: a disabled option is unreachable from the UI, so
 	// the only route left to the sentinel is a future caller, which validation above still refuses.
 	const dialogMarkup = renderer.renderToStaticMarkup(
-		React.createElement(dialog.CounterpartyRulesDialog, {
+		React.createElement(dialog.CounterpartyRulesContent, {
 			isOpen: true,
-			onClose: () => {},
 			submitMutation: async () => ({ status: "saved", reloadFailed: false }),
 		}),
 	);
@@ -2454,7 +2724,7 @@ test("the React dashboard exposes counterparty rules only in the authenticated t
 		vite.ssrLoadModule("/src/client/pages/DashboardPage.tsx"),
 		vite.ssrLoadModule("/src/client/components/settings/CounterpartyRulesDialog.tsx"),
 		readFile(new URL("../src/client/pages/DashboardPage.tsx", import.meta.url), "utf8"),
-		readFile(new URL("../src/client/styles.css", import.meta.url), "utf8"),
+		readFile(new URL("../src/client/settings.css", import.meta.url), "utf8"),
 	]);
 
 	// The single settings entry opens the unified surface, which embeds the counterparty body while
@@ -2514,7 +2784,7 @@ test("the React dashboard exposes counterparty rules only in the authenticated t
 	// `CounterpartyRulesDialog`) are JavaScript names that cannot appear in
 	// `renderToStaticMarkup` output, so that half of the assertion could never fail. Their wiring is
 	// asserted on the authenticated source above, where the identifiers are actually observable.
-	assert.doesNotMatch(demoMarkup, /Reglas de contraparte/);
+	assert.doesNotMatch(demoMarkup, /Reglas de contraparte|Crear regla|Nueva regla/);
 	assert.doesNotMatch(demoMarkup, /<dialog|<form|<select|<input/);
 	// The demo now mounts the read-only analytics selection controls, so the read-only guarantee is
 	// stated on the buttons themselves: every button is an explicit `type="button"`, and no submit or
@@ -2529,14 +2799,13 @@ test("the React dashboard exposes counterparty rules only in the authenticated t
 	// actually mounted, so each demo assertion observes a real absence instead of a pattern that could
 	// never match. Removing the select or the input from the dialog would fail its pattern below.
 	const mountedSurface = renderer.renderToStaticMarkup(
-		React.createElement(dialog.CounterpartyRulesDialog, {
+		React.createElement(dialog.CounterpartyRulesContent, {
 			isOpen: true,
-			onClose: () => {},
 			submitMutation: async () => ({ status: "saved", reloadFailed: false }),
 		}),
 	);
-	assert.match(mountedSurface, /Reglas de contraparte/);
-	assert.match(mountedSurface, /<dialog/);
+	assert.match(mountedSurface, /Nueva regla/);
+	assert.match(mountedSurface, /Crear regla/);
 	assert.match(mountedSurface, /<form/);
 	assert.match(mountedSurface, /<select/);
 	assert.match(mountedSurface, /<input/);
@@ -2544,12 +2813,10 @@ test("the React dashboard exposes counterparty rules only in the authenticated t
 
 	// Scoped styles under the `react-` prefix, on the global primitives. CSS has no behavioural
 	// alternative: nothing renders a stylesheet here, so this stays a source assertion.
-	assert.match(styles, /\.react-counterparty-dialog \{/);
-	assert.match(styles, /\.react-counterparty-list \{/);
-	assert.match(styles, /\.react-counterparty-rule-row \{/);
-	assert.match(styles, /\.react-counterparty-form(?:,|\s*\{)/);
-	assert.match(styles, /\.react-counterparty-status-success \{/);
-	assert.match(styles, /\.react-counterparty-status-warning \{/);
+	assert.match(styles, /\.react-account-settings-dialog :is\(\.react-category-row, \.react-counterparty-rule-row\) \{/);
+	assert.match(styles, /\.react-account-settings-dialog \.react-counterparty-rule-stale \{/);
+	assert.match(styles, /\.react-account-settings-dialog \.react-counterparty-status-warning \{/);
+	assert.match(styles, /\.react-account-settings-dialog :is\(\.react-category-status-success, \.react-counterparty-status-success\)/);
 });
 
 test("the React financial-cycle edit module derives the draft, validates it and states the closure consequence", async (t) => {
@@ -6674,13 +6941,14 @@ test("the React account menu view renders the labelled trigger, the safe avatar 
 });
 
 test("the React authenticated header exposes one Configuración action opening the unified settings surface", async () => {
-	const [page, menuSource, styles] = await Promise.all([
+	const [page, menuSource, styles, settingsStyles] = await Promise.all([
 		readFile(new URL("../src/client/pages/DashboardPage.tsx", import.meta.url), "utf8"),
 		readFile(
 			new URL("../src/client/components/account/AccountMenuComponent.tsx", import.meta.url),
 			"utf8",
 		),
 		readFile(new URL("../src/client/styles.css", import.meta.url), "utf8"),
+		readFile(new URL("../src/client/settings.css", import.meta.url), "utf8"),
 	]);
 
 	// The authenticated header gains the account menu as the settings entry point.
@@ -6771,7 +7039,7 @@ test("the React authenticated header exposes one Configuración action opening t
 	assert.match(styles, /\.react-account-menu \{/);
 	assert.match(styles, /\.react-account-menu\[hidden\] \{/);
 	assert.match(styles, /\.react-account-trigger \{/);
-	assert.match(styles, /\.react-account-settings-dialog \{/);
+	assert.match(settingsStyles, /dialog\.cycle-dialog\.react-account-settings-dialog\[class\] \{/);
 	assert.doesNotMatch(styles, /\.account-menu\s*\{/);
 
 	// Only the logout item is coloured with the danger token and separated from the settings action;
@@ -6803,7 +7071,7 @@ test("the React unified account settings dialog hosts the profile and both verif
 	});
 	t.after(() => vite.close());
 
-	const [React, renderer, accountDialog, categoryDialog, counterpartyDialog, accountSource] =
+	const [React, renderer, accountDialog, categoryDialog, counterpartyDialog, accountSource, settingsStyles] =
 		await Promise.all([
 			import("react"),
 			import("react-dom/server"),
@@ -6817,6 +7085,7 @@ test("the React unified account settings dialog hosts the profile and both verif
 				),
 				"utf8",
 			),
+			readFile(new URL("../src/client/settings.css", import.meta.url), "utf8"),
 		]);
 
 	const noop = () => {};
@@ -6846,9 +7115,20 @@ test("the React unified account settings dialog hosts the profile and both verif
 
 	// One native dialog, not two: the unified surface is itself the modal host.
 	assert.equal((markup.match(/<dialog/g) ?? []).length, 1);
-	assert.match(markup, /react-settings-dialog/);
-	assert.match(markup, /react-account-settings-dialog/);
-	assert.match(markup, /Configuración/);
+	assert.match(markup, /<dialog class="react-settings-dialog react-account-settings-dialog cycle-dialog"/);
+	// The shell is the product dialog base: grab handle, one title with its why line, a scrolling
+	// body and a single fixed footer.
+	assert.match(markup, /class="cycle-grab"/);
+	assert.match(markup, /<h2 id="react-account-settings-title" class="cycle-title"[^>]*>Configuración<\/h2>/);
+	assert.match(markup, /<p class="cycle-why">/);
+	assert.match(markup, /class="react-account-settings-body cycle-body"/);
+	assert.equal((markup.match(/<footer class="cycle-foot/g) ?? []).length, 1);
+	// The tab labels are the short ones, and the header is not repeated by the sections.
+	for (const label of ["Perfil", "Categorías", "Reglas"]) {
+		assert.match(markup, new RegExp(`role="tab"[^>]*>${label}</button>`));
+	}
+	assert.equal((markup.match(/Reglas de contraparte/g) ?? []).length, 0);
+	assert.equal((markup.match(/<h2/g) ?? []).length, 1);
 
 	// The three surfaces are grouped behind one accessible tablist: a tab per surface, each bound to
 	// its panel through `aria-controls`, and the modal opens on `Perfil`.
@@ -6882,14 +7162,14 @@ test("the React unified account settings dialog hosts the profile and both verif
 	// and switching tabs never drops an embedded section's state or in-flight lock.
 	assert.match(markup, /id="react-account-settings-panel-categories"[^>]*hidden/);
 	assert.match(markup, /id="react-account-settings-panel-counterparty"[^>]*hidden/);
-	assert.match(markup, /Categorías/);
-	assert.match(markup, /Guardar categoría/);
-	assert.match(markup, /Reglas de contraparte/);
+	assert.match(markup, /Tus categorías/);
+	assert.match(markup, />Crear categoría<\/button>/);
 	assert.match(markup, /Reglas guardadas/);
-	assert.match(markup, /Guardar regla/);
+	assert.match(markup, />Crear regla<\/button>/);
 
-	// One outer close control, because both embedded sections hide their own.
+	// One outer close control, because both embedded sections own none.
 	assert.equal((markup.match(/Cerrar<\/button>/g) ?? []).length, 1);
+	assert.match(markup, /<footer[^>]*>[\s\S]*Cerrar<\/button>[\s\S]*<\/footer>/);
 
 	// Closed means unmounted.
 	assert.equal(
@@ -6933,36 +7213,16 @@ test("the React unified account settings dialog hosts the profile and both verif
 	assert.match(accountSource, /if \(isOpen\) setActiveTab\("profile"\);/);
 	assert.match(accountSource, /if \(isMutating\) event\.preventDefault\(\);/);
 
-	// The extracted sections keep their standalone dismissal when the mounted surface passes
-	// `onClose`, and hide it when embedded. That is the consolidation's reuse contract.
-	const categoryStandalone = renderer.renderToStaticMarkup(
-		React.createElement(categoryDialog.CategorySettingsContent, {
-			isOpen: true,
-			submitMutation: submitCategoryMutation,
-			onClose: noop,
-		}),
-	);
-	assert.match(categoryStandalone, /Guardar categoría/);
-	assert.equal((categoryStandalone.match(/Cerrar<\/button>/g) ?? []).length, 1);
-
+	// The sections are embedded bodies: they never own a close control, so the dialog's one footer
+	// is the only dismissal, and the standalone dialogs no longer exist.
 	const categoryEmbedded = renderer.renderToStaticMarkup(
 		React.createElement(categoryDialog.CategorySettingsContent, {
 			isOpen: true,
 			submitMutation: submitCategoryMutation,
 		}),
 	);
-	assert.match(categoryEmbedded, /Guardar categoría/);
+	assert.match(categoryEmbedded, />Crear categoría<\/button>/);
 	assert.doesNotMatch(categoryEmbedded, /Cerrar<\/button>/);
-
-	const counterpartyStandalone = renderer.renderToStaticMarkup(
-		React.createElement(counterpartyDialog.CounterpartyRulesContent, {
-			isOpen: true,
-			submitMutation: submitCounterpartyRule,
-			onClose: noop,
-		}),
-	);
-	assert.match(counterpartyStandalone, /Guardar regla/);
-	assert.equal((counterpartyStandalone.match(/Cerrar<\/button>/g) ?? []).length, 1);
 
 	const counterpartyEmbedded = renderer.renderToStaticMarkup(
 		React.createElement(counterpartyDialog.CounterpartyRulesContent, {
@@ -6970,8 +7230,26 @@ test("the React unified account settings dialog hosts the profile and both verif
 			submitMutation: submitCounterpartyRule,
 		}),
 	);
-	assert.match(counterpartyEmbedded, /Guardar regla/);
+	assert.match(counterpartyEmbedded, />Crear regla<\/button>/);
 	assert.doesNotMatch(counterpartyEmbedded, /Cerrar<\/button>/);
+	assert.equal(categoryDialog.CategorySettingsDialog, undefined);
+	assert.equal(counterpartyDialog.CounterpartyRulesDialog, undefined);
+
+	// The movements of the loaded cycle reach both sections through one usage summary and the
+	// dialog drags down to dismiss like every other product sheet.
+	assert.match(accountSource, /transactions\?: /);
+	assert.match(accountSource, /summarizeSettingsUsage\(transactions\)/);
+	assert.equal((accountSource.match(/usage=\{usage\}/g) ?? []).length, 2);
+	assert.match(accountSource, /registerSheetDragDismiss\(dialogRef\.current\)/);
+
+	// Mobile and desktop shell (S4, S7): a fixed dvh height so the tabs never jump, tabs that do not
+	// wrap, a visible keyboard focus, a bottom sheet on narrow screens and a dark-mode variant.
+	assert.match(settingsStyles, /height:\s*min\(46rem, calc\(100dvh - 32px\)\)/);
+	assert.match(settingsStyles, /\.react-account-settings-tab \{[^}]*white-space:\s*nowrap/);
+	assert.match(settingsStyles, /:is\(button, input, select\):focus-visible \{/);
+	assert.match(settingsStyles, /@media \(max-width: 760px\) \{[\s\S]*calc\(100dvh - 40px\)/);
+	assert.match(settingsStyles, /:root\[data-theme="dark"\] dialog\.cycle-dialog\.react-account-settings-dialog/);
+	assert.match(settingsStyles, /\.react-settings-row-action-danger \{[^}]*color:\s*var\(--settings-danger\)/);
 });
 
 test("the React DashboardPage keeps the unified settings wiring, submitters and Gmail panel while dropping the standalone mounts", async () => {
@@ -6995,6 +7273,9 @@ test("the React DashboardPage keeps the unified settings wiring, submitters and 
 	assert.match(page, /reload: financialDashboard\?\.reloadInBackground \?\? null/);
 	assert.match(page, /submitCategoryMutation=\{submitCategoryMutation\}/);
 	assert.match(page, /submitCounterpartyRule=\{submitCounterpartyRule\}/);
+	// The loaded cycle's movements reach the modal for the usage counts and the suggestions.
+	assert.match(page, /transactions: FinancialTransaction\[\] \| null;/);
+	assert.match(page, /transactions=\{financialDashboard\?\.transactions \?\? null\}/);
 
 	// Gmail remains a single panel, now hosted by the unified modal: the dashboard no longer mounts
 	// it directly and instead hands the modal the session, connect and sync inputs.

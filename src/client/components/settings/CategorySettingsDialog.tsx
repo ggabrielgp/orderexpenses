@@ -1,16 +1,7 @@
 import { useSuccessToast } from "../feedback/SuccessToast";
-import {
-	useCallback,
-	useEffect,
-	useRef,
-	useState,
-	type CSSProperties,
-	type FormEvent,
-	type SyntheticEvent,
-} from "react";
-import { getCategories } from "../../api/client";
-import { useRetainedOpen } from "../feedback/motion";
-import { syncNativeModalDialog } from "../movements/CreateManualExpenseDialog";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import { getCategories, getCounterpartyRules } from "../../api/client";
+import type { CounterpartyRule } from "../../api/types";
 import {
 	MAX_CATEGORY_NAME_LENGTH,
 	createCategoryCatalogState,
@@ -29,29 +20,21 @@ import {
 	type CategoryMutationOutcome,
 	type CategoryMutationSubmitter,
 } from "./categorySettings";
+import { formatCycleUsage, getCategoryUsageKey, type SettingsUsage } from "./settingsUsage";
 
 /**
- * Category administration surface.
+ * Category administration surface (`Categorías` tab of the account settings modal).
  *
  * Every decision it renders comes from `categorySettings`: validation happens there (and again
  * inside the submitter), the rows and their labels come from the catalog derivation, and the delete
- * confirmation copy comes from the pure function that states the real consequence. These components
- * own only React state.
+ * confirmation copy comes from the pure function that states the real consequence — including the
+ * automatic rules that keep assigning a removed name. These components own only React state.
  *
- * The stateful body is extracted as `CategorySettingsContent` so the standalone `Configuración`
- * dialog and the unified `AccountSettingsDialog` render the exact same section, form and mutation
- * runner instead of two copies that could drift apart. The standalone dialog keeps its own native
- * `<dialog>` shell and close control; the unified modal embeds the content and owns a single outer
- * close control.
+ * The form comes first so creating is reachable without scrolling a long catalog. `Editar` on a row
+ * loads its name and colour into the form; the name is fixed there because the server has no
+ * rename, so saving only changes the colour (an upsert by name).
  *
- * The standalone dialog is a real modal through the same `syncNativeModalDialog` helper as the
- * movement, Gmail and rename dialogs, so it has the focus trap, `Esc` handling and inert backdrop of
- * every other modal in this surface instead of the bare non-modal markup `<dialog open>` would
- * produce.
- *
- * Deletion is confirmed in place, inside the row, rather than through a second nested modal: the
- * surface is already modal, and the confirmation is a single, explicit step whose copy is the one
- * the product decision requires.
+ * Deletion is confirmed in place, inside the row, rather than through a second nested modal.
  */
 
 type CategoryStatusTone = "pending" | "success" | "error";
@@ -71,6 +54,11 @@ export interface CategorySettingsRowProps {
 	confirmation: CategoryDeleteConfirmation | null;
 	/** Set while a mutation is in flight, so no second one can be offered. */
 	busy: boolean;
+	/** Movement count copy for the loaded cycle; `null` when no cycle is loaded. */
+	usageLabel?: string | null;
+	/** This row is loaded in the form. */
+	editing?: boolean;
+	onEdit?: (row: CategoryDisplayRow) => void;
 	onRequestDelete: (name: string) => void;
 	onCancelDelete: () => void;
 	onConfirmDelete: (name: string) => void;
@@ -84,35 +72,62 @@ export function CategorySettingsRow({
 	row,
 	confirmation,
 	busy,
+	usageLabel = null,
+	editing = false,
+	onEdit,
 	onRequestDelete,
 	onCancelDelete,
 	onConfirmDelete,
 }: CategorySettingsRowProps) {
 	return (
-		<li className="react-category-row">
+		<li className={`react-category-row${editing ? " is-editing" : ""}`}>
 			<span
-				className="react-category-badge"
+				className="react-category-swatch"
 				style={{ "--category-color": row.color } as CSSProperties}
-			>
-				{row.name}
-			</span>
-			<small className="react-category-origin">{row.label}</small>
-			<div className="react-category-row-actions">
-				{/* A builtin is listed but protected: no delete control is rendered for it at all. */}
-				{row.canDelete && confirmation === null && (
-					<button
-						type="button"
-						className="secondary react-category-delete"
-						onClick={() => onRequestDelete(row.name)}
-						disabled={busy}
-					>
-						Eliminar
-					</button>
-				)}
+				aria-hidden="true"
+			/>
+			<div className="react-category-main">
+				<span
+					className="react-category-badge"
+					style={{ "--category-color": row.color } as CSSProperties}
+				>
+					{row.name}
+				</span>
+				<span className="react-category-meta">
+					<small className="react-category-origin">{row.label}</small>
+					{usageLabel !== null && <small className="react-settings-usage">{usageLabel}</small>}
+				</span>
 			</div>
+			{confirmation === null && (
+				<div className="react-category-row-actions react-settings-row-actions">
+					{onEdit !== undefined && (
+						<button
+							type="button"
+							className="secondary react-settings-row-action react-category-edit"
+							onClick={() => onEdit(row)}
+							disabled={busy}
+							aria-label={`Editar la categoría ${row.name}`}
+						>
+							Editar
+						</button>
+					)}
+					{/* A builtin is listed but protected: no delete control is rendered for it at all. */}
+					{row.canDelete && (
+						<button
+							type="button"
+							className="secondary react-settings-row-action react-settings-row-action-danger react-category-delete"
+							onClick={() => onRequestDelete(row.name)}
+							disabled={busy}
+							aria-label={`Eliminar la categoría ${row.name}`}
+						>
+							Eliminar
+						</button>
+					)}
+				</div>
+			)}
 			{confirmation !== null && (
 				<div
-					className="react-category-delete-confirmation"
+					className="react-category-delete-confirmation react-settings-delete-confirmation"
 					role="group"
 					aria-label={confirmation.title}
 				>
@@ -128,7 +143,7 @@ export function CategorySettingsRow({
 						</button>
 						<button
 							type="button"
-							className="react-category-delete-confirm"
+							className="react-category-delete-confirm react-settings-danger-button"
 							onClick={() => onConfirmDelete(confirmation.name)}
 							disabled={busy}
 						>
@@ -146,32 +161,24 @@ export interface CategorySettingsContentProps {
 	isOpen: boolean;
 	/** Performs the single in-flight mutation; rejects only through its returned outcome. */
 	submitMutation: CategoryMutationSubmitter;
-	/**
-	 * Renders this section's own close control when provided. The standalone dialog passes its
-	 * dismissal handler; the unified settings modal omits it so a single outer control closes the
-	 * whole surface.
-	 */
-	onClose?: () => void;
-	/**
-	 * Reports the in-flight phase to the owning dialog, which uses it to refuse `Esc` while a
-	 * request is unsettled. It is a callback instead of lifted state so the dialog does not have to
-	 * re-render on every mutation.
-	 */
+	/** Reports the in-flight phase to the owning dialog, which refuses `Esc` while it is unsettled. */
 	onBusyChange?: (busy: boolean) => void;
+	/** Movements of the loaded cycle, for counts; `null` while no cycle is loaded. */
+	usage?: SettingsUsage | null;
+	/** Bumped by the owner whenever this section becomes visible, so rule counts stay current. */
+	refreshKey?: number;
 }
 
 /**
- * The stateful category administration body: catalog load, draft, in-place delete confirmation,
- * mutation runner and truthful status line.
- *
- * It is the reusable half of the surface, so it computes nothing the standalone dialog used to
- * compute. The mounted surface owns naming and dismissal; this section owns the behaviour.
+ * The stateful category administration body: catalog load, draft, edit mode, in-place delete
+ * confirmation, mutation runner and truthful status line.
  */
 export function CategorySettingsContent({
 	isOpen,
 	submitMutation,
-	onClose,
 	onBusyChange,
+	usage = null,
+	refreshKey = 0,
 }: CategorySettingsContentProps) {
 	const [catalog, setCatalog] = useState<CategoryCatalogState>(createCategoryCatalogState);
 	const [catalogToken, setCatalogToken] = useState(0);
@@ -180,6 +187,10 @@ export function CategorySettingsContent({
 	const [isMutating, setIsMutating] = useState(false);
 	/** Name awaiting the delete confirmation; `null` while no confirmation is open. */
 	const [confirmingDeleteName, setConfirmingDeleteName] = useState<string | null>(null);
+	/** Name loaded in the form; `null` while the form creates a new category. */
+	const [editingName, setEditingName] = useState<string | null>(null);
+	/** Stored rules, read only to state how many keep assigning a category about to be deleted. */
+	const [rules, setRules] = useState<CounterpartyRule[]>([]);
 	const showSuccessToast = useSuccessToast();
 
 	// Opening always starts a fresh surface: no previous outcome, draft or confirmation leaks into
@@ -190,6 +201,7 @@ export function CategorySettingsContent({
 		setStatus(null);
 		setIsMutating(false);
 		setConfirmingDeleteName(null);
+		setEditingName(null);
 	}, [isOpen]);
 
 	// The catalog is only requested while the surface is open, so a dashboard that never opens
@@ -211,27 +223,44 @@ export function CategorySettingsContent({
 				}
 			});
 		return () => controller.abort();
-	}, [isOpen, catalogToken]);
+	}, [isOpen, catalogToken, refreshKey]);
 
-	// The owning dialog learns about the in-flight phase so it can refuse dismissal mid-request,
-	// without this section lifting its mutation state into every caller.
+	// A failed read only drops the rules note from the confirmation; it never blocks the catalog.
+	useEffect(() => {
+		if (!isOpen) return;
+		const controller = new AbortController();
+		getCounterpartyRules(controller.signal)
+			.then((loaded) => {
+				if (!controller.signal.aborted) setRules(loaded);
+			})
+			.catch(() => {
+				if (!controller.signal.aborted) setRules([]);
+			});
+		return () => controller.abort();
+	}, [isOpen, refreshKey]);
+
 	useEffect(() => {
 		onBusyChange?.(isMutating);
 	}, [isMutating, onBusyChange]);
 
 	const rows = getCategoryDisplayRows(catalog.categories);
+	const rulesByCategory = useMemo(() => {
+		const counts = new Map<string, number>();
+		for (const rule of rules) {
+			const key = getCategoryUsageKey(rule?.category);
+			if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+		}
+		return counts;
+	}, [rules]);
+
+	const resetForm = () => {
+		setDraft(createCategoryDraft());
+		setEditingName(null);
+	};
 
 	/**
-	 * Runs one mutation and reports exactly what happened.
-	 *
-	 * A failed mutation never claims success, and it keeps the draft on screen so the user can
-	 * correct it. A success re-reads the catalog from the server instead of patching the list
-	 * locally, so the rows show what the server now holds.
-	 *
-	 * The in-flight phase is released only by an outcome that settled this attempt. The submitter
-	 * this app wires in (`createCategoryMutationSubmitter`) reports every rejection through its
-	 * returned outcome and cannot throw, so the `catch` only guarantees that a throwing
-	 * implementation still leaves the surface unlocked instead of stuck forever.
+	 * Runs one mutation and reports exactly what happened. A failed mutation never claims success
+	 * and keeps the draft; a success re-reads the catalog from the server.
 	 */
 	const runMutation = async (mutation: CategoryMutation) => {
 		setStatus({ message: CATEGORY_MUTATION_PENDING_MESSAGE, tone: "pending" });
@@ -242,9 +271,6 @@ export function CategorySettingsContent({
 				message: getCategoryMutationFailureMessage(error),
 			}),
 		);
-		// Another attempt still holds the lock, so its outcome is the only truthful one: this attempt
-		// reports nothing and the pending state stays, because a mutation is in flight. Only the
-		// attempt that owns the lock clears it when it settles.
 		if (!shouldClearCategoryMutationPhase(outcome)) return;
 		setIsMutating(false);
 		if (outcome.status === "failed") {
@@ -252,12 +278,11 @@ export function CategorySettingsContent({
 			return;
 		}
 		if (outcome.status === "saved") {
-			setDraft((current) => ({ ...current, name: "" }));
+			resetForm();
 			showSuccessToast(CATEGORY_SAVED_MESSAGE);
 		} else {
 			showSuccessToast(CATEGORY_DELETED_MESSAGE);
 		}
-		// The centered check confirms the save; the status line stays for pending and errors.
 		setStatus(null);
 		setCatalogToken((token) => token + 1);
 	};
@@ -267,45 +292,137 @@ export function CategorySettingsContent({
 		if (isMutating) return;
 		const validation = validateCategoryDraft(draft);
 		if (!validation.ok) {
-			// Nothing was sent, so this is an invalid draft, not a rejected request, and every
-			// entered value stays so it can be corrected.
 			setStatus({ message: validation.message, tone: "error" });
 			return;
 		}
 		void runMutation({ type: "upsert", draft });
 	};
 
-	const requestDelete = (name: string) => setConfirmingDeleteName(name);
+	const startEdit = (row: CategoryDisplayRow) => {
+		setConfirmingDeleteName(null);
+		setStatus(null);
+		setEditingName(row.name);
+		setDraft({ name: row.name, color: row.color });
+	};
 
 	const confirmDelete = (name: string) => {
-		// The confirmation is consumed by the attempt: a failure is reported by the status line and
-		// the row stays available, so a retry is still possible.
 		setConfirmingDeleteName(null);
+		if (editingName !== null && getCategoryUsageKey(editingName) === getCategoryUsageKey(name)) {
+			resetForm();
+		}
 		void runMutation({ type: "delete", name });
 	};
 
-	// Closed means nothing to render: the mounted dialog decides when the surface is visible.
 	if (!isOpen) return null;
 
+	const isEditing = editingName !== null;
+	const editingRow = isEditing
+		? rows.find((row) => getCategoryUsageKey(row.name) === getCategoryUsageKey(editingName))
+		: undefined;
+	const submitLabel = isMutating ? "Guardando..." : isEditing ? "Guardar cambios" : "Crear categoría";
+
 	return (
-		<>
+		<div className="react-settings-section react-category-content">
+			<form
+				className="react-category-form react-settings-form-card"
+				onSubmit={handleSubmit}
+				aria-busy={isMutating}
+				aria-labelledby="react-category-form-title"
+			>
+				<div className="react-settings-form-head">
+					<h3 id="react-category-form-title">{isEditing ? "Editar categoría" : "Nueva categoría"}</h3>
+					{isEditing && (
+						<button
+							type="button"
+							className="secondary react-settings-row-action"
+							onClick={resetForm}
+							disabled={isMutating}
+						>
+							Cancelar edición
+						</button>
+					)}
+				</div>
+				<div className="react-settings-form-fields react-category-form-fields">
+					<label htmlFor="category-settings-name">
+						<span>Nombre</span>
+						<input
+							id="category-settings-name"
+							name="name"
+							type="text"
+							maxLength={MAX_CATEGORY_NAME_LENGTH}
+							value={draft.name}
+							placeholder="Ej: Mascotas"
+							onChange={(event) =>
+								setDraft((current) => ({ ...current, name: event.target.value }))
+							}
+							readOnly={isEditing}
+							disabled={isMutating}
+						/>
+					</label>
+					<label htmlFor="category-settings-color" className="react-category-color-field">
+						<span>Color</span>
+						<input
+							id="category-settings-color"
+							name="color"
+							type="color"
+							value={draft.color}
+							onChange={(event) =>
+								setDraft((current) => ({ ...current, color: event.target.value }))
+							}
+							disabled={isMutating}
+						/>
+					</label>
+				</div>
+				<small className="react-category-form-help">
+					{isEditing
+						? editingRow?.label === "Predeterminada"
+							? "Cambiar el color de una categoría predeterminada la deja como personalizada. El nombre no se puede cambiar."
+							: "El nombre no se puede cambiar: para renombrar, crea una categoría nueva y elimina esta."
+						: `Hasta ${MAX_CATEGORY_NAME_LENGTH} caracteres. Si el nombre ya existe, se actualiza su color.`}
+				</small>
+				<div className="react-shell-actions">
+					<button type="submit" disabled={isMutating}>
+						{submitLabel}
+					</button>
+				</div>
+			</form>
+			{status !== null && (
+				<p
+					className={`react-category-status react-category-status-${status.tone}`}
+					role={status.tone === "error" ? "alert" : "status"}
+				>
+					{status.message}
+				</p>
+			)}
 			<section className="react-category-section" aria-labelledby="react-category-list-title">
-				<h3 id="react-category-list-title">Categorías</h3>
-				{/* Loading, loaded-and-empty and failed are three different truths: a failed load must
-				    never read as "loading", and the empty catalog has its own message. */}
+				<h3 id="react-category-list-title">Tus categorías</h3>
+				{/* Loading, loaded-and-empty and failed are three different truths. */}
 				{rows.length > 0 && (
-					<ul className="react-category-list">
+					<ul className="react-category-list react-settings-list">
 						{rows.map((row, index) => (
 							<CategorySettingsRow
 								key={`${row.name}-${index}`}
 								row={row}
 								confirmation={
 									confirmingDeleteName === row.name && row.canDelete
-										? getCategoryDeleteConfirmation(row.name)
+										? getCategoryDeleteConfirmation(
+												row.name,
+												rulesByCategory.get(getCategoryUsageKey(row.name)) ?? 0,
+											)
 										: null
 								}
 								busy={isMutating}
-								onRequestDelete={requestDelete}
+								usageLabel={
+									usage === null
+										? null
+										: formatCycleUsage(usage.byCategory.get(getCategoryUsageKey(row.name)) ?? 0)
+								}
+								editing={
+									editingName !== null &&
+									getCategoryUsageKey(editingName) === getCategoryUsageKey(row.name)
+								}
+								onEdit={startEdit}
+								onRequestDelete={setConfirmingDeleteName}
 								onCancelDelete={() => setConfirmingDeleteName(null)}
 								onConfirmDelete={confirmDelete}
 							/>
@@ -314,7 +431,7 @@ export function CategorySettingsContent({
 				)}
 				{catalog.phase === "ready" ? (
 					rows.length === 0 && (
-						<p className="react-category-loading" role="status">
+						<p className="react-category-loading react-settings-empty" role="status">
 							No hay categorías guardadas todavía.
 						</p>
 					)
@@ -339,124 +456,6 @@ export function CategorySettingsContent({
 					</div>
 				)}
 			</section>
-			<form className="react-category-form" onSubmit={handleSubmit} aria-busy={isMutating}>
-				<label htmlFor="category-settings-name">
-					<span>Nombre</span>
-					<input
-						id="category-settings-name"
-						name="name"
-						type="text"
-						maxLength={MAX_CATEGORY_NAME_LENGTH}
-						value={draft.name}
-						placeholder="Nombre de la categoría"
-						onChange={(event) =>
-							setDraft((current) => ({ ...current, name: event.target.value }))
-						}
-						disabled={isMutating}
-					/>
-				</label>
-				<label htmlFor="category-settings-color">
-					<span>Color</span>
-					<input
-						id="category-settings-color"
-						name="color"
-						type="color"
-						value={draft.color}
-						onChange={(event) =>
-							setDraft((current) => ({ ...current, color: event.target.value }))
-						}
-						disabled={isMutating}
-					/>
-				</label>
-				<small className="react-category-form-help">
-					Guardar con el nombre de una categoría existente reemplaza su color. También se
-					puede reemplazar una categoría predeterminada: pasará a figurar como
-					personalizada.
-				</small>
-				<div className="react-shell-actions">
-					<button type="submit" disabled={isMutating}>
-						{isMutating ? "Guardando..." : "Guardar categoría"}
-					</button>
-				</div>
-			</form>
-			{status !== null && (
-				<p
-					className={`react-category-status react-category-status-${status.tone}`}
-					role={status.tone === "error" ? "alert" : "status"}
-				>
-					{status.message}
-				</p>
-			)}
-			{/* The standalone dialog keeps this section's own dismissal; the unified modal omits it
-			    so a single outer control closes the whole surface. */}
-			{onClose !== undefined && (
-				<div className="react-shell-actions">
-					<button type="button" className="secondary" onClick={onClose} disabled={isMutating}>
-						Cerrar
-					</button>
-				</div>
-			)}
-		</>
-	);
-}
-
-export interface CategorySettingsDialogProps {
-	/** The parent owns visibility; the dialog only opens or closes the native element. */
-	isOpen: boolean;
-	/** Dismissal intent. It never re-sends a mutation. */
-	onClose: () => void;
-	/** Performs the single in-flight mutation; rejects only through its returned outcome. */
-	submitMutation: CategoryMutationSubmitter;
-}
-
-/**
- * Standalone native modal for category administration. It is the shipped shell around
- * `CategorySettingsContent`; the unified settings modal renders the same content inside its own
- * dialog instead of mounting this one.
- */
-export function CategorySettingsDialog({
-	isOpen,
-	onClose,
-	submitMutation,
-}: CategorySettingsDialogProps) {
-	const dialogRef = useRef<HTMLDialogElement | null>(null);
-	const [isMutating, setIsMutating] = useState(false);
-	// Closing keeps the surface rendered while the CSS exit plays (300ms sheet / 150ms desktop,
-	// immediate under reduced motion), then releases it.
-	const retained = useRetainedOpen(isOpen);
-
-	useEffect(() => {
-		syncNativeModalDialog(dialogRef.current, isOpen);
-	}, [isOpen]);
-
-	// The section reports its in-flight phase so `Esc` cannot hide a mutation already on its way.
-	const handleBusyChange = useCallback((busy: boolean) => setIsMutating(busy), []);
-
-	const handleDialogCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
-		if (isMutating) event.preventDefault();
-	};
-
-	// Released means unmounted: the native element is gone only after the exit finished, and the
-	// effect above opens it on the render that reopens the surface.
-	if (!retained.mounted) return null;
-
-	return (
-		<dialog
-			ref={dialogRef}
-			className="react-settings-dialog react-category-dialog"
-			aria-labelledby="react-category-settings-title"
-			inert={!isOpen}
-			onCancel={handleDialogCancel}
-			onClose={isOpen ? onClose : undefined}
-			onTransitionEnd={retained.onTransitionEnd}
-		>
-			<h2 id="react-category-settings-title">Configuración</h2>
-			<CategorySettingsContent
-				isOpen={retained.mounted}
-				submitMutation={submitMutation}
-				onClose={onClose}
-				onBusyChange={handleBusyChange}
-			/>
-		</dialog>
+		</div>
 	);
 }
