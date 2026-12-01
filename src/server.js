@@ -19,6 +19,7 @@ import {
 	deleteCounterpartyCategoryRule,
 	deleteManualMovement,
 	deleteUserCategory,
+	deleteUserCategoryReassigning,
 	ensureDbInitialized,
 	getSession,
 	completeFinancialCyclePeriod,
@@ -249,9 +250,45 @@ export default async function handleRequest(req, res) {
 			const user = await requireActiveUser(session);
 			const name = normalizeCategoryName(decodeURIComponent(categoryMatch[1]));
 			if (!name) throw httpError(400, "name inválido");
-			const deleted = await deleteUserCategory(user.email, name);
-			if (!deleted) return sendJson(res, { error: "Category not found" }, 404);
-			return sendJson(res, { ok: true });
+			// Optional `reassignTo` (query or JSON body): a catalog category name moves what used the
+			// deleted category there; an empty value (or null) means "Sin categoría". Absent keeps the
+			// historical behaviour: only the row is removed.
+			const body = await readOptionalJson(req);
+			const choice = readReassignChoice(url.searchParams, body);
+			if (choice === undefined) {
+				const deleted = await deleteUserCategory(user.email, name);
+				if (!deleted) return sendJson(res, { error: "Category not found" }, 404);
+				return sendJson(res, { ok: true });
+			}
+			const customCategories = await listUserCategories(user.email);
+			if (!customCategories.some((row) => row.name === name)) {
+				return sendJson(res, { error: "Category not found" }, 404);
+			}
+			// A custom row that took a predetermined name: deleting it brings the builtin back, so
+			// nothing was ever pointing at a name that disappears and nothing is reassigned.
+			if (isBuiltinCategoryName(name)) {
+				await deleteUserCategory(user.email, name);
+				return sendJson(res, {
+					ok: true,
+					updated: { rules: 0, manualMovements: 0, overrides: 0 },
+					restoredBuiltin: true,
+				});
+			}
+			let target = null;
+			if (choice !== null) {
+				const key = choice.toLowerCase();
+				if (key === name.toLowerCase()) {
+					throw httpError(400, "Elige una categoría de destino distinta de la que eliminas.");
+				}
+				const catalogEntry = mergeCategories(customCategories).find(
+					(category) => category.name.toLowerCase() === key,
+				);
+				if (!catalogEntry) throw httpError(400, "La categoría de destino no existe.");
+				target = catalogEntry.name;
+			}
+			const result = await deleteUserCategoryReassigning(user.email, name, { target });
+			if (!result.deleted) return sendJson(res, { error: "Category not found" }, 404);
+			return sendJson(res, { ok: true, updated: result.updated });
 		}
 
 		if (url.pathname === "/api/counterparty-rules" && req.method === "GET") {
@@ -866,6 +903,23 @@ function mergeCategories(customCategories = []) {
 		});
 	}
 	return [...merged.values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
+}
+
+/**
+ * The `reassignTo` of a category delete: `undefined` when not asked, `null` for "Sin categoría"
+ * (empty string or JSON null), otherwise the normalized target name. The JSON body wins over the
+ * query string when both are present.
+ */
+function readReassignChoice(searchParams, body) {
+	let raw;
+	if (body && typeof body === "object" && Object.hasOwn(body, "reassignTo")) raw = body.reassignTo;
+	else if (searchParams.has("reassignTo")) raw = searchParams.get("reassignTo");
+	else return undefined;
+	if (raw === null) return null;
+	if (typeof raw !== "string") {
+		throw httpError(400, "reassignTo debe ser el nombre de una categoría o vacío");
+	}
+	return normalizeCategoryName(raw) || null;
 }
 
 function isBuiltinCategoryName(name) {

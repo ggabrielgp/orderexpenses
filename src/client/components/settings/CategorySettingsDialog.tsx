@@ -6,11 +6,15 @@ import {
 	MAX_CATEGORY_NAME_LENGTH,
 	createCategoryCatalogState,
 	createCategoryDraft,
+	CATEGORY_DELETE_NONE_VALUE,
+	CATEGORY_DELETE_TARGET_PREFIX,
 	getCategoryDeleteConfirmation,
+	getCategoryDeleteTargets,
 	getCategoryDisplayRows,
 	CATEGORY_RELOAD_FAILED_MESSAGE,
 	getCategoryMutationFailureMessage,
 	normalizeCategoryName,
+	parseCategoryDeleteChoice,
 	reduceCategoryCatalog,
 	shouldClearCategoryMutationPhase,
 	validateCategoryDraft,
@@ -64,6 +68,11 @@ export interface CategorySettingsRowProps {
 	usageLabel?: string | null;
 	/** This row is loaded in the form. */
 	editing?: boolean;
+	/** Catalog categories the deleted one can hand its movements and rules to. */
+	deleteTargets?: string[];
+	/** Current value of the destination select (`""` while nothing is chosen). */
+	deleteChoice?: string;
+	onDeleteChoiceChange?: (value: string) => void;
 	onEdit?: (row: CategoryDisplayRow) => void;
 	onRequestDelete: (name: string) => void;
 	onCancelDelete: () => void;
@@ -80,6 +89,9 @@ export function CategorySettingsRow({
 	busy,
 	usageLabel = null,
 	editing = false,
+	deleteTargets = [],
+	deleteChoice = "",
+	onDeleteChoiceChange,
 	onEdit,
 	onRequestDelete,
 	onCancelDelete,
@@ -138,6 +150,25 @@ export function CategorySettingsRow({
 					aria-label={confirmation.title}
 				>
 					<p>{confirmation.message}</p>
+					{confirmation.choicePrompt !== null && (
+						<label className="react-settings-delete-choice">
+							<span>{confirmation.choicePrompt}</span>
+							<select
+								className="react-settings-delete-select"
+								value={deleteChoice}
+								onChange={(event) => onDeleteChoiceChange?.(event.target.value)}
+								disabled={busy}
+							>
+								<option value="">Elige una categoría</option>
+								{deleteTargets.map((target) => (
+									<option key={target} value={`${CATEGORY_DELETE_TARGET_PREFIX}${target}`}>
+										{target}
+									</option>
+								))}
+								<option value={CATEGORY_DELETE_NONE_VALUE}>Sin categoría</option>
+							</select>
+						</label>
+					)}
 					<div className="react-shell-actions">
 						<button
 							type="button"
@@ -151,7 +182,7 @@ export function CategorySettingsRow({
 							type="button"
 							className="react-category-delete-confirm react-settings-danger-button"
 							onClick={() => onConfirmDelete(confirmation.name)}
-							disabled={busy}
+							disabled={busy || !confirmation.canConfirm}
 						>
 							{confirmation.confirmLabel}
 						</button>
@@ -193,6 +224,8 @@ export function CategorySettingsContent({
 	const [isMutating, setIsMutating] = useState(false);
 	/** Name awaiting the delete confirmation; `null` while no confirmation is open. */
 	const [confirmingDeleteName, setConfirmingDeleteName] = useState<string | null>(null);
+	/** Value of the confirmation's destination select; `""` until the user chooses. */
+	const [deleteChoice, setDeleteChoice] = useState("");
 	/** Name loaded in the form; `null` while the form creates a new category. */
 	const [editingName, setEditingName] = useState<string | null>(null);
 	/** Stored rules, read only to state how many keep assigning a category about to be deleted. */
@@ -214,6 +247,7 @@ export function CategorySettingsContent({
 		setStatus(null);
 		setIsMutating(false);
 		setConfirmingDeleteName(null);
+		setDeleteChoice("");
 		setEditingName(null);
 	}, [isOpen]);
 
@@ -290,6 +324,12 @@ export function CategorySettingsContent({
 			setStatus({ message: outcome.message, tone: "error" });
 			return;
 		}
+		if (outcome.status === "deleted" && outcome.reloadFailed) {
+			// The delete moved movements and rules; only the movements on screen may be stale.
+			setStatus({ message: CATEGORY_RELOAD_FAILED_MESSAGE, tone: "warning" });
+			setCatalogToken((token) => token + 1);
+			return;
+		}
 		if (outcome.status === "renamed") {
 			resetForm();
 			if (outcome.reloadFailed) {
@@ -327,6 +367,7 @@ export function CategorySettingsContent({
 
 	const startEdit = (row: CategoryDisplayRow) => {
 		setConfirmingDeleteName(null);
+		setDeleteChoice("");
 		setStatus(null);
 		setEditingName(row.name);
 		setDraft({ name: row.name, color: row.color });
@@ -334,12 +375,35 @@ export function CategorySettingsContent({
 		setRevealToken((token) => token + 1);
 	};
 
-	const confirmDelete = (name: string) => {
+	const requestDelete = (name: string) => {
+		setDeleteChoice("");
+		setConfirmingDeleteName(name);
+	};
+
+	const cancelDelete = () => {
 		setConfirmingDeleteName(null);
+		setDeleteChoice("");
+	};
+
+	const confirmDelete = (name: string) => {
+		const row = rows.find((candidate) => candidate.name === name);
+		const choice = parseCategoryDeleteChoice(deleteChoice);
+		// A row that shadows a predetermined name only restores it: nothing to move. Any other row
+		// needs the user's destination, and the confirm button stays disabled until there is one.
+		if (!row?.shadowsBuiltin && choice.kind === "unchosen") return;
+		const reassignTo = row?.shadowsBuiltin
+			? undefined
+			: choice.kind === "target"
+				? choice.name
+				: null;
+		setConfirmingDeleteName(null);
+		setDeleteChoice("");
 		if (editingName !== null && getCategoryUsageKey(editingName) === getCategoryUsageKey(name)) {
 			resetForm();
 		}
-		void runMutation({ type: "delete", name });
+		void runMutation(
+			reassignTo === undefined ? { type: "delete", name } : { type: "delete", name, reassignTo },
+		);
 	};
 
 	if (!isOpen) return null;
@@ -442,6 +506,14 @@ export function CategorySettingsContent({
 										? getCategoryDeleteConfirmation(
 												row.name,
 												rulesByCategory.get(getCategoryUsageKey(row.name)) ?? 0,
+												{
+													movementsUsingCategory:
+														usage === null
+															? null
+															: (usage.byCategory.get(getCategoryUsageKey(row.name)) ?? 0),
+													choice: parseCategoryDeleteChoice(deleteChoice),
+													shadowsBuiltin: row.shadowsBuiltin,
+												},
 											)
 										: null
 								}
@@ -455,9 +527,12 @@ export function CategorySettingsContent({
 									editingName !== null &&
 									getCategoryUsageKey(editingName) === getCategoryUsageKey(row.name)
 								}
+								deleteTargets={getCategoryDeleteTargets(rows, row.name)}
+								deleteChoice={deleteChoice}
+								onDeleteChoiceChange={setDeleteChoice}
 								onEdit={startEdit}
-								onRequestDelete={setConfirmingDeleteName}
-								onCancelDelete={() => setConfirmingDeleteName(null)}
+								onRequestDelete={requestDelete}
+								onCancelDelete={cancelDelete}
 								onConfirmDelete={confirmDelete}
 							/>
 						))}

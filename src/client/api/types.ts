@@ -223,10 +223,14 @@ export interface RenameCategoryResponse {
 
 /**
  * Response of `DELETE /api/categories/:name`. A category that does not exist is a 404 whose body
- * is `{ error: "Category not found" }` (`src/server.js:190-198`), not this shape.
+ * is `{ error: "Category not found" }`, not this shape. Without `reassignTo` it is exactly
+ * `{ ok: true }`; with it, the counts of what moved (`restoredBuiltin` when the deleted row only
+ * shadowed a predetermined name, so nothing moved).
  */
 export interface DeleteCategoryResponse {
 	ok: true;
+	updated?: CategoryCascadeCounts;
+	restoredBuiltin?: true;
 }
 
 export interface CreateManualExpenseRequest {

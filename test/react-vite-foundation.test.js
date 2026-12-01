@@ -1211,17 +1211,18 @@ test("the React category settings module validates drafts before any request and
 	);
 	assert.deepEqual(settings.getCategoryDisplayRows([]), []);
 
-	// Deleting a category never reassigns anything: the stored movement categories survive.
+	// Deleting a category asks where its movements and rules go (S9): until the user chooses, the
+	// copy says so and confirming is blocked.
 	const confirmation = settings.getCategoryDeleteConfirmation("  Casa  ");
 	assert.equal(confirmation.name, "Casa");
 	assert.match(confirmation.title, /Casa/);
-	assert.match(confirmation.message, /conservan su categoría/);
-	assert.match(confirmation.message, /no se reasigna/);
+	assert.match(confirmation.message, /Elige a qué categoría pasan/);
+	assert.equal(confirmation.canConfirm, false);
 	assert.equal(confirmation.confirmLabel, "Eliminar categoría");
 	assert.equal(confirmation.cancelLabel, "Cancelar");
 });
 
-test("the React category delete confirmation states how many rules keep assigning the category", async (t) => {
+test("the React category delete confirmation states how many rules the deletion affects", async (t) => {
 	const configPath = fileURLToPath(new URL("../vite.config.ts", import.meta.url));
 	const loadedConfig = await loadConfigFromFile(
 		{ command: "serve", mode: "test" },
@@ -1238,23 +1239,22 @@ test("the React category delete confirmation states how many rules keep assignin
 	const settings = await vite.ssrLoadModule(
 		"/src/client/components/settings/categorySettings.ts",
 	);
-	const base =
-		'Se quita "Casa" del catálogo. Los movimientos existentes conservan su categoría y no se reasigna ningún movimiento.';
+	const base = "Elige a qué categoría pasan sus movimientos y reglas, o déjalos sin categoría.";
 
-	// Without rules (the default) the copy is the original one, word for word.
+	// Without rules (the default) the copy only asks for the destination.
 	assert.equal(settings.getCategoryDeleteConfirmation("Casa").message, base);
 	assert.equal(settings.getCategoryDeleteConfirmation("Casa", 0).message, base);
 	assert.equal(settings.getCategoryDeleteConfirmation("Casa", -1).message, base);
 
-	// One rule: singular, and the way out is spelled.
+	// One rule: singular.
 	assert.equal(
 		settings.getCategoryDeleteConfirmation("Casa", 1).message,
-		`${base} 1 regla automática seguirá asignando "Casa" hasta que la edites o la elimines.`,
+		`${base} Afecta a 1 regla automática.`,
 	);
 	// Several rules: plural.
 	assert.equal(
 		settings.getCategoryDeleteConfirmation("  Casa ", 2).message,
-		`${base} 2 reglas automáticas seguirán asignando "Casa" hasta que las edites o las elimines.`,
+		`${base} Afecta a 2 reglas automáticas.`,
 	);
 
 	// The rest of the confirmation does not depend on the rules.
@@ -1691,15 +1691,14 @@ test("the React category settings dialog renders the catalog controls and the tr
 	);
 	assert.equal((busyMarkup.match(/disabled=""/g) ?? []).length, 2);
 
-	// The confirmation states the real consequence: existing movements keep the category and
-	// nothing is reassigned.
+	// The confirmation asks where the movements and rules go before it can be confirmed.
 	const confirmationMarkup = renderRow(
 		custom,
 		settings.getCategoryDeleteConfirmation("Casa"),
 	);
 	assert.match(confirmationMarkup, /¿Eliminar la categoría Casa\?/);
-	assert.match(confirmationMarkup, /conservan su categoría/);
-	assert.match(confirmationMarkup, /no se reasigna/);
+	assert.match(confirmationMarkup, /Elige a qué categoría pasan/);
+	assert.match(confirmationMarkup, /<select/);
 	assert.match(confirmationMarkup, /Eliminar categoría/);
 	assert.match(confirmationMarkup, /Cancelar/);
 

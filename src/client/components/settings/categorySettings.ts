@@ -76,7 +76,38 @@ export type CategoryDeleteConfirmation = {
 	message: string;
 	confirmLabel: string;
 	cancelLabel: string;
+	/** Label of the destination select; `null` when there is nothing to choose (a shadow row). */
+	choicePrompt: string | null;
+	/** False until a destination is chosen (when one is required). */
+	canConfirm: boolean;
 };
+
+/** What the user picked in the delete confirmation's destination select. */
+export type CategoryDeleteChoice =
+	| { kind: "unchosen" }
+	/** "Sin categoría": movements lose the category and the rules that assigned it are deleted. */
+	| { kind: "none" }
+	| { kind: "target"; name: string };
+
+/** Select value for "Sin categoría"; target values are `target:<name>`, so no name can collide. */
+export const CATEGORY_DELETE_NONE_VALUE = "none";
+export const CATEGORY_DELETE_TARGET_PREFIX = "target:";
+export const CATEGORY_DELETE_CHOICE_PROMPT = "¿A qué categoría pasan sus movimientos y reglas?";
+
+export function parseCategoryDeleteChoice(value: string): CategoryDeleteChoice {
+	if (value === CATEGORY_DELETE_NONE_VALUE) return { kind: "none" };
+	if (value.startsWith(CATEGORY_DELETE_TARGET_PREFIX)) {
+		const name = normalizeCategoryName(value.slice(CATEGORY_DELETE_TARGET_PREFIX.length));
+		if (name) return { kind: "target", name };
+	}
+	return { kind: "unchosen" };
+}
+
+/** Catalog categories a deleted one can hand its movements and rules to: every other row. */
+export function getCategoryDeleteTargets(rows: CategoryDisplayRow[], name: string): string[] {
+	const key = normalizeCategoryName(name).toLowerCase();
+	return rows.map((row) => row.name).filter((candidate) => candidate.toLowerCase() !== key);
+}
 
 export type CategoryDraftValidation =
 	| { ok: true; payload: UpsertCategoryRequest }
@@ -161,33 +192,67 @@ export function getCategoryDisplayRows(categories: Category[]): CategoryDisplayR
 	return rows.sort((a, b) => a.name.localeCompare(b.name, "es"));
 }
 
+export interface CategoryDeleteConfirmationOptions {
+	/** Movements of the loaded cycle that use the category; `null`/absent when no cycle is loaded. */
+	movementsUsingCategory?: number | null;
+	/** The destination picked so far; absent means nothing was chosen yet. */
+	choice?: CategoryDeleteChoice;
+	/** The row is a custom one that took a predetermined name: deleting it restores the builtin. */
+	shadowsBuiltin?: boolean;
+}
+
 /**
  * Delete confirmation copy.
  *
- * It states what the server actually does: only the `categories` row is removed
- * (`src/db.js:507-515`), so movements keep the category string they already store and nothing is
- * reassigned. Promising or implying a cascade would be false, and hiding the consequence behind a
- * bare "¿Eliminar?" would leave the user guessing.
+ * It states what the server will actually do for the chosen option: a target moves the user's rules,
+ * manual movements and overrides there; "Sin categoría" clears the movements and deletes the rules
+ * that assigned the category; a row that shadows a predetermined name only restores that builtin.
+ * Counts are the ones the surface knows — the loaded cycle's movements and the stored rules — and are
+ * stated as such, never as totals.
  */
 export function getCategoryDeleteConfirmation(
 	name: string,
 	rulesUsingCategory = 0,
+	options: CategoryDeleteConfirmationOptions = {},
 ): CategoryDeleteConfirmation {
 	const normalizedName = normalizeCategoryName(name);
-	// The server does not cascade a deletion into the rules, so a rule keeps assigning the removed
-	// name. The consequence is stated before the user confirms instead of discovered afterwards.
-	const rulesNote =
-		rulesUsingCategory > 0
-			? rulesUsingCategory === 1
-				? ` 1 regla automática seguirá asignando "${normalizedName}" hasta que la edites o la elimines.`
-				: ` ${rulesUsingCategory} reglas automáticas seguirán asignando "${normalizedName}" hasta que las edites o las elimines.`
-			: "";
-	return {
+	const base = {
 		name: normalizedName,
 		title: `¿Eliminar la categoría ${normalizedName}?`,
-		message: `Se quita "${normalizedName}" del catálogo. Los movimientos existentes conservan su categoría y no se reasigna ningún movimiento.${rulesNote}`,
 		confirmLabel: "Eliminar categoría",
 		cancelLabel: "Cancelar",
+	};
+	if (options.shadowsBuiltin) {
+		return {
+			...base,
+			message: `Se quita tu versión de "${normalizedName}": vuelve la categoría predeterminada con ese nombre y tus movimientos y reglas no cambian.`,
+			choicePrompt: null,
+			canConfirm: true,
+		};
+	}
+	const parts: string[] = [];
+	const movements = options.movementsUsingCategory ?? 0;
+	if (movements > 0) {
+		parts.push(`${movements} ${movements === 1 ? "movimiento" : "movimientos"} de este ciclo`);
+	}
+	if (rulesUsingCategory > 0) {
+		parts.push(
+			`${rulesUsingCategory} ${rulesUsingCategory === 1 ? "regla automática" : "reglas automáticas"}`,
+		);
+	}
+	const countsNote = parts.length > 0 ? ` Afecta a ${parts.join(" y ")}.` : "";
+	const choice = options.choice ?? { kind: "unchosen" };
+	const consequence =
+		choice.kind === "target"
+			? `Sus movimientos y reglas pasan a "${choice.name}".`
+			: choice.kind === "none"
+				? "Sus movimientos quedan sin categoría y se eliminan las reglas que la asignaban."
+				: "Elige a qué categoría pasan sus movimientos y reglas, o déjalos sin categoría.";
+	return {
+		...base,
+		message: `${consequence}${countsNote}`,
+		choicePrompt: CATEGORY_DELETE_CHOICE_PROMPT,
+		canConfirm: choice.kind !== "unchosen",
 	};
 }
 
@@ -253,13 +318,18 @@ export type CategoryMutation =
 	| { type: "upsert"; draft: CategoryDraft }
 	/** Renames `from` to `draft.name` (and recolours it); the name cascades to rules and movements. */
 	| { type: "rename"; from: string; draft: CategoryDraft }
-	| { type: "delete"; name: string };
+	/**
+	 * `reassignTo`: a catalog category name to move the category's rules and movements to, `null` for
+	 * "Sin categoría", or absent to remove only the row (a shadow row, which restores the builtin).
+	 */
+	| { type: "delete"; name: string; reassignTo?: string | null };
 
 export type CategoryMutationOutcome =
 	| { status: "saved" }
 	/** `reloadFailed`: the rename is stored but the movements on screen could not be refreshed. */
 	| { status: "renamed"; reloadFailed: boolean }
-	| { status: "deleted" }
+	/** `reloadFailed` is only present when movements moved, so the screen needed a refresh. */
+	| { status: "deleted"; reloadFailed?: boolean }
 	| { status: "failed"; message: string }
 	/** No request left: another mutation already holds the single in-flight lock. */
 	| { status: "busy" };
@@ -288,8 +358,8 @@ export type CategoryMutationSubmitter = (
 export interface CategoryMutationSubmitterDeps {
 	/** PUTs the category; rejects when the server refuses it. */
 	upsertCategory: (payload: UpsertCategoryRequest) => Promise<UpsertCategoryResponse>;
-	/** DELETEs the category by name; rejects when the server refuses it. */
-	deleteCategory: (name: string) => Promise<DeleteCategoryResponse>;
+	/** DELETEs the category by name (optionally moving its rules and movements); rejects on refusal. */
+	deleteCategory: (name: string, reassignTo?: string | null) => Promise<DeleteCategoryResponse>;
 	/** PATCHes the category's name and colour; rejects when the server refuses it. */
 	renameCategory: (from: string, payload: UpsertCategoryRequest) => Promise<RenameCategoryResponse>;
 	/**
@@ -361,10 +431,19 @@ export function createCategoryMutationSubmitter({
 		if (mutation.type === "delete") {
 			const name = normalizeCategoryName(mutation.name);
 			if (!name) return { status: "failed", message: CATEGORY_NAME_REQUIRED_MESSAGE };
+			// A blank destination is not a destination: refuse it like a blank name instead of
+			// silently turning it into "Sin categoría".
+			const reassignTo =
+				mutation.reassignTo === undefined || mutation.reassignTo === null
+					? mutation.reassignTo
+					: normalizeCategoryName(mutation.reassignTo);
+			if (reassignTo === "") return { status: "failed", message: CATEGORY_NAME_REQUIRED_MESSAGE };
 			if (!acquireInFlightLock(lock)) return { status: "busy" };
 			try {
-				await deleteCategory(name);
-				return { status: "deleted" };
+				await deleteCategory(name, reassignTo);
+				// Moving movements rewrites what the screen shows; a plain delete changes nothing visible.
+				if (reassignTo === undefined) return { status: "deleted" };
+				return { status: "deleted", reloadFailed: await reloadFailed() };
 			} catch (error) {
 				return { status: "failed", message: getCategoryMutationFailureMessage(error) };
 			} finally {

@@ -688,6 +688,49 @@ export async function renameUserCategory(userEmail, oldName, { name, color }) {
 	};
 }
 
+/**
+ * Deletes a custom category and moves what referenced it, in ONE batch (one transaction).
+ *
+ * `target` is the catalog name the user's counterparty rules, manual movements and movement
+ * overrides move to, or `null` for "no category": rules are deleted (a rule without a category
+ * assigns nothing), manual movements get NULL and override patches get a JSON null so the movement
+ * shows no category. Returns `{ deleted: false }` when no custom row has that exact stored name.
+ * Whether `target` is a valid catalog name is the caller's rule: the builtin catalog lives in the
+ * server.
+ */
+export async function deleteUserCategoryReassigning(userEmail, name, { target }) {
+	const normalizedName = normalizeCategoryName(name);
+	if (!normalizedName) return { deleted: false };
+	const current = await listUserCategories(userEmail);
+	if (!current.some((row) => row.name === normalizedName)) return { deleted: false };
+	const normalizedTarget = target === null ? null : normalizeCategoryName(target);
+	const references = await readCategoryReferences(userEmail, normalizedName);
+	const cascade = categoryReassignmentStatements(userEmail, references, normalizedTarget);
+	const results = await db.batch(
+		[
+			{
+				sql: "DELETE FROM categories WHERE user_email = ? AND name = ?",
+				args: [userEmail, normalizedName],
+			},
+			...cascade.rules,
+			...cascade.manualMovements,
+			...cascade.overrides,
+		],
+		"write",
+	);
+	if (Number(results[0].rowsAffected || 0) === 0) return { deleted: false };
+	const ruleEnd = 1 + cascade.rules.length;
+	const manualEnd = ruleEnd + cascade.manualMovements.length;
+	return {
+		deleted: true,
+		updated: {
+			rules: sumRowsAffected(results.slice(1, ruleEnd)),
+			manualMovements: sumRowsAffected(results.slice(ruleEnd, manualEnd)),
+			overrides: sumRowsAffected(results.slice(manualEnd)),
+		},
+	};
+}
+
 export async function createSession(sessionId, expiresAt = null) {
 	await db.execute({
 		sql: `INSERT INTO sessions (session_id, expires_at)

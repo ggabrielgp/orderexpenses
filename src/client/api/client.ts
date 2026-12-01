@@ -227,11 +227,20 @@ export async function renameCategory(
 }
 
 /**
- * Deletes a category by name. The server removes only the `categories` row (`src/db.js:507-515`),
- * so stored movement categories and counterparty rules are untouched.
+ * Deletes a category by name.
+ *
+ * `reassignTo` decides what happens to the rules, manual movements and overrides that use it:
+ * `undefined` keeps the historical behaviour (only the `categories` row goes), a name moves them to
+ * that catalog category, and `null` means "Sin categoría" (movements lose their category and the
+ * rules that assigned it are deleted). The choice travels as a query parameter, which a DELETE
+ * request carries more reliably than a body.
  */
-export async function deleteCategory(name: string): Promise<DeleteCategoryResponse> {
-	const path = `/api/categories/${encodeURIComponent(name)}`;
+export async function deleteCategory(
+	name: string,
+	reassignTo?: string | null,
+): Promise<DeleteCategoryResponse> {
+	const query = reassignTo === undefined ? "" : `?reassignTo=${encodeURIComponent(reassignTo ?? "")}`;
+	const path = `/api/categories/${encodeURIComponent(name)}${query}`;
 	const response = await fetch(path, { method: "DELETE", credentials: "same-origin" });
 	if (!response.ok) {
 		await throwServerError(response, `Request to ${path} failed (${response.status})`);
