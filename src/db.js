@@ -551,6 +551,143 @@ export async function deleteUserCategory(userEmail, name) {
 	return Number(result.rowsAffected || 0) > 0;
 }
 
+function categoryKey(name) {
+	return normalizeCategoryName(name).toLowerCase();
+}
+
+/**
+ * Stored references to a category name, matched the way the catalog matches names (trimmed,
+ * whitespace-collapsed, case-insensitive). Every value keeps the exact text stored, so the writes
+ * built from it can guard on it and never overwrite a row that changed after this read.
+ */
+async function readCategoryReferences(userEmail, name) {
+	const key = categoryKey(name);
+	const [rules, manual, overrides] = await Promise.all([
+		db.execute({
+			sql: "SELECT counterparty_key AS id, category FROM counterparty_category_rules WHERE user_email = ?",
+			args: [userEmail],
+		}),
+		db.execute({
+			sql: "SELECT movement_key AS id, category FROM manual_movements WHERE user_email = ? AND category IS NOT NULL",
+			args: [userEmail],
+		}),
+		db.execute({
+			sql: "SELECT movement_key AS id, patch_json AS patchJson FROM movement_overrides WHERE user_email = ?",
+			args: [userEmail],
+		}),
+	]);
+	const matches = (value) => typeof value === "string" && categoryKey(value) === key;
+	return {
+		rules: rules.rows.filter((row) => matches(row.category)).map((row) => ({ id: row.id, category: row.category })),
+		manualMovements: manual.rows.filter((row) => matches(row.category)).map((row) => ({ id: row.id, category: row.category })),
+		overrides: overrides.rows
+			.filter((row) => matches(safeJson(row.patchJson)?.category))
+			.map((row) => ({ id: row.id, patchJson: row.patchJson })),
+	};
+}
+
+/**
+ * Statements that point every stored reference at `target`. `target` is a name, or `null` for
+ * "no category" (rules are deleted because a rule without a category assigns nothing, manual
+ * movements get NULL and override patches get a JSON null).
+ */
+function categoryReassignmentStatements(userEmail, references, target, guard = null) {
+	const guardSql = guard ? ` AND ${guard.sql}` : "";
+	const guardArgs = guard ? guard.args : [];
+	const rules = references.rules
+		.filter((rule) => rule.category !== target)
+		.map((rule) =>
+			target === null
+				? {
+						sql: `DELETE FROM counterparty_category_rules WHERE user_email = ? AND counterparty_key = ? AND category = ?${guardSql}`,
+						args: [userEmail, rule.id, rule.category, ...guardArgs],
+					}
+				: {
+						sql: `UPDATE counterparty_category_rules SET category = ?, updated_at = CURRENT_TIMESTAMP
+							WHERE user_email = ? AND counterparty_key = ? AND category = ?${guardSql}`,
+						args: [target, userEmail, rule.id, rule.category, ...guardArgs],
+					},
+		);
+	const manualMovements = references.manualMovements
+		.filter((movement) => movement.category !== target)
+		.map((movement) => ({
+			sql: `UPDATE manual_movements SET category = ?, updated_at = CURRENT_TIMESTAMP
+				WHERE user_email = ? AND movement_key = ? AND category = ?${guardSql}`,
+			args: [target, userEmail, movement.id, movement.category, ...guardArgs],
+		}));
+	const overrides = references.overrides.map((override) => ({
+		sql: `UPDATE movement_overrides SET patch_json = json_set(patch_json, '$.category', ?), updated_at = CURRENT_TIMESTAMP
+			WHERE user_email = ? AND movement_key = ? AND patch_json = ?${guardSql}`,
+		args: [target, userEmail, override.id, override.patchJson, ...guardArgs],
+	}));
+	return { rules, manualMovements, overrides };
+}
+
+function sumRowsAffected(results) {
+	return results.reduce((total, result) => total + Number(result.rowsAffected || 0), 0);
+}
+
+/**
+ * Renames (and/or recolours) a custom category and carries the new name to the user's counterparty
+ * rules, manual movements and movement overrides in ONE batch (one transaction): either all of it
+ * is written or none of it is.
+ *
+ * Returns `{ status: "not_found" }` when no custom row has that exact stored name,
+ * `{ status: "conflict" }` when another custom row already has the new name (case-insensitive) or
+ * the row changed while saving, and `{ status: "renamed", category, updated }` otherwise. Builtin
+ * names are the caller's rule: the builtin catalog lives in the server.
+ */
+export async function renameUserCategory(userEmail, oldName, { name, color }) {
+	const from = normalizeCategoryName(oldName);
+	const to = normalizeCategoryName(name);
+	const current = await listUserCategories(userEmail);
+	if (!current.some((row) => row.name === from)) return { status: "not_found" };
+	if (current.some((row) => row.name !== from && categoryKey(row.name) === categoryKey(to))) {
+		return { status: "conflict" };
+	}
+	const references = await readCategoryReferences(userEmail, from);
+	// The cascade only runs when the category row itself took the new name.
+	const renamed = {
+		sql: "EXISTS (SELECT 1 FROM categories WHERE user_email = ? AND name = ?)",
+		args: [userEmail, to],
+	};
+	const cascade = categoryReassignmentStatements(userEmail, references, to, renamed);
+	const results = await db.batch(
+		[
+			{
+				sql: `UPDATE categories SET name = ?, color = ?, updated_at = CURRENT_TIMESTAMP
+					WHERE user_email = ? AND name = ?
+					AND NOT EXISTS (
+						SELECT 1 FROM categories other
+						WHERE other.user_email = ? AND other.name <> ? AND lower(other.name) = lower(?)
+					)`,
+				args: [to, normalizeCategoryColor(color), userEmail, from, userEmail, from, to],
+			},
+			...cascade.rules,
+			...cascade.manualMovements,
+			...cascade.overrides,
+		],
+		"write",
+	);
+	if (Number(results[0].rowsAffected || 0) === 0) return { status: "conflict" };
+	const ruleEnd = 1 + cascade.rules.length;
+	const manualEnd = ruleEnd + cascade.manualMovements.length;
+	const stored = await db.execute({
+		sql: `SELECT name, color, created_at AS createdAt, updated_at AS updatedAt
+			FROM categories WHERE user_email = ? AND name = ?`,
+		args: [userEmail, to],
+	});
+	return {
+		status: "renamed",
+		category: stored.rows[0] || null,
+		updated: {
+			rules: sumRowsAffected(results.slice(1, ruleEnd)),
+			manualMovements: sumRowsAffected(results.slice(ruleEnd, manualEnd)),
+			overrides: sumRowsAffected(results.slice(manualEnd)),
+		},
+	};
+}
+
 export async function createSession(sessionId, expiresAt = null) {
 	await db.execute({
 		sql: `INSERT INTO sessions (session_id, expires_at)

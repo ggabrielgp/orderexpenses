@@ -18,6 +18,7 @@ import type {
 	UpdateTransactionRequest,
 	UpsertCategoryRequest,
 	UpsertCategoryResponse,
+	RenameCategoryResponse,
 	UpsertCounterpartyRuleRequest,
 	UpsertCounterpartyRuleResponse,
 } from "./types";
@@ -201,6 +202,28 @@ export async function upsertCategory(
 		await throwServerError(response, `Request to /api/categories failed (${response.status})`);
 	}
 	return (await response.json()) as UpsertCategoryResponse;
+}
+
+/**
+ * Renames (and recolours) a custom category. The server carries the new name to the user's rules,
+ * manual movements and movement overrides in one transaction, so the movements on screen are stale
+ * afterwards and the caller reloads the period.
+ */
+export async function renameCategory(
+	oldName: string,
+	category: UpsertCategoryRequest,
+): Promise<RenameCategoryResponse> {
+	const path = `/api/categories/${encodeURIComponent(oldName)}`;
+	const response = await fetch(path, {
+		method: "PATCH",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify(category),
+		credentials: "same-origin",
+	});
+	if (!response.ok) {
+		await throwServerError(response, `Request to ${path} failed (${response.status})`);
+	}
+	return (await response.json()) as RenameCategoryResponse;
 }
 
 /**

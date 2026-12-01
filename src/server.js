@@ -28,6 +28,7 @@ import {
 	insertManualMovement,
 	listCounterpartyCategoryRules,
 	listUserCategories,
+	renameUserCategory,
 	sessionExpiryTime,
 	touchSession,
 	updateManualMovement,
@@ -212,6 +213,38 @@ export default async function handleRequest(req, res) {
 		}
 
 		const categoryMatch = url.pathname.match(/^\/api\/categories\/([^/]+)$/);
+		if (categoryMatch && req.method === "PATCH") {
+			const user = await requireActiveUser(session);
+			const body = await readJson(req);
+			const from = normalizeCategoryName(decodeURIComponent(categoryMatch[1]));
+			const name = normalizeCategoryName(body.name);
+			if (!name) throw httpError(400, "name es obligatorio");
+			const color = normalizeCategoryColor(body.color);
+			if (!color) throw httpError(400, "color inválido");
+			const customCategories = await listUserCategories(user.email);
+			if (!from || !customCategories.some((row) => row.name === from)) {
+				throw httpError(404, "No se encontró la categoría.");
+			}
+			// The name may only change for a custom row; keeping the same name (even with another
+			// case or spacing) is a colour update and is always allowed.
+			if (name.toLowerCase() !== from.toLowerCase()) {
+				if (isBuiltinCategoryName(from)) {
+					throw httpError(400, "Las categorías predeterminadas no se pueden renombrar.");
+				}
+				if (
+					isBuiltinCategoryName(name) ||
+					customCategories.some((row) => row.name.toLowerCase() === name.toLowerCase())
+				) {
+					throw httpError(409, "Ya existe una categoría con ese nombre.");
+				}
+			}
+			const result = await renameUserCategory(user.email, from, { name, color });
+			if (result.status === "not_found") throw httpError(404, "No se encontró la categoría.");
+			if (result.status === "conflict") {
+				throw httpError(409, "Ya existe una categoría con ese nombre.");
+			}
+			return sendJson(res, { category: result.category, updated: result.updated });
+		}
 		if (categoryMatch && req.method === "DELETE") {
 			const user = await requireActiveUser(session);
 			const name = normalizeCategoryName(decodeURIComponent(categoryMatch[1]));
@@ -828,9 +861,16 @@ function mergeCategories(customCategories = []) {
 			color:
 				normalizeCategoryColor(category.color) || existing?.color || "#64748b",
 			builtin: false,
+			// A custom row that took a predetermined name: it keeps that name (colour only).
+			...(existing?.builtin ? { shadowsBuiltin: true } : {}),
 		});
 	}
 	return [...merged.values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
+}
+
+function isBuiltinCategoryName(name) {
+	const key = normalizeCategoryName(name).toLowerCase();
+	return DEFAULT_CATEGORIES.some((category) => category.name.toLowerCase() === key);
 }
 
 function normalizeCategoryName(value) {

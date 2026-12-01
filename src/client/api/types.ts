@@ -127,6 +127,11 @@ export interface Category {
 	name: string;
 	color?: string;
 	builtin?: boolean;
+	/**
+	 * Set by the server on a custom row that took a predetermined name: it keeps that name (only its
+	 * colour changes) and deleting it brings the predetermined category back.
+	 */
+	shadowsBuiltin?: boolean;
 }
 
 export interface CategoriesResponse {
@@ -193,6 +198,27 @@ export interface UpsertCategoryResponse {
 		createdAt?: string | null;
 		updatedAt?: string | null;
 	};
+}
+
+/** How many stored references a category rename (or reassigning delete) rewrote. */
+export interface CategoryCascadeCounts {
+	rules: number;
+	manualMovements: number;
+	overrides: number;
+}
+
+/**
+ * Response of `PATCH /api/categories/:name`: the renamed row and what the new name was carried to.
+ * Refusals (`404`, `409`, `400`) answer `{ error }` with a Spanish message instead.
+ */
+export interface RenameCategoryResponse {
+	category: {
+		name: string;
+		color: string;
+		createdAt?: string | null;
+		updatedAt?: string | null;
+	};
+	updated: CategoryCascadeCounts;
 }
 
 /**

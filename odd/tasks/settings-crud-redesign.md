@@ -25,8 +25,8 @@ Branch: `feat/settings-crud-redesign`.
 - T4 [S6] Remove dead standalone dialogs (done in code) and reconcile tests — worker (context backstop) — commit: 6660063
 - T5 [S1-S7] Build, full test suite (787/788; 1 pre-existing failure in period-signin-prompt also on HEAD), visual check desktop + mobile light/dark — inline — commit: 6660063
 
-- T6 [S10,S11] Smooth reveal on Editar + counterparty picks (code written inline, tests by worker) — worker — commit: pending
-- T7 [S8] Rename custom categories with cascade (server endpoint + db batch + client mutation + UI) — worker — Risk: item 1 (rewrites stored category text) — commit: pending
+- T6 [S10,S11] Smooth reveal on Editar + counterparty picks (code written inline, tests by worker) — worker — commit: 891cba1
+- T7 [S8] Rename custom categories with cascade (server `PATCH /api/categories/:name` + one `db.batch` cascade + client mutation + UI; the catalog now flags `shadowsBuiltin`) — worker — Risk: item 1 (rewrites stored category text) — commit: pending
 - T8 [S9] Delete with target category or "Sin categoría" (server cascade + UI choice in the confirmation) — worker — Risk: item 1 (rewrites/deletes stored data) — commit: pending
 - T9 [S8,S9] Independent verification of T7/T8 data rewrites — gentle-ai-verify — commit: n/a
 

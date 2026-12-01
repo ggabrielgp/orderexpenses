@@ -39,6 +39,7 @@ import {
   syncGmail,
   updateFinancialCycle,
   updateTransaction,
+  renameCategory,
   upsertCategory,
   upsertCounterpartyRule,
   getCounterpartyRules,
@@ -391,9 +392,13 @@ export function DashboardPage({ session }: DashboardPageProps) {
       createCategoryMutationSubmitter({
         upsertCategory,
         deleteCategory,
+        renameCategory,
+        // A rename rewrites the category of stored rules and movements, which the screen only
+        // reads when the period loads (same reload the counterparty submitter owns).
+        reload: financialDashboard?.reloadInBackground ?? null,
         lock: categorySettingsLock,
       }),
-    [],
+    [financialDashboard],
   );
 
   /**

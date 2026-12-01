@@ -591,6 +591,10 @@ dialog.cycle-dialog.react-account-settings-dialog .react-settings-row-action-dan
 	color: var(--settings-warning);
 }
 
+.react-account-settings-dialog .react-category-status-warning {
+	color: var(--settings-warning);
+}
+
 .react-account-settings-dialog :is(.react-category-status-error, .react-counterparty-status-error) {
 	color: var(--settings-danger);
 }

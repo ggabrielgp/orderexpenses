@@ -8,7 +8,9 @@ import {
 	createCategoryDraft,
 	getCategoryDeleteConfirmation,
 	getCategoryDisplayRows,
+	CATEGORY_RELOAD_FAILED_MESSAGE,
 	getCategoryMutationFailureMessage,
+	normalizeCategoryName,
 	reduceCategoryCatalog,
 	shouldClearCategoryMutationPhase,
 	validateCategoryDraft,
@@ -32,13 +34,15 @@ import { revealEditForm } from "./revealEditForm";
  * automatic rules that keep assigning a removed name. These components own only React state.
  *
  * The form comes first so creating is reachable without scrolling a long catalog. `Editar` on a row
- * loads its name and colour into the form; the name is fixed there because the server has no
- * rename, so saving only changes the colour (an upsert by name).
+ * loads its name and colour into the form. The name is editable only for a custom category that
+ * does not shadow a predetermined name: changing it renames the category and carries the new name to
+ * the user's rules and movements. Otherwise (and when only the colour changed) saving is an upsert
+ * by name, so the colour is all that changes.
  *
  * Deletion is confirmed in place, inside the row, rather than through a second nested modal.
  */
 
-type CategoryStatusTone = "pending" | "success" | "error";
+type CategoryStatusTone = "pending" | "success" | "warning" | "error";
 
 type CategoryStatus = {
 	message: string;
@@ -47,6 +51,7 @@ type CategoryStatus = {
 
 const CATEGORY_MUTATION_PENDING_MESSAGE = "Guardando los cambios de categorías...";
 const CATEGORY_SAVED_MESSAGE = "Categoría guardada.";
+const CATEGORY_RENAMED_MESSAGE = "Categoría actualizada";
 const CATEGORY_DELETED_MESSAGE = "Categoría eliminada.";
 
 export interface CategorySettingsRowProps {
@@ -285,7 +290,16 @@ export function CategorySettingsContent({
 			setStatus({ message: outcome.message, tone: "error" });
 			return;
 		}
-		if (outcome.status === "saved") {
+		if (outcome.status === "renamed") {
+			resetForm();
+			if (outcome.reloadFailed) {
+				// The rename is stored; only the movements on screen may be stale.
+				setStatus({ message: CATEGORY_RELOAD_FAILED_MESSAGE, tone: "warning" });
+				setCatalogToken((token) => token + 1);
+				return;
+			}
+			showSuccessToast(CATEGORY_RENAMED_MESSAGE);
+		} else if (outcome.status === "saved") {
 			resetForm();
 			showSuccessToast(CATEGORY_SAVED_MESSAGE);
 		} else {
@@ -301,6 +315,11 @@ export function CategorySettingsContent({
 		const validation = validateCategoryDraft(draft);
 		if (!validation.ok) {
 			setStatus({ message: validation.message, tone: "error" });
+			return;
+		}
+		// A changed name is a rename (the server cascades it); an unchanged one only recolours.
+		if (editingName !== null && normalizeCategoryName(draft.name) !== editingName) {
+			void runMutation({ type: "rename", from: editingName, draft });
 			return;
 		}
 		void runMutation({ type: "upsert", draft });
@@ -329,6 +348,8 @@ export function CategorySettingsContent({
 	const editingRow = isEditing
 		? rows.find((row) => getCategoryUsageKey(row.name) === getCategoryUsageKey(editingName))
 		: undefined;
+	/** The name is editable only while the loaded row is a custom, non-shadowing category. */
+	const canRename = editingRow?.canRename === true;
 	const submitLabel = isMutating ? "Guardando..." : isEditing ? "Guardar cambios" : "Crear categoría";
 
 	return (
@@ -366,7 +387,7 @@ export function CategorySettingsContent({
 							onChange={(event) =>
 								setDraft((current) => ({ ...current, name: event.target.value }))
 							}
-							readOnly={isEditing}
+							readOnly={isEditing && !canRename}
 							disabled={isMutating}
 						/>
 					</label>
@@ -386,9 +407,11 @@ export function CategorySettingsContent({
 				</div>
 				<small className="react-category-form-help">
 					{isEditing
-						? editingRow?.label === "Predeterminada"
-							? "Cambiar el color de una categoría predeterminada la deja como personalizada. El nombre no se puede cambiar."
-							: "El nombre no se puede cambiar: para renombrar, crea una categoría nueva y elimina esta."
+						? canRename
+							? "Al cambiar el nombre, tus movimientos y reglas pasan al nuevo nombre."
+							: editingRow?.label === "Predeterminada"
+								? "Cambiar el color de una categoría predeterminada la deja como personalizada. El nombre no se puede cambiar."
+								: "El nombre de esta categoría no se puede cambiar; solo su color."
 						: `Hasta ${MAX_CATEGORY_NAME_LENGTH} caracteres. Si el nombre ya existe, se actualiza su color.`}
 				</small>
 				<div className="react-shell-actions">

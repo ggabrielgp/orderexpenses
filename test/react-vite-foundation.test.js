@@ -1186,6 +1186,8 @@ test("the React category settings module validates drafts before any request and
 				label: "Predeterminada",
 				builtin: true,
 				canDelete: false,
+				shadowsBuiltin: false,
+				canRename: false,
 			},
 			{
 				name: "Súper mercado",
@@ -1193,6 +1195,8 @@ test("the React category settings module validates drafts before any request and
 				label: "Personalizada",
 				builtin: false,
 				canDelete: true,
+				shadowsBuiltin: false,
+				canRename: true,
 			},
 			{
 				name: "Transporte",
@@ -1200,6 +1204,8 @@ test("the React category settings module validates drafts before any request and
 				label: "Predeterminada",
 				builtin: true,
 				canDelete: false,
+				shadowsBuiltin: false,
+				canRename: false,
 			},
 		],
 	);
@@ -1859,6 +1865,8 @@ test("the React category catalog derivation protects a row whose builtin flag is
 			label: "Protegida",
 			builtin: false,
 			canDelete: false,
+			shadowsBuiltin: false,
+			canRename: false,
 		},
 	]);
 
@@ -1873,6 +1881,8 @@ test("the React category catalog derivation protects a row whose builtin flag is
 				label: "Personalizada",
 				builtin: false,
 				canDelete: true,
+				shadowsBuiltin: false,
+				canRename: true,
 			},
 		],
 	);

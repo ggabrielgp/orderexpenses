@@ -2,9 +2,11 @@ import { ApiError } from "../../api/client";
 import type {
 	Category,
 	DeleteCategoryResponse,
+	RenameCategoryResponse,
 	UpsertCategoryRequest,
 	UpsertCategoryResponse,
 } from "../../api/types";
+import type { CounterpartyPeriodReload } from "./counterpartyRules";
 import {
 	acquireInFlightLock,
 	releaseInFlightLock,
@@ -59,6 +61,13 @@ export type CategoryDisplayRow = {
 	 * is protected too, so this is true only for an explicit non-builtin.
 	 */
 	canDelete: boolean;
+	/** True for a custom row that took a predetermined name; deleting it restores the builtin. */
+	shadowsBuiltin: boolean;
+	/**
+	 * Only a custom row that does not shadow a predetermined name can change its name; builtins and
+	 * shadows keep it (colour only), and an unknown provenance fails safe like `canDelete`.
+	 */
+	canRename: boolean;
 };
 
 export type CategoryDeleteConfirmation = {
@@ -138,12 +147,15 @@ export function getCategoryDisplayRows(categories: Category[]): CategoryDisplayR
 		if (!name) continue;
 		const builtin = category?.builtin === true;
 		const canDelete = category?.builtin === false;
+		const shadowsBuiltin = canDelete && category?.shadowsBuiltin === true;
 		rows.push({
 			name,
 			color: getCategoryColor(category),
 			label: builtin ? "Predeterminada" : canDelete ? "Personalizada" : "Protegida",
 			builtin,
 			canDelete,
+			shadowsBuiltin,
+			canRename: canDelete && !shadowsBuiltin,
 		});
 	}
 	return rows.sort((a, b) => a.name.localeCompare(b.name, "es"));
@@ -239,10 +251,14 @@ export function reduceCategoryCatalog(
 
 export type CategoryMutation =
 	| { type: "upsert"; draft: CategoryDraft }
+	/** Renames `from` to `draft.name` (and recolours it); the name cascades to rules and movements. */
+	| { type: "rename"; from: string; draft: CategoryDraft }
 	| { type: "delete"; name: string };
 
 export type CategoryMutationOutcome =
 	| { status: "saved" }
+	/** `reloadFailed`: the rename is stored but the movements on screen could not be refreshed. */
+	| { status: "renamed"; reloadFailed: boolean }
 	| { status: "deleted" }
 	| { status: "failed"; message: string }
 	/** No request left: another mutation already holds the single in-flight lock. */
@@ -274,6 +290,14 @@ export interface CategoryMutationSubmitterDeps {
 	upsertCategory: (payload: UpsertCategoryRequest) => Promise<UpsertCategoryResponse>;
 	/** DELETEs the category by name; rejects when the server refuses it. */
 	deleteCategory: (name: string) => Promise<DeleteCategoryResponse>;
+	/** PATCHes the category's name and colour; rejects when the server refuses it. */
+	renameCategory: (from: string, payload: UpsertCategoryRequest) => Promise<RenameCategoryResponse>;
+	/**
+	 * The dashboard handle's reload, or `null` while the financial summary has not published it. A
+	 * rename rewrites the category of stored rules and movements, which the screen only reads when
+	 * the period loads, so `null` is reported as a failed refresh, never as a refresh.
+	 */
+	reload: CounterpartyPeriodReload | null;
 	/** The same single in-flight lock the movement dialogs and the Gmail sync use. */
 	lock: InFlightLockRef;
 }
@@ -284,6 +308,10 @@ export interface CategoryMutationSubmitterDeps {
  * must be shown as-is. Any other rejection is local, and its technical text is not written for the
  * user, so it is replaced with copy that names the operation instead of leaking an internal string.
  */
+/** Warning shown when a change was stored but the movements on screen could not be refreshed. */
+export const CATEGORY_RELOAD_FAILED_MESSAGE =
+	"La categoría se actualizó, pero la lista de movimientos no se pudo actualizar y puede estar desactualizada. Actualiza la página para ver el estado real.";
+
 export function getCategoryMutationFailureMessage(error: unknown): string {
 	if (error instanceof ApiError && error.message.trim()) return error.message.trim();
 	return CATEGORY_MUTATION_FAILURE_MESSAGE;
@@ -301,9 +329,35 @@ export function getCategoryMutationFailureMessage(error: unknown): string {
 export function createCategoryMutationSubmitter({
 	upsertCategory,
 	deleteCategory,
+	renameCategory,
+	reload,
 	lock,
 }: CategoryMutationSubmitterDeps): CategoryMutationSubmitter {
+	/** Re-runs the period load; `true` when the screen could NOT be refreshed. */
+	const reloadFailed = async () => {
+		try {
+			return reload === null || (await reload()) === false;
+		} catch {
+			return true;
+		}
+	};
 	return async (mutation) => {
+		if (mutation.type === "rename") {
+			const from = normalizeCategoryName(mutation.from);
+			if (!from) return { status: "failed", message: CATEGORY_NAME_REQUIRED_MESSAGE };
+			const renameValidation = validateCategoryDraft(mutation.draft);
+			if (!renameValidation.ok) return { status: "failed", message: renameValidation.message };
+			if (!acquireInFlightLock(lock)) return { status: "busy" };
+			try {
+				await renameCategory(from, renameValidation.payload);
+				return { status: "renamed", reloadFailed: await reloadFailed() };
+			} catch (error) {
+				return { status: "failed", message: getCategoryMutationFailureMessage(error) };
+			} finally {
+				releaseInFlightLock(lock);
+			}
+		}
+
 		if (mutation.type === "delete") {
 			const name = normalizeCategoryName(mutation.name);
 			if (!name) return { status: "failed", message: CATEGORY_NAME_REQUIRED_MESSAGE };
