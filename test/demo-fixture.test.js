@@ -80,3 +80,14 @@ test("published demo fixture has one coherent CLP month and rebased totals", asy
   assert.equal(page.summarizeRecognizedExpenses(demo.getDemoTransactions(data)).totalSpending, sum("outflow"));
   assert.equal(page.summarizeRecognizedExpenses(demo.getDemoTransactions(data)).count, fixture.length - inflows.length);
 });
+
+test("December demo fixture rolls endDateExclusive into January of the next year", async (t) => {
+  const [demo, page] = await loadDemoModules(t);
+  const data = demo.createDemoDashboardData(fixture, new Date(2026, 11, 1, 12));
+  assert.deepEqual(data.period, { startDate: "2026-12-01", endDateExclusive: "2027-01-01" });
+  assert.equal(page.formatPeriodLabel(data.period), "01/12/2026 a 31/12/2026");
+  for (const row of data.movements) {
+    assert.match(row.occurredAt, /^2026-12-\d{2}T/);
+    assert.ok(Number(row.occurredAt.slice(8, 10)) <= 31);
+  }
+});

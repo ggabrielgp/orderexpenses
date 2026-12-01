@@ -1,3 +1,6 @@
+// @ts-expect-error The shared JavaScript review-period contract has no TypeScript declaration.
+import { ReviewPeriod } from "../shared/review-period.js";
+
 export type DemoMovement = {
 	id: string;
 	occurredAt: string;
@@ -71,10 +74,7 @@ export function createDemoDashboardData(value: unknown, now = new Date()): DemoD
 	const currentPeriodInflow = sumAmounts(movements, "inflow");
 
 	return {
-		period: {
-			startDate: formatDate(year, month, 1),
-			endDateExclusive: formatDate(year, month + 1, 1),
-		},
+		period: ReviewPeriod.currentMonth(now).toJSON(),
 		movements,
 		currentPeriodSpending,
 		currentPeriodInflow,
