@@ -28,7 +28,7 @@ Branch: `feat/settings-crud-redesign`.
 - T6 [S10,S11] Smooth reveal on Editar + counterparty picks (code written inline, tests by worker) — worker — commit: 891cba1
 - T7 [S8] Rename custom categories with cascade (server `PATCH /api/categories/:name` + one `db.batch` cascade + client mutation + UI; the catalog now flags `shadowsBuiltin`) — worker — Risk: item 1 (rewrites stored category text) — commit: 1198a32
 - T8 [S9] Delete with target category or "Sin categoría" (server cascade via `reassignTo` + UI choice in the confirmation) — worker — Risk: item 1 (rewrites/deletes stored data) — commit: 00f75c9
-- T9 [S8,S9] Independent verification of T7/T8 data rewrites — gentle-ai-verify — commit: n/a
+- T9 [S8,S9] Independent verification of T7/T8 data rewrites — gentle-ai-verify — PASS S8, PASS S9 (no blocker; advisory: concurrent double delete may cascade before reporting 404; no NFC/NFD normalization) — commit: n/a
 
 ## Log
 
@@ -40,3 +40,4 @@ Branch: `feat/settings-crud-redesign`.
 - L6 (evidence, explorer): category names are plain TEXT in `categories` (PK user_email,name), `counterparty_category_rules.category`, `manual_movements.category` and `movement_overrides.patch_json` ($.category); detected Gmail categories come only from builtin names (`src/parser.js:9-26,384`); DELETE today only removes the `categories` row (`src/db.js:544-552`); `db.batch` is the atomic write primitive.
 - L7 (user decision on delete): "elegir a que categoria pasan o tambien elegir dejar sin categoria".
 - L8 (decision, worker): `GET /api/categories` flags a custom row that took a builtin name with `shadowsBuiltin: true`, because the merged catalog hides the builtin it replaced and the client could not otherwise tell a renameable row from a shadow. Rename/delete cascades match the old name trimmed, whitespace-collapsed and case-insensitive (in JS, not SQLite `lower()`, which is ASCII-only) and write per-row statements guarded by the exact stored text, all in one `db.batch`. Delete reassignment travels as `?reassignTo=` (or a JSON body); absent keeps the old row-only delete.
+- L9 (evidence, verifier): S8 pass, S9 pass. Probes on in-memory DB: cascades scoped by user (other user byte-identical), refused requests change nothing, json_set keeps other patch keys, injection strings stored literally or refused. Advisory low: `deleteUserCategoryReassigning` has no EXISTS guard on the row, so a concurrent double delete could run the cascade and still answer 404.
