@@ -126,13 +126,14 @@ export function finishActiveDollarRain(): void {
 	endFallbackCrossfade();
 }
 
-function instantWithCrossfade(update: () => void): void {
+function instantWithCrossfade(update: () => void, onSettled?: () => void): void {
 	const root = document.documentElement;
 	root.dataset.themeTransition = "true";
 	update();
 	fallbackTimer = setTimeout(() => {
 		fallbackTimer = undefined;
 		delete root.dataset.themeTransition;
+		onSettled?.();
 	}, FALLBACK_CROSSFADE_MS);
 }
 
@@ -158,14 +159,16 @@ function runStyles(name: string, keyframes: string, images: string[], composites
 /**
  * Switches the theme with the rain: `update` (the synchronous theme change) runs exactly once, inside
  * the view transition, or immediately with a crossfade when the browser cannot do view transitions.
- * Reduced motion is the caller's decision (it should not call this at all).
+ * Reduced motion is the caller's decision (it should not call this at all). `onSettled` runs once the
+ * new theme is really on screen (rain finished or skipped, crossfade over): work that must read the final
+ * pixels, such as Safari's top-bar tint, belongs there rather than inside the transition's snapshot.
  */
-export function switchThemeWithDollarRain(update: () => void): void {
+export function switchThemeWithDollarRain(update: () => void, onSettled?: () => void): void {
 	finishActiveDollarRain();
 	const doc = document as DocumentWithViewTransition;
 	const tier = currentTier();
 	if (typeof doc.startViewTransition !== "function" || !usesDollarRain(tier)) {
-		instantWithCrossfade(update);
+		instantWithCrossfade(update, onSettled);
 		return;
 	}
 
@@ -203,6 +206,7 @@ export function switchThemeWithDollarRain(update: () => void): void {
 	} catch {
 		run.cleanup();
 		update();
+		onSettled?.();
 		return;
 	}
 	transition.ready.then(
@@ -227,5 +231,9 @@ export function switchThemeWithDollarRain(update: () => void): void {
 		},
 		() => {},
 	);
-	transition.finished.then(run.cleanup, run.cleanup);
+	const settle = () => {
+		run.cleanup();
+		onSettled?.();
+	};
+	transition.finished.then(settle, settle);
 }

@@ -132,7 +132,12 @@ export function toggleThemeMode(): void {
 		setThemePreference(next);
 		return;
 	}
-	switchThemeWithDollarRain(() => setThemePreference(next));
+	switchThemeWithDollarRain(() => setThemePreference(next), resyncChromeTint);
+}
+
+/** Inside the view transition Safari samples the old snapshot; tint again once the new theme is on screen. */
+function resyncChromeTint(): void {
+	syncSafariChromeTint(THEME_COLORS[currentSnapshot.resolvedTheme], { nudge: true });
 }
 
 export function useTheme() {

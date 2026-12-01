@@ -95,3 +95,16 @@ test("the theme hook tints on load without a nudge and re-tints with a nudge on 
 	assert.match(source, /syncSafariChromeTint\(THEME_COLORS\[currentSnapshot\.resolvedTheme\], \{ nudge: false \}\)/);
 	assert.match(source, /syncSafariChromeTint\(THEME_COLORS\[resolvedTheme\], \{ nudge: true \}\)/);
 });
+
+test("the tint is re-applied once the theme transition settles, not only inside its snapshot", async () => {
+	// Inside a view transition Safari samples the old snapshot, so a tint written only in the update
+	// callback stayed latched until the next navigation. Every path of the switch must report settling.
+	const effect = await readFile(new URL("../src/client/theme/dollarRainEffect.ts", import.meta.url), "utf8");
+	assert.match(effect, /export function switchThemeWithDollarRain\(update: \(\) => void, onSettled\?: \(\) => void\)/);
+	assert.match(effect, /transition\.finished\.then\(settle, settle\)/, "after the rain (or a skipped one)");
+	assert.match(effect, /instantWithCrossfade\(update, onSettled\)/, "after the crossfade fallback");
+	assert.match(effect, /run\.cleanup\(\);\s*update\(\);\s*onSettled\?\.\(\);/, "when the transition cannot start");
+	const hook = await readFile(new URL("../src/client/theme/useTheme.ts", import.meta.url), "utf8");
+	assert.match(hook, /switchThemeWithDollarRain\(\(\) => setThemePreference\(next\), resyncChromeTint\)/);
+	assert.match(hook, /function resyncChromeTint\(\): void \{\s*syncSafariChromeTint\(THEME_COLORS\[currentSnapshot\.resolvedTheme\], \{ nudge: true \}\);/);
+});
