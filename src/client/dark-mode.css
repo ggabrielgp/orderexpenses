@@ -868,8 +868,7 @@
 	color: var(--dark-active-text);
 }
 
-:root[data-theme="dark"] .landing-page .landing-compatibility-section,
-:root[data-theme="dark"] .landing-page .landing-security-section {
+:root[data-theme="dark"] .landing-page .landing-compatibility-section {
 	background: var(--marketing-canvas);
 	border-color: var(--marketing-line);
 }

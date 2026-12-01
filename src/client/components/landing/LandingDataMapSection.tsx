@@ -60,7 +60,7 @@ function DataList({ items, Icon }: { items: readonly DataItem[]; Icon: () => Rea
 /** Tus datos: what never stays on our server next to what we keep, in two plain cards. */
 export function LandingDataMapSection() {
 	return (
-		<section className="landing-data-map-section" id="datos" aria-labelledby="data-map-title">
+		<section className="landing-data-map-section" id="seguridad" aria-labelledby="data-map-title">
 			<div className="landing-shell">
 				<RevealOnScroll>
 					<div className="landing-data-map-heading">

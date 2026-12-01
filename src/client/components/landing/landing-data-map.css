@@ -57,19 +57,49 @@
 .landing-data-map-card li svg { flex: none; width: 18px; height: 18px; }
 .landing-data-map-card li small { font-size: .8125rem; font-weight: 400; white-space: nowrap; }
 
-/* Se queda contigo: the dark anchor surface. */
+/* Se queda contigo: a soft calm tint in the light theme (the "En ritmo" green reads as protected)
+ * instead of a heavy dark block; the dark theme keeps the anchor surface below. */
 .landing-data-map-card-yours {
+	border: 1px solid rgb(11 122 107 / .22);
+	background: var(--state-calm-soft);
+	color: var(--marketing-ink);
+}
+.landing-data-map-card-yours .landing-data-map-pill { background: var(--marketing-surface); color: var(--state-calm); }
+.landing-data-map-card-yours li { border: 1px solid rgb(11 122 107 / .16); background: var(--marketing-surface); }
+.landing-data-map-card-yours .landing-data-map-sub,
+.landing-data-map-card-yours .landing-data-map-foot,
+.landing-data-map-card-yours li small { color: var(--marketing-muted); }
+.landing-data-map-card-yours li svg { color: var(--state-calm); }
+
+:root[data-theme="dark"] .landing-data-map-card-yours {
+	border-color: transparent;
 	background: var(--anchor-background);
 	color: var(--anchor-text);
 	box-shadow: var(--marketing-stage-shadow);
 }
-.landing-data-map-card-yours .landing-data-map-pill,
-.landing-data-map-card-yours li { background: var(--anchor-background-raised); }
-.landing-data-map-card-yours .landing-data-map-pill,
-.landing-data-map-card-yours .landing-data-map-sub,
-.landing-data-map-card-yours .landing-data-map-foot,
-.landing-data-map-card-yours li small { color: var(--anchor-text-secondary); }
-.landing-data-map-card-yours li svg { color: var(--anchor-accent); }
+:root[data-theme="dark"] .landing-data-map-card-yours .landing-data-map-pill,
+:root[data-theme="dark"] .landing-data-map-card-yours li { border-color: transparent; background: var(--anchor-background-raised); }
+:root[data-theme="dark"] .landing-data-map-card-yours .landing-data-map-pill,
+:root[data-theme="dark"] .landing-data-map-card-yours .landing-data-map-sub,
+:root[data-theme="dark"] .landing-data-map-card-yours .landing-data-map-foot,
+:root[data-theme="dark"] .landing-data-map-card-yours li small { color: var(--anchor-text-secondary); }
+:root[data-theme="dark"] .landing-data-map-card-yours li svg { color: var(--anchor-accent); }
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .landing-data-map-card-yours {
+		border-color: transparent;
+		background: var(--anchor-background);
+		color: var(--anchor-text);
+		box-shadow: var(--marketing-stage-shadow);
+	}
+	:root:not([data-theme="light"]) .landing-data-map-card-yours .landing-data-map-pill,
+	:root:not([data-theme="light"]) .landing-data-map-card-yours li { border-color: transparent; background: var(--anchor-background-raised); }
+	:root:not([data-theme="light"]) .landing-data-map-card-yours .landing-data-map-pill,
+	:root:not([data-theme="light"]) .landing-data-map-card-yours .landing-data-map-sub,
+	:root:not([data-theme="light"]) .landing-data-map-card-yours .landing-data-map-foot,
+	:root:not([data-theme="light"]) .landing-data-map-card-yours li small { color: var(--anchor-text-secondary); }
+	:root:not([data-theme="light"]) .landing-data-map-card-yours li svg { color: var(--anchor-accent); }
+}
 
 /* Guardamos: the light marketing surface. */
 .landing-data-map-card-ours {

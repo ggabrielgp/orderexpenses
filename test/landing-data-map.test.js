@@ -16,7 +16,7 @@ before(async () => {
 	});
 	const Page = (await vite.ssrLoadModule("/src/client/pages/LandingPage.tsx")).LandingPage;
 	html = renderToStaticMarkup(React.createElement(Page));
-	section = html.match(/<section[^>]*id="datos"[\s\S]*?<\/section>/)?.[0] ?? "";
+	section = html.match(/<section[^>]*id="seguridad"[\s\S]*?<\/section>/)?.[0] ?? "";
 	css = await readFile(new URL("../src/client/components/landing/landing-data-map.css", import.meta.url), "utf8");
 });
 after(async () => { await vite?.close(); });
@@ -25,12 +25,14 @@ const plain = (markup) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").t
 const card = (name) => section.match(new RegExp(`<div class="landing-data-map-card landing-data-map-card-${name}"[\\s\\S]*?</ul>[\\s\\S]*?</p>`))?.[0] ?? "";
 const items = (markup) => [...markup.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((match) => plain(match[1]));
 
-test("S3: the section sits between Cómo funciona and Seguridad", () => {
-	assert.ok(section, "section#datos is rendered");
+test("S3: the section is the single privacy section (#seguridad), between Cómo funciona and the FAQ", () => {
+	assert.ok(section, "section#seguridad is rendered");
 	const how = html.indexOf('id="como-funciona"');
-	const map = html.indexOf('id="datos"');
-	const security = html.indexOf('id="seguridad"');
-	assert.ok(how < map && map < security, "order: como-funciona → datos → seguridad");
+	const map = html.indexOf('id="seguridad"');
+	const faq = html.indexOf('id="preguntas"');
+	assert.ok(how < map && map < faq, "order: como-funciona → seguridad (datos) → preguntas");
+	assert.equal((html.match(/\bid="seguridad"/g) ?? []).length, 1);
+	assert.ok(!html.includes('id="datos"') && !html.includes("Seguridad y datos") && !html.includes("landing-security"), "no separate security section");
 	assert.match(section, /aria-labelledby="data-map-title"/);
 	assert.match(section, /<h2 id="data-map-title">Tus gastos del banco no se guardan\.<\/h2>/);
 	assert.match(plain(section), /Los leemos de tu correo cuando abres la app, y listo\./);
@@ -76,5 +78,9 @@ test("S8: icons are decorative and the entrance runs once, only when visible and
 	const motion = css.match(/@media \(prefers-reduced-motion: no-preference\)\s*\{[\s\S]*?\n\}/)?.[0] ?? "";
 	assert.match(motion, /\.is-visible \.landing-data-map-card li\s*\{[^}]*animation:/);
 	assert.match(motion, /\.is-visible \.landing-data-map-card li svg path\s*\{[^}]*animation:/);
-	assert.match(css, /--anchor-background/, "the dark card uses the anchor tokens");
+	// Light theme: "Se queda contigo" is a soft calm tint, not a dark block; the dark theme keeps the anchor surface.
+	assert.match(css, /^\.landing-data-map-card-yours \{[^}]*background: var\(--state-calm-soft\)/m, "light card uses the calm tint");
+	assert.doesNotMatch(css.match(/^\.landing-data-map-card-yours \{[^}]*\}/m)?.[0] ?? "", /--anchor-background/);
+	assert.match(css, /:root\[data-theme="dark"\] \.landing-data-map-card-yours \{[^}]*background: var\(--anchor-background\)/, "dark card keeps the anchor surface");
+	assert.match(css, /@media \(prefers-color-scheme: dark\)[\s\S]*:root:not\(\[data-theme="light"\]\) \.landing-data-map-card-yours \{[^}]*background: var\(--anchor-background\)/, "system dark keeps the anchor surface");
 });

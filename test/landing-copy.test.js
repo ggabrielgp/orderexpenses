@@ -54,10 +54,12 @@ test("the how-it-works steps are the onboarding steps: Conectar · Tu ciclo · T
 });
 
 test("Gmail scope is honest and consistent with the consent copy (S9)", () => {
-	const security = html.match(/id="seguridad"[\s\S]*?<\/section>/)?.[0] ?? "";
-	for (const phrase of ["solo lectura de Gmail", "no se limita a los correos del banco", "no permite enviar ni modificar mensajes", "filtra", "Banco de Chile", "servidor", "asociados a tu cuenta"]) {
-		assert.ok(security.includes(phrase), phrase);
+	const faq = html.match(/id="preguntas"[\s\S]*?<\/section>/)?.[0] ?? "";
+	for (const phrase of ["solo lectura de Gmail", "no se limita a los correos del banco", "no permite enviar ni modificar mensajes", "filtra", "Banco de Chile", "base de datos", "asociados a tu cuenta"]) {
+		assert.ok(faq.includes(phrase), phrase);
 	}
+	const privacy = html.match(/id="seguridad"[\s\S]*?<\/section>/)?.[0] ?? "";
+	assert.match(privacy, /Esto no queda guardado en nuestro servidor/);
 	assert.doesNotMatch(text, /localmente|en tu dispositivo|presupuesto/i);
 });
 
@@ -77,4 +79,49 @@ test("S1: sections, anchors, sign-in, entry and demo links keep working", () => 
 	assert.match(html, /href="\/app\/demo"[^>]*>Probar demo/);
 	assert.match(html, /href="\/app\/demo"[^>]*>Explorar la demo/);
 	assert.match(html, /aria-label="Controles del recorrido"/);
+});
+
+test("the FAQ answers the common doubts and every footer anchor lands on a section", () => {
+	const faq = html.match(/<section[^>]*id="preguntas"[\s\S]*?<\/section>/)?.[0] ?? "";
+	assert.match(faq, /aria-labelledby="faq-title"/);
+	const questions = [...faq.matchAll(/<summary>([^<]+)<\/summary>/g)].map((match) => match[1]);
+	assert.deepEqual(questions, [
+		"¿Leen todos mis correos?",
+		"¿Guardan mis gastos del banco?",
+		"¿Qué guardan y por cuánto tiempo?",
+		"¿Guardan mi ingreso o mi saldo?",
+		"Mi banco no es Banco de Chile, ¿lo puedo usar?",
+		"¿Cómo desconecto mi cuenta?",
+	]);
+	assert.match(faq, /Desconectar Gmail elimina los tokens y el perfil guardados por la app; no revoca el permiso en Google y no elimina tus datos manuales, correcciones ni configuración/);
+	assert.match(faq, /href="https:\/\/myaccount\.google\.com\/connections"/);
+	assert.match(faq, /Revocar ese permiso tampoco elimina los datos que guardaste en la app/);
+	assert.match(faq, /viven solo en tu navegador y se borran al cerrar sesión/);
+	const footer = html.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? "";
+	const anchors = [...footer.matchAll(/href="#([^"]+)"/g)].map((match) => match[1]);
+	assert.deepEqual(anchors, ["producto", "como-funciona", "seguridad", "preguntas"]);
+	for (const id of anchors) assert.ok(html.includes(`id="${id}"`), `footer anchor ${id} has a target`);
+	assert.match(footer, /href="\/app\/demo">Demo</);
+});
+
+test("each how-it-works step shows its visual, hidden from assistive technology", () => {
+	const steps = html.match(/id="como-funciona"[\s\S]*?<\/section>/)?.[0] ?? "";
+	assert.equal((steps.match(/class="landing-step-visual" aria-hidden="true"/g) ?? []).length, 3);
+	for (const label of ["Solo lectura", "Tu ingreso queda en tu navegador", "UBER", "Supermercado", "En ritmo", "Ajustado", "Vas rápido"]) {
+		assert.ok(steps.includes(label), label);
+	}
+});
+
+test("FAQ items stay native <details> and glide open and closed unless the user prefers reduced motion", async () => {
+	const faq = html.match(/<section[^>]*id="preguntas"[\s\S]*?<\/section>/)?.[0] ?? "";
+	// Server markup is unchanged: plain details/summary pairs, all closed, so it works without JS.
+	assert.equal((faq.match(/<details>/g) ?? []).length, 6);
+	assert.doesNotMatch(faq, /<details[^>]*\sopen/);
+	const source = await readFile(new URL("../src/client/components/landing/LandingFaqSection.tsx", import.meta.url), "utf8");
+	assert.match(source, /prefers-reduced-motion: reduce/);
+	assert.match(source, /details\.animate\(/);
+	assert.match(source, /if \(closing\) details\.open = false;/, "closing commits [open] only after the glide");
+	const css = await readFile(new URL("../src/client/components/landing/landing-how-faq.css", import.meta.url), "utf8");
+	assert.match(css, /details\.is-closing p \{ opacity: 0; \}/);
+	assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*details p \{ transition: none; \}/);
 });

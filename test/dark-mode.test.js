@@ -174,7 +174,7 @@ test("dark-mode.css loads last and defines dark palette aligned with brand ident
 	assert.match(css, /body:has\(\.react-movements-page\)/);
 	assert.match(css, /\.react-movements-table-card/);
 	assert.match(css, /\.landing-tour-arrow/);
-	assert.match(css, /\.landing-security-section/);
+	assert.doesNotMatch(css, /\.landing-security/);
 	assert.match(css, /\.landing-compatibility-section/);
 	assert.match(css, /--channel-1:\s*#6b84ad/);
 	assert.match(css, /dialog\.cycle-dialog \.cycle-body/);

@@ -19,7 +19,7 @@ before(async () => {
 		cacheDir: scratch, appType: "custom", optimizeDeps: { noDiscovery: true, include: [] },
 		server: { middlewareMode: true, hmr: false, ws: false, watch: null } });
 	components = {};
-	for (const name of ["LandingHero", "LandingHeader", "LandingProductSection", "LandingHowItWorksSection", "LandingSecuritySection", "LandingTourSection"]) {
+	for (const name of ["LandingHero", "LandingHeader", "LandingProductSection", "LandingHowItWorksSection", "LandingFaqSection", "LandingTourSection"]) {
 		components[name] = (await vite.ssrLoadModule(`/src/client/components/landing/${name}.tsx`))[name];
 	}
 	const demo = await vite.ssrLoadModule("/src/client/demo-data.ts");
@@ -57,10 +57,10 @@ test("product and exactly three process steps promise available editing only", (
 	for (const label of ["Conectar", "Tu ciclo", "Tu medidor"]) assert.ok(steps.includes(`<h3>${label}</h3>`));
 });
 
-test("security distinguishes broad consent, filtered consultation, persistence and revocation", () => {
-	const html = render("LandingSecuritySection");
-	assert.match(html, /id="seguridad"/);
-	for (const copy of ["solo lectura de Gmail", "no se limita a los correos del banco", "perfil y correo electrónico", "La app filtra y procesa solo los avisos de Banco de Chile del ciclo que eliges.", "tokens de acceso", "correcciones", "movimientos manuales", "categorías", "reglas", "ciclos", "Tu ingreso y el saldo que anotas quedan solo en este navegador", "asociados a tu cuenta", "se procesan en memoria", "No hay un plazo de eliminación automática definido.", "Desconectar Gmail", "elimina los tokens y el perfil", "no revoca el permiso en Google", "no elimina tus datos manuales"]) assert.ok(html.includes(copy), copy);
+test("the FAQ distinguishes broad consent, filtered consultation, persistence and revocation", () => {
+	const html = render("LandingFaqSection");
+	assert.match(html, /id="preguntas"/);
+	for (const copy of ["solo lectura de Gmail", "no se limita a los correos del banco", "perfil y correo electrónico", "La app filtra y procesa solo los avisos de Banco de Chile del ciclo que eliges.", "tokens de acceso", "correcciones", "movimientos ocultos", "movimientos manuales", "categorías", "reglas", "ciclos", "viven solo en tu navegador y se borran al cerrar sesión", "asociados a tu cuenta", "caché", "se procesan en memoria", "No hay un plazo de eliminación automática definido.", "Desconectar Gmail", "elimina los tokens y el perfil", "no revoca el permiso en Google", "no elimina tus datos manuales"]) assert.ok(html.includes(copy), copy);
 	assert.match(html, /href="https:\/\/myaccount.google.com\/connections"/);
 	assert.match(html, /<details[^>]*>\s*<summary>/);
 	assert.doesNotMatch(html, /presupuesto|Acceso autorizado y acotado/);
@@ -98,5 +98,7 @@ test("landing-only responsive rules compact the header early and expose the fixe
 	assert.match(css, /\.landing-hero h1\s*\{[^}]*font-size: clamp\(2rem, 8\.5vw, 2\.65rem\)/);
 	assert.match(css, /\.landing-hero h1\s*\{[^}]*font-size: clamp\(2rem, 4vw, 3\.65rem\)/);
 	assert.match(css, /\.landing-phone\s*\{[^}]*width: min\(328px, calc\(100% - 8px\)\);[^}]*aspect-ratio: 20 \/ 41;/);
-	assert.match(css, /\.landing-steps\s*\{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+	assert.doesNotMatch(css, /\.landing-steps/);
+	const howFaqCss = await readFile(new URL("../src/client/components/landing/landing-how-faq.css", import.meta.url), "utf8");
+	assert.match(howFaqCss, /\.landing-step-tiles\s*\{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
 });

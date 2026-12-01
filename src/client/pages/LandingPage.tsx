@@ -8,7 +8,7 @@ import { LandingProductSection } from "../components/landing/LandingProductSecti
 import { LandingCompatibilitySection } from "../components/landing/LandingCompatibilitySection";
 import { LandingHowItWorksSection } from "../components/landing/LandingHowItWorksSection";
 import { LandingDataMapSection } from "../components/landing/LandingDataMapSection";
-import { LandingSecuritySection } from "../components/landing/LandingSecuritySection";
+import { LandingFaqSection } from "../components/landing/LandingFaqSection";
 import { LandingFooter } from "../components/landing/LandingFooter";
 import { useLandingSession } from "../hooks/useLandingSession";
 
@@ -41,7 +41,7 @@ export function LandingPage() {
 				<LandingCompatibilitySection />
 				<LandingHowItWorksSection />
 				<LandingDataMapSection />
-				<LandingSecuritySection />
+				<LandingFaqSection />
 			</main>
 			<LandingFooter />
 		</div>
