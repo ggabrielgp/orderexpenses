@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import {
+	THEME_COLORS,
 	THEME_STORAGE_KEY,
 	applyThemeToDocument,
 	getNextTheme,
@@ -10,6 +11,7 @@ import {
 	type ThemePreference,
 } from "./theme";
 import { prepareDollarRain, switchThemeWithDollarRain } from "./dollarRainEffect";
+import { syncSafariChromeTint } from "./safariChromeTint";
 
 interface ThemeSnapshot {
 	preference: ThemePreference;
@@ -57,6 +59,8 @@ function updateSnapshot(preference: ThemePreference, systemPrefersDark: boolean)
 	}
 	currentSnapshot = { preference, resolvedTheme };
 	applyThemeToDocument(resolvedTheme, preference);
+	// Safari 26 latches its top-bar tint; repaint the strip and nudge a re-read on every runtime change.
+	syncSafariChromeTint(THEME_COLORS[resolvedTheme], { nudge: true });
 	emit();
 }
 
@@ -72,6 +76,7 @@ function ensureInitialized(): void {
 		resolvedTheme: resolveTheme(preference, systemPrefersDark),
 	};
 	applyThemeToDocument(currentSnapshot.resolvedTheme, currentSnapshot.preference);
+	syncSafariChromeTint(THEME_COLORS[currentSnapshot.resolvedTheme], { nudge: false });
 
 	if (typeof window.matchMedia === "function") {
 		const mediaQuery = window.matchMedia(DARK_MEDIA_QUERY);
