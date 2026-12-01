@@ -232,6 +232,96 @@ dialog.cycle-dialog.react-account-settings-dialog .react-settings-form-card inpu
 	opacity: 0.65;
 }
 
+/* One-tap counterparty picks under the rule fields. */
+.react-account-settings-dialog .react-counterparty-picks {
+	display: grid;
+	gap: 8px;
+	min-width: 0;
+}
+
+.react-account-settings-dialog .react-counterparty-picks-label {
+	color: var(--color-ink-muted, #59647a);
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.react-account-settings-dialog .react-counterparty-picks-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+dialog.cycle-dialog.react-account-settings-dialog .react-counterparty-pick {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	max-width: 100%;
+	min-height: 36px;
+	margin: 0;
+	padding: 0 6px 0 12px;
+	border: 1px solid var(--color-line-strong, #d2d0ca);
+	border-radius: var(--radius-pill, 999px);
+	background: var(--color-surface, #ffffff);
+	box-shadow: none;
+	color: var(--color-ink, #131b2e);
+	font-size: 14px;
+	font-weight: 600;
+}
+
+dialog.cycle-dialog.react-account-settings-dialog .react-counterparty-pick:hover:not(:disabled) {
+	border-color: var(--color-ink-secondary, #3f4b63);
+	background: var(--color-surface-subtle, #f1f0ec);
+	box-shadow: none;
+}
+
+dialog.cycle-dialog.react-account-settings-dialog .react-counterparty-pick[aria-pressed="true"] {
+	border-color: var(--color-ink, #131b2e);
+	background: var(--color-ink, #131b2e);
+	color: #ffffff;
+}
+
+.react-account-settings-dialog .react-counterparty-pick-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.react-account-settings-dialog .react-counterparty-pick-count {
+	min-width: 24px;
+	padding: 1px 7px;
+	border-radius: var(--radius-pill, 999px);
+	background: var(--color-surface-subtle, #f1f0ec);
+	color: var(--color-ink-secondary, #3f4b63);
+	font-size: 12px;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+
+.react-account-settings-dialog .react-counterparty-pick[aria-pressed="true"] .react-counterparty-pick-count {
+	background: rgb(255 255 255 / 18%);
+	color: #ffffff;
+}
+
+/* Revealed after `Editar`: the form scrolls into view and briefly rings so the eye lands on it. */
+.react-account-settings-dialog .react-settings-form-card {
+	scroll-margin-top: 12px;
+}
+
+.react-account-settings-dialog .react-settings-form-card.is-revealed {
+	animation: settings-form-reveal 900ms var(--ease-out-expo, ease-out);
+}
+
+@keyframes settings-form-reveal {
+	0% { box-shadow: 0 0 0 0 rgb(19 27 46 / 0); }
+	25% { box-shadow: 0 0 0 4px rgb(19 27 46 / 18%); }
+	100% { box-shadow: var(--shadow-sm, 0 1px 5px rgba(30, 38, 52, 0.05)); }
+}
+
+.react-account-settings-dialog .react-settings-form-head h3:focus {
+	outline: none;
+}
+
 /* ───────── list card and rows ───────── */
 
 .react-account-settings-dialog .react-settings-list {
@@ -673,6 +763,10 @@ dialog.cycle-dialog.react-account-settings-dialog .react-account-settings-foot {
 		padding: 0 16px;
 	}
 
+	dialog.cycle-dialog.react-account-settings-dialog .react-counterparty-pick {
+		min-height: 44px;
+	}
+
 	.react-account-settings-dialog .react-settings-delete-confirmation .react-shell-actions {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
@@ -725,6 +819,12 @@ dialog.cycle-dialog.react-account-settings-dialog .react-account-settings-foot {
 	background: var(--dark-action-hover);
 }
 
+:root[data-theme="dark"] dialog.cycle-dialog.react-account-settings-dialog .react-counterparty-pick[aria-pressed="true"] {
+	border-color: var(--dark-active-border);
+	background: var(--dark-active-bg);
+	color: var(--dark-active-text);
+}
+
 :root[data-theme="dark"] .react-account-settings-dialog .react-settings-danger-button {
 	background: #c4483a;
 	color: #ffffff;
@@ -741,5 +841,9 @@ dialog.cycle-dialog.react-account-settings-dialog .react-account-settings-foot {
 @media (prefers-reduced-motion: reduce) {
 	.react-account-settings-dialog :is(.react-account-settings-tab, .react-category-row, .react-counterparty-rule-row) {
 		transition: none;
+	}
+
+	.react-account-settings-dialog .react-settings-form-card.is-revealed {
+		animation: none;
 	}
 }

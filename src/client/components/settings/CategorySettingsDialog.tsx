@@ -1,5 +1,5 @@
 import { useSuccessToast } from "../feedback/SuccessToast";
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { getCategories, getCounterpartyRules } from "../../api/client";
 import type { CounterpartyRule } from "../../api/types";
 import {
@@ -21,6 +21,7 @@ import {
 	type CategoryMutationSubmitter,
 } from "./categorySettings";
 import { formatCycleUsage, getCategoryUsageKey, type SettingsUsage } from "./settingsUsage";
+import { revealEditForm } from "./revealEditForm";
 
 /**
  * Category administration surface (`Categorías` tab of the account settings modal).
@@ -192,6 +193,13 @@ export function CategorySettingsContent({
 	/** Stored rules, read only to state how many keep assigning a category about to be deleted. */
 	const [rules, setRules] = useState<CounterpartyRule[]>([]);
 	const showSuccessToast = useSuccessToast();
+	const formRef = useRef<HTMLFormElement | null>(null);
+	const formTitleRef = useRef<HTMLHeadingElement | null>(null);
+	/** Bumped by `Editar`; the effect runs after the form rendered the loaded row. */
+	const [revealToken, setRevealToken] = useState(0);
+	useEffect(() => {
+		if (revealToken > 0) revealEditForm(formRef.current, formTitleRef.current);
+	}, [revealToken]);
 
 	// Opening always starts a fresh surface: no previous outcome, draft or confirmation leaks into
 	// a new attempt.
@@ -303,6 +311,8 @@ export function CategorySettingsContent({
 		setStatus(null);
 		setEditingName(row.name);
 		setDraft({ name: row.name, color: row.color });
+		// The form sits above the list: the effect below brings it into view once it shows the row.
+		setRevealToken((token) => token + 1);
 	};
 
 	const confirmDelete = (name: string) => {
@@ -324,13 +334,14 @@ export function CategorySettingsContent({
 	return (
 		<div className="react-settings-section react-category-content">
 			<form
+				ref={formRef}
 				className="react-category-form react-settings-form-card"
 				onSubmit={handleSubmit}
 				aria-busy={isMutating}
 				aria-labelledby="react-category-form-title"
 			>
 				<div className="react-settings-form-head">
-					<h3 id="react-category-form-title">{isEditing ? "Editar categoría" : "Nueva categoría"}</h3>
+					<h3 id="react-category-form-title" ref={formTitleRef} tabIndex={-1}>{isEditing ? "Editar categoría" : "Nueva categoría"}</h3>
 					{isEditing && (
 						<button
 							type="button"

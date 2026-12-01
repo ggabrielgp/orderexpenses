@@ -1,5 +1,5 @@
 import { useSuccessToast } from "../feedback/SuccessToast";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { getCategories, getCounterpartyRules } from "../../api/client";
 import { getCategoryDisplayRows } from "./categorySettings";
 import {
@@ -10,6 +10,7 @@ import {
 	getCounterpartyRuleMutationFailureMessage,
 	getCounterpartyRuleNotice,
 	getCounterpartyRuleRows,
+	normalizeCounterpartyKey,
 	reduceCounterpartyRuleList,
 	shouldClearCounterpartyRuleMutationPhase,
 	validateCounterpartyRuleDraft,
@@ -25,6 +26,7 @@ import {
 	getCounterpartySuggestions,
 	type SettingsUsage,
 } from "./settingsUsage";
+import { revealEditForm } from "./revealEditForm";
 
 /**
  * Automatic rules surface (`Reglas` tab of the account settings modal).
@@ -51,6 +53,8 @@ type CounterpartyStatus = {
 const PENDING_SAVE_MESSAGE = "Guardando la regla...";
 const PENDING_CLEAR_MESSAGE = "Eliminando la regla...";
 export const STALE_RULE_CATEGORY_LABEL = "Categoría eliminada";
+/** How many of the cycle's unruled counterparties are offered as one-tap picks. */
+export const MAX_COUNTERPARTY_PICKS = 8;
 
 export interface CounterpartyRuleRowProps {
 	row: CounterpartyRuleRowData;
@@ -278,6 +282,13 @@ export function CounterpartyRulesContent({
 	const [draft, setDraft] = useState<CounterpartyRuleDraft>(createCounterpartyRuleDraft);
 	const [status, setStatus] = useState<CounterpartyStatus | null>(null);
 	const showSuccessToast = useSuccessToast();
+	const formRef = useRef<HTMLFormElement | null>(null);
+	const formTitleRef = useRef<HTMLHeadingElement | null>(null);
+	/** Bumped by `Editar`; the effect runs after the form rendered the loaded row. */
+	const [revealToken, setRevealToken] = useState(0);
+	useEffect(() => {
+		if (revealToken > 0) revealEditForm(formRef.current, formTitleRef.current);
+	}, [revealToken]);
 	const [isMutating, setIsMutating] = useState(false);
 	const [categoryNames, setCategoryNames] = useState<string[] | null>(null);
 	const [categoryCatalogFailed, setCategoryCatalogFailed] = useState(false);
@@ -407,6 +418,8 @@ export function CounterpartyRulesContent({
 			categoryKeys !== null &&
 			categoryKeys.has(getCategoryUsageKey(row.category));
 		setDraft({ counterparty: row.displayName, category: selectable ? row.category : null });
+		// The form sits above the list: the effect below brings it into view once it shows the row.
+		setRevealToken((token) => token + 1);
 	};
 
 	const confirmDelete = (row: CounterpartyRuleRowData) => {
@@ -434,13 +447,14 @@ export function CounterpartyRulesContent({
 				movimientos al guardar.
 			</p>
 			<form
+				ref={formRef}
 				className="react-counterparty-form react-settings-form-card"
 				onSubmit={handleSubmit}
 				aria-busy={isMutating}
 				aria-labelledby="react-counterparty-form-title"
 			>
 				<div className="react-settings-form-head">
-					<h3 id="react-counterparty-form-title">{isEditing ? "Editar regla" : "Nueva regla"}</h3>
+					<h3 id="react-counterparty-form-title" ref={formTitleRef} tabIndex={-1}>{isEditing ? "Editar regla" : "Nueva regla"}</h3>
 					{isEditing && (
 						<button
 							type="button"
@@ -503,6 +517,41 @@ export function CounterpartyRulesContent({
 						</select>
 					</label>
 				</div>
+				{/* One-tap picks: the cycle's real counterparties without a rule, most frequent first. They
+				    are derived from the loaded movements at render time and never stored. */}
+				{!isEditing && suggestions.length > 0 && (
+					<div
+						className="react-counterparty-picks"
+						role="group"
+						aria-labelledby="react-counterparty-picks-label"
+					>
+						<span id="react-counterparty-picks-label" className="react-counterparty-picks-label">
+							En este ciclo, sin regla
+						</span>
+						<div className="react-counterparty-picks-list">
+							{suggestions.slice(0, MAX_COUNTERPARTY_PICKS).map((name) => {
+								const key = normalizeCounterpartyKey(name);
+								const count = usage?.byCounterparty.get(key)?.count ?? 0;
+								return (
+									<button
+										key={key}
+										type="button"
+										className="react-counterparty-pick"
+										aria-pressed={normalizeCounterpartyKey(draft.counterparty) === key}
+										aria-label={`Usar ${name} (${count} ${count === 1 ? "movimiento" : "movimientos"})`}
+										onClick={() => setDraft((current) => ({ ...current, counterparty: name }))}
+										disabled={isMutating}
+									>
+										<span className="react-counterparty-pick-name">{name}</span>
+										<span className="react-counterparty-pick-count" aria-hidden="true">
+											{count}
+										</span>
+									</button>
+								);
+							})}
+						</div>
+					</div>
+				)}
 				{isEditing && (
 					<small className="react-counterparty-form-help">
 						Para cambiar el comercio, elimina esta regla y crea una nueva.
