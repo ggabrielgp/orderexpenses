@@ -27,7 +27,7 @@ Branch: `feat/settings-crud-redesign`.
 
 - T6 [S10,S11] Smooth reveal on Editar + counterparty picks (code written inline, tests by worker) — worker — commit: 891cba1
 - T7 [S8] Rename custom categories with cascade (server `PATCH /api/categories/:name` + one `db.batch` cascade + client mutation + UI; the catalog now flags `shadowsBuiltin`) — worker — Risk: item 1 (rewrites stored category text) — commit: 1198a32
-- T8 [S9] Delete with target category or "Sin categoría" (server cascade via `reassignTo` + UI choice in the confirmation) — worker — Risk: item 1 (rewrites/deletes stored data) — commit: pending
+- T8 [S9] Delete with target category or "Sin categoría" (server cascade via `reassignTo` + UI choice in the confirmation) — worker — Risk: item 1 (rewrites/deletes stored data) — commit: 00f75c9
 - T9 [S8,S9] Independent verification of T7/T8 data rewrites — gentle-ai-verify — commit: n/a
 
 ## Log
