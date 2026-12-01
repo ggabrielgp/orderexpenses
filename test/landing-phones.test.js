@@ -178,11 +178,15 @@ test("DemoDashboardView renders the central + tabbar button in previewMode and o
 
 test("preview mode CSS locks pointer events inside the iframe and keeps the bottom tabbar flush", async () => {
 	const demoPreviewCss = await read("src/client/components/demo/demo-preview.css");
+	assert.match(demoPreviewCss, /html\.demo-preview[\s\S]*?overflow:\s*hidden\s*!important/);
+	assert.match(demoPreviewCss, /body:has\(\[data-demo-preview\]\)[\s\S]*?overflow:\s*hidden\s*!important/);
 	assert.match(demoPreviewCss, /body:has\(\[data-demo-preview\]\)[\s\S]*?pointer-events:\s*none\s*!important/);
 	assert.match(demoPreviewCss, /touch-action:\s*none/);
 	assert.match(demoPreviewCss, /\.react-mobile-tabbar\s*\{[^}]*bottom:\s*-2px/);
 
 	const liveCss = await read("src/client/components/landing/landing-phone-live.css");
 	assert.match(liveCss, /\.landing-phone-live-viewport\s*\{[^}]*pointer-events:\s*none/);
+	assert.match(liveCss, /\.landing-phone-live::after\s*\{[^}]*pointer-events:\s*auto/);
+	assert.match(liveCss, /\.landing-phone-live::after\s*\{[^}]*touch-action:\s*pan-y pinch-zoom/);
 	assert.match(liveCss, /\.landing-phone-home\s*\{[^}]*position:\s*absolute/);
 });

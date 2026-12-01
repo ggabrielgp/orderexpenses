@@ -20,6 +20,18 @@
 	user-select: none;
 }
 
+/* Parent-document shield over the iframe: mobile browsers (especially iOS Safari) can route touch-scroll
+   gestures into pointer-events: none iframes unless a parent layer above the frame intercepts hit-testing.
+   pan-y keeps vertical page scrolling natural when swiping over the phone. */
+.landing-phone-live::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	pointer-events: auto;
+	touch-action: pan-y pinch-zoom;
+}
+
 .landing-phone-live-viewport {
 	--live-scale: .8;
 	--live-height: 748px;
