@@ -212,7 +212,7 @@ test("the React root composes the bounded landing header and hero with its sessi
 	assert.match(page, /return \(\) => controller\.abort\(\)/);
 	assert.match(header, /href=\{isAuthenticated \? "\/app" : getGoogleLoginUrl\(\)\}/);
 	assert.match(header, /Ir al dashboard/);
-	assert.match(header, /profile\?\.name \|\| profile\?\.email/);
+	assert.match(header, /<AccountMenu profile=\{profile\} gmailConnected=\{session\?\.gmail\?\.connected \?\? false\}>/);
 	assert.match(hero, /aria-labelledby="hero-title"/);
 	assert.match(hero, /href="\/app\/demo"/);
 	assert.match(reveal, /IntersectionObserver/);
@@ -275,15 +275,19 @@ test("the React landing composes compatible banking and how-it-works sections wi
 	assert.match(howItWorks, /Tu medidor/);
 });
 
-test("the React landing composes the accessible security section and footer after how-it-works", async () => {
-	const [page, header, security, footer, styles] = await Promise.all([
+test("the React landing composes the single data and privacy section and footer after how-it-works", async () => {
+	const [page, header, dataMap, faq, footer, styles] = await Promise.all([
 		readFile(new URL("../src/client/pages/LandingPage.tsx", import.meta.url), "utf8"),
 		readFile(
 			new URL("../src/client/components/landing/LandingHeader.tsx", import.meta.url),
 			"utf8",
 		),
 		readFile(
-			new URL("../src/client/components/landing/LandingSecuritySection.tsx", import.meta.url),
+			new URL("../src/client/components/landing/LandingDataMapSection.tsx", import.meta.url),
+			"utf8",
+		),
+		readFile(
+			new URL("../src/client/components/landing/LandingFaqSection.tsx", import.meta.url),
 			"utf8",
 		),
 		readFile(
@@ -293,22 +297,26 @@ test("the React landing composes the accessible security section and footer afte
 		readFile(new URL("../src/client/styles.css", import.meta.url), "utf8"),
 	]);
 
-	// odd/tasks/home-data-map.md S3: the data map sits between how-it-works and security.
-	assert.match(page, /<LandingHowItWorksSection\s*\/>\s*<LandingDataMapSection\s*\/>\s*<LandingSecuritySection\s*\/>\s*<\/main>\s*<LandingFooter\s*\/>/);
+	// The data map is the single privacy section (#seguridad) between how-it-works and the FAQ; the FAQ closes the page.
+	assert.doesNotMatch(page, /LandingSecuritySection/);
+	await assert.rejects(readFile(new URL("../src/client/components/landing/LandingSecuritySection.tsx", import.meta.url), "utf8"), { code: "ENOENT" });
+	assert.match(page, /<LandingHowItWorksSection\s*\/>\s*<LandingDataMapSection\s*\/>\s*<LandingFaqSection\s*\/>\s*<\/main>\s*<LandingFooter\s*\/>/);
 	assert.equal((header.match(/href="#seguridad"/g) ?? []).length, 1);
-	assert.equal((security.match(/\bid="seguridad"/g) ?? []).length, 1);
-	assert.match(security, /<section[^>]*\bid="seguridad"[^>]*aria-labelledby="security-title"/);
-	assert.match(security, /<RevealOnScroll/);
-	assert.match(security, /Tus datos, con las reglas claras\./);
-	assert.match(security, /La app filtra y procesa solo los avisos de Banco de Chile del ciclo que eliges\./);
-	assert.match(security, /No hay un plazo de eliminación automática definido\./);
-	assert.match(security, /no revoca el permiso en Google/);
-	assert.match(security, /https:\/\/myaccount.google.com\/connections/);
+	assert.match(header, /href="#seguridad">Privacidad<\/a>/);
+	assert.doesNotMatch(header, />Seguridad<\/a>/);
+	assert.equal((dataMap.match(/\bid="seguridad"/g) ?? []).length, 1);
+	assert.doesNotMatch(dataMap, /id="datos"/);
+	assert.match(dataMap, /<section[^>]*\bid="seguridad"[^>]*aria-labelledby="data-map-title"/);
+	assert.match(dataMap, /<RevealOnScroll/);
+	assert.match(faq, /La app filtra y procesa solo los avisos de Banco de Chile del ciclo que eliges\./);
+	assert.match(faq, /No hay un plazo de eliminación automática definido\./);
+	assert.match(faq, /no revoca el permiso en Google/);
+	assert.match(faq, /https:\/\/myaccount.google.com\/connections/);
 	assert.match(footer, /<footer/);
 	assert.match(footer, /aria-label="Navegación del pie"/);
 	assert.match(footer, /href="#seguridad"/);
-	assert.match(footer, /href="\/app"/);
-	assert.match(styles, /\.landing-security-section/);
+	assert.match(footer, /href="\/app\/demo"/);
+	assert.doesNotMatch(styles, /\.landing-security/);
 	assert.match(styles, /\.landing-footer/);
 });
 
@@ -601,7 +609,9 @@ test("the account route remounts by identity and logout clears the tab cache bef
 	assert.match(route, /<DashboardPage key=\{state\.session\.profile\?\.email\?\.trim\(\)\.toLowerCase\(\) \?\? ""\}/);
 	assert.match(page, /<FinancialSummary[\s\S]*?key=\{profile\?\.email\?\.trim\(\)\.toLowerCase\(\) \?\? ""\}[\s\S]*?email=\{profile\?\.email \?\? ""\}/);
 	// odd/tasks/browser-cycle-amounts.md S2: sign-out clears the tab cache and the browser-only amounts.
-	assert.match(page, /href="\/auth\/logout"[\s\S]*?onClick=\{\(\) => \{[\s\S]*?clearFinancialDashboardCache\(\);[\s\S]*?clearCycleAmounts\(/);
+	const logoutItem = await readFile(new URL("../src/client/components/account/AccountLogoutItem.tsx", import.meta.url), "utf8");
+	assert.match(page, /<AccountLogoutItem email=\{profile\?\.email\} \/>/);
+	assert.match(logoutItem, /href="\/auth\/logout"[\s\S]*?onClick=\{\(\) => \{[\s\S]*?clearFinancialDashboardCache\(\);[\s\S]*?clearCycleAmounts\(/);
 	assert.match(page, /refreshFinancialDashboardData\(email, controller\.signal\)/);
 	assert.match(page, /loadFinancialDashboardWithCache\(email, controller\.signal\)/);
 	assert.match(page, /activeLoad\.current\?\.abort\(\)/);
@@ -6693,23 +6703,27 @@ test("the React authenticated header exposes one Configuración action opening t
 	// The authorized sign-out action sits immediately below Configuración in the same menu: it is a
 	// plain same-origin anchor to the server route, tagged for the danger styling, and the settings
 	// action stays the first menuitem.
-	assert.match(
-		accountMenuSource,
-		/<a\s+href="\/auth\/logout"\s+role="menuitem"\s+className="react-account-logout"\s+onClick=\{\(\) => \{[\s\S]*?clearFinancialDashboardCache\(\);[\s\S]*?clearCycleAmounts\([\s\S]*?\);\s*\}\}\s*>/,
+	// The sign-out anchor now lives in the shared AccountLogoutItem (also used by the landing header);
+	// the dashboard mounts it right after Configuración in the same menu.
+	const logoutItem = await readFile(
+		new URL("../src/client/components/account/AccountLogoutItem.tsx", import.meta.url),
+		"utf8",
 	);
-	assert.match(accountMenuSource, /Cerrar sesión/);
+	assert.match(accountMenuSource, /<AccountLogoutItem email=\{profile\?\.email\} \/>/);
+	assert.match(page, /import \{ AccountLogoutItem \} from "\.\.\/components\/account\/AccountLogoutItem";/);
+	assert.match(
+		logoutItem,
+		/<a\s+href="\/auth\/logout"\s+role=\{role\}\s+className="react-account-logout"\s+tabIndex=\{tabIndex\}\s+onClick=\{\(\) => \{[\s\S]*?clearFinancialDashboardCache\(\);[\s\S]*?clearCycleAmounts\([\s\S]*?\);\s*\}\}\s*>/,
+	);
+	assert.match(logoutItem, /Cerrar sesión/);
 	assert.ok(
-		accountMenuSource.indexOf("Configuración") <
-			accountMenuSource.indexOf("Cerrar sesión"),
+		accountMenuSource.indexOf("Configuración") < accountMenuSource.indexOf("<AccountLogoutItem"),
 		"Configuración must stay above Cerrar sesión in the authenticated menu",
 	);
-	// The icon is the free solid `faRightFromBracket`, imported once and hidden from the
-	// accessibility tree so the visible label keeps naming the action.
-	assert.match(page, /\bfaRightFromBracket,/);
-	assert.match(
-		accountMenuSource,
-		/<FontAwesomeIcon icon=\{faRightFromBracket\} aria-hidden="true" \/>/,
-	);
+	// The icon is the free solid `faRightFromBracket`, hidden from the accessibility tree so the
+	// visible label keeps naming the action.
+	assert.match(logoutItem, /\bfaRightFromBracket\b/);
+	assert.match(logoutItem, /<FontAwesomeIcon icon=\{faRightFromBracket\} aria-hidden="true" \/>/);
 
 	// Gmail keeps its single state-machine owner, but the owner now lives in the one account modal:
 	// the dashboard no longer mounts the panel directly and instead hands the modal the session,
@@ -6989,9 +7003,10 @@ test("the React DashboardPage keeps the unified settings wiring, submitters and 
 	assert.match(page, /initialConnected=\{connected\}/);
 	assert.match(page, /connectControl=\{\(accountConnected\) =>/);
 	assert.match(page, /submitSync=\{submitGmailSync\}/);
-	// The only sign-out added to the page is the authorized same-origin anchor under the account
-	// menu; the authenticated body still owns no logout button of its own.
-	assert.equal((page.match(/href="\/auth\/logout"/g) ?? []).length, 1);
+	// The only sign-out added to the page is the shared authorized same-origin anchor under the
+	// account menu; the authenticated body still owns no logout button of its own.
+	assert.equal((page.match(/<AccountLogoutItem /g) ?? []).length, 1);
+	assert.doesNotMatch(page, /href="\/auth\/logout"/);
 	assert.doesNotMatch(page, />\s*Cerrar sesión\s*<\/button>/);
 });
 

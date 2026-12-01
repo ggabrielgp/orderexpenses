@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { SessionResponse } from "../../api/types";
 import { getGoogleLoginUrl } from "../../api/googleLogin";
 import { watchLandingSections } from "./landingNavigation";
+import { AccountLogoutItem } from "../account/AccountLogoutItem";
+import { AccountMenu } from "../account/AccountMenuComponent";
 import { BrandMark } from "../brand/BrandMark";
 import { ThemeToggle } from "../theme/ThemeToggle";
 
@@ -12,7 +14,6 @@ interface LandingHeaderProps {
 export function LandingHeader({ session }: LandingHeaderProps) {
 	const profile = session?.authenticated ? session.profile : null;
 	const isAuthenticated = Boolean(profile);
-	const identity = profile?.name || profile?.email || null;
 	const headerRef = useRef<HTMLElement>(null);
 	const [activeSection, setActiveSection] = useState<string | null>(null);
 
@@ -44,7 +45,7 @@ export function LandingHeader({ session }: LandingHeaderProps) {
 						<a className={activeSection === "producto" ? "is-current" : undefined} aria-current={activeSection === "producto" ? "location" : undefined} href="#producto">Producto</a>
 						<a className={activeSection === "como-funciona" ? "is-current" : undefined} aria-current={activeSection === "como-funciona" ? "location" : undefined} href="#como-funciona">Cómo funciona</a>
 						<a className={activeSection === "compatibilidad" ? "is-current" : undefined} aria-current={activeSection === "compatibilidad" ? "location" : undefined} href="#compatibilidad">Compatibilidad</a>
-						<a className={activeSection === "seguridad" ? "is-current" : undefined} aria-current={activeSection === "seguridad" ? "location" : undefined} href="#seguridad">Seguridad</a>
+						<a className={activeSection === "seguridad" ? "is-current" : undefined} aria-current={activeSection === "seguridad" ? "location" : undefined} href="#seguridad">Privacidad</a>
 					</nav>
 					<div className="landing-header-actions">
 						<ThemeToggle />
@@ -59,8 +60,14 @@ export function LandingHeader({ session }: LandingHeaderProps) {
 								{isAuthenticated ? "Ir al dashboard" : "Acceder con Google"}
 							</span>
 						</a>
+						{isAuthenticated && (
+							// Same menu as the dashboard, minus Configuración: only sign-out, since the dashboard is the button beside it.
+							// `session.gmail` comes from the same /api/session/profile response the dashboard uses.
+							<AccountMenu profile={profile} gmailConnected={session?.gmail?.connected ?? false}>
+								<AccountLogoutItem email={profile?.email} />
+							</AccountMenu>
+						)}
 					</div>
-					<span className="landing-identity" hidden={!identity}>{identity}</span>
 				</div>
 			</header>
 		</>

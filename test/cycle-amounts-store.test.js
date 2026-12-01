@@ -269,8 +269,10 @@ test("the page wires the store: overlay, balance without network and sign-out", 
 	assert.match(source, /overlayCycleAmounts\(/);
 	assert.match(source, /saveActualBalance\(/);
 	assert.doesNotMatch(source, /LegacyCycleAmounts/);
-	assert.match(source, /clearCycleAmounts\(browserStorage\(\), profile\?\.email/);
-	assert.match(source, /className="react-account-logout"[\s\S]{0,80}onClick=/);
+	assert.match(source, /<AccountLogoutItem email=\{profile\?\.email\} \/>/);
+	const logout = await read("src/client/components/account/AccountLogoutItem.tsx");
+	assert.match(logout, /clearCycleAmounts\(browserStorage\(\), email \?\? ""\)/);
+	assert.match(logout, /className="react-account-logout"[\s\S]{0,80}onClick=/);
 	// The balance handler never reaches the network.
 	const handler = source.match(/const handleSaveActualBalance = async[\s\S]*?\n  \};/)?.[0] ?? "";
 	assert.ok(handler.includes("saveActualBalance("), handler);

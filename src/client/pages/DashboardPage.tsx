@@ -22,7 +22,6 @@ import { config } from "@fortawesome/fontawesome-svg-core";
 import {
   faArrowsRotate,
   faCalendarDays,
-  faRightFromBracket,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 // The base Font Awesome stylesheet is imported once here and runtime injection is disabled, so the
@@ -30,7 +29,6 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import "@fortawesome/fontawesome-svg-core/styles.css";
 import {
   createManualExpense,
-  clearFinancialDashboardCache,
   deleteCategory,
   getCategories,
   loadFinancialDashboardWithCache,
@@ -53,6 +51,7 @@ import {
   type RecategorizeUndo,
 } from "../components/movements/recategorizeRule";
 import { getGoogleLoginUrl } from "../api/googleLogin";
+import { AccountLogoutItem } from "../components/account/AccountLogoutItem";
 import { AccountMenu } from "../components/account/AccountMenuComponent";
 import {
   MovementFilterBar,
@@ -150,7 +149,6 @@ import {
   type CycleEditNotice,
 } from "../components/financial-cycle/cycleSettings";
 import {
-  clearCycleAmounts,
   overlayCycleAmounts,
   readCycleAmounts,
   saveActualBalance,
@@ -453,23 +451,9 @@ export function DashboardPage({ session }: DashboardPageProps) {
           >
             Configuración
           </button>
-          {/* The authorized sign-out action. It is a plain same-origin anchor, so ending the
-					    session is one server GET that clears the user association and returns the
-					    unauthenticated app route. The menu keeps its shared keyboard and menuitem
-					    semantics; only the danger styling below is specific to this item. */}
-          <a
-            href="/auth/logout"
-            role="menuitem"
-            className="react-account-logout"
-            onClick={() => {
-              // Sign-out ends the browser-only amounts too (S2), not just the tab's dashboard cache.
-              clearFinancialDashboardCache();
-              clearCycleAmounts(browserStorage(), profile?.email ?? "");
-            }}
-          >
-            <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" />
-            Cerrar sesión
-          </a>
+          {/* The authorized sign-out action is shared with the landing header; it keeps the menu's
+					    keyboard and menuitem semantics, which AccountMenu injects into every child. */}
+          <AccountLogoutItem email={profile?.email} />
         </AccountMenu>
       </AppHeader>
       <main className={`shell react-shell${view === "movements" ? " react-movements-page" : ""}`}>
