@@ -1,3 +1,4 @@
+/** Static build manifest emitted by Vite and compared against `__APP_VERSION__`. */
 export const APP_VERSION_ENDPOINT = "/version.json";
 export const VERSION_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 export const VERSION_CHECK_MIN_GAP_MS = 30 * 1000;
