@@ -204,6 +204,22 @@ export function registerSheetDragDismiss(
 		}
 	};
 
+	/**
+	 * Releasing the grabber removes `data-dragging`, which would restart the `[open]` entrance animation
+	 * and slide the sheet in again (and away from a touch tap). `data-sheet-settled` is set once the
+	 * entrance ended, or at the first grab, and stays until the dialog closes.
+	 */
+	const setSettledFlag = (active: boolean) => {
+		if (dialog.dataset) {
+			if (active) dialog.dataset.sheetSettled = "true";
+			else delete dialog.dataset.sheetSettled;
+		} else if (active && typeof dialog.setAttribute === "function") {
+			dialog.setAttribute("data-sheet-settled", "true");
+		} else if (!active && typeof dialog.removeAttribute === "function") {
+			dialog.removeAttribute("data-sheet-settled");
+		}
+	};
+
 	const clearVisual = () => {
 		setDraggingFlag(false);
 		if (dialog.style) {
@@ -245,6 +261,7 @@ export function registerSheetDragDismiss(
 	handle.addEventListener("pointerdown", (event) => {
 		if (!dialog.open || !isSheetActive() || !event.isPrimary || event.button !== 0) return;
 		suppressNextClick = false;
+		setSettledFlag(true);
 		reset();
 		const now = event.timeStamp || Date.now();
 		const rect =
@@ -359,10 +376,17 @@ export function registerSheetDragDismiss(
 	});
 
 	handle.addEventListener("pointercancel", reset);
+	dialog.addEventListener("animationend", (event) => {
+		if (event.target === dialog && (event as AnimationEvent).animationName === "motion-sheet-up") {
+			setSettledFlag(true);
+		}
+	});
 	dialog.addEventListener("cancel", (event) => {
 		if (event.target === dialog) reset();
 	});
 	dialog.addEventListener("close", (event) => {
-		if (event.target === dialog) reset();
+		if (event.target !== dialog) return;
+		reset();
+		setSettledFlag(false);
 	});
 }

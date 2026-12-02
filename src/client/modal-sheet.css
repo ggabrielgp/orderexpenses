@@ -110,6 +110,12 @@ dialog[class*="react-"]:is(
 		transition: none;
 	}
 
+	/* The entrance slide plays once per open: a grabbed or already settled sheet never restarts it when
+	   the grabber is released. Detent height and the closing slide keep their transitions. */
+	dialog[class*="react-"][open][data-sheet-settled] {
+		animation: none;
+	}
+
 	/* Non-cycle-dialog confirmation/detail sheets adopt flex column + scrollable body on mobile. */
 	dialog[class*="react-"]:is(
 		.react-removal-dialog,
