@@ -35,6 +35,46 @@ export function requestFinancialSetupDismiss(
   return true;
 }
 
+/** What the first-cycle form starts on: the configured period's month, no income, no pay day chosen. */
+export function createFinancialSetupDraft(configuredPeriod: { startDate: string; endDateExclusive: string }) {
+  return {
+    option: "calendar" as CycleOptionChoice,
+    payDay: DEFAULT_PAY_DAY,
+    incomeValue: "",
+    startDate: configuredPeriod.startDate,
+    endDate: ReviewPeriod.create(configuredPeriod).visibleEndDate as string,
+    awaitingRangeEnd: false,
+  };
+}
+
+export type FinancialSetupDraft = ReturnType<typeof createFinancialSetupDraft>;
+
+/** Puts every field of the form, its range selection and its messages back to the initial draft. */
+export function resetFinancialSetupForm(
+  initial: FinancialSetupDraft,
+  setters: {
+    setOption: (value: CycleOptionChoice) => void;
+    setPayDay: (value: number) => void;
+    setIncomeValue: (value: string) => void;
+    setStartDate: (value: string) => void;
+    setEndDate: (value: string) => void;
+    setAwaitingRangeEnd: (value: boolean) => void;
+    setError: (value: null) => void;
+    setIncomeError: (value: null) => void;
+    setCalendarError: (value: null) => void;
+  },
+): void {
+  setters.setOption(initial.option);
+  setters.setPayDay(initial.payDay);
+  setters.setIncomeValue(initial.incomeValue);
+  setters.setStartDate(initial.startDate);
+  setters.setEndDate(initial.endDate);
+  setters.setAwaitingRangeEnd(initial.awaitingRangeEnd);
+  setters.setError(null);
+  setters.setIncomeError(null);
+  setters.setCalendarError(null);
+}
+
 /**
  * `onSaved` receives the validated draft: the period is already stored by the server, and the caller keeps
  * the income in the browser (`cycleAmounts.ts`), because the PUT never carries it.
@@ -53,21 +93,22 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: (cycle: CycleDra
   const configuredPeriod = useMemo(() => ReviewPeriod.currentMonth().toJSON(), []);
   const calendarBounds = useMemo(() => getCycleCalendarBounds(), []);
   const presetToday = useMemo(() => todayInSantiago(new Date()), []);
-  const [startDate, setStartDate] = useState(configuredPeriod.startDate);
-  const [endDate, setEndDate] = useState<string>(ReviewPeriod.create(configuredPeriod).visibleEndDate);
+  const initialDraft = useMemo(() => createFinancialSetupDraft(configuredPeriod), [configuredPeriod]);
+  const [startDate, setStartDate] = useState(initialDraft.startDate);
+  const [endDate, setEndDate] = useState<string>(initialDraft.endDate);
   // "¿Cuándo empieza tu período?": the calendar month is the default, so the form is valid without extra
   // input and starts on the same range it always did. The option only decides how the start/end
   // state is filled; validation and the saved payload read that state, as before.
-  const [option, setOption] = useState<CycleOptionChoice>("calendar");
-  const [payDay, setPayDay] = useState(DEFAULT_PAY_DAY);
-  const [incomeValue, setIncomeValue] = useState("");
+  const [option, setOption] = useState<CycleOptionChoice>(initialDraft.option);
+  const [payDay, setPayDay] = useState(initialDraft.payDay);
+  const [incomeValue, setIncomeValue] = useState(initialDraft.incomeValue);
   const [isSaving, setIsSaving] = useState(false);
   const saveLock = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [incomeError, setIncomeError] = useState<string | null>(null);
   const [calendarError, setCalendarError] = useState<string | null>(null);
   /** The legacy two-click range: the first click sets the start, the second sets the end. */
-  const [awaitingRangeEnd, setAwaitingRangeEnd] = useState(false);
+  const [awaitingRangeEnd, setAwaitingRangeEnd] = useState(initialDraft.awaitingRangeEnd);
   const calendarRange = { ...createCalendarRange(startDate, endDate), awaitingEnd: awaitingRangeEnd };
   // The date error lives inside the "Otro rango" reveal, which can be scrolled out of view above the
   // sticky footer: bring it next to the field that needs fixing.
@@ -158,13 +199,26 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: (cycle: CycleDra
     }
   };
 
-  const initialReviewPeriod = ReviewPeriod.create(configuredPeriod);
   const isDirty =
-    option !== "calendar" ||
-    payDay !== DEFAULT_PAY_DAY ||
-    incomeValue.trim() !== "" ||
-    startDate !== initialReviewPeriod.startDate ||
-    endDate !== initialReviewPeriod.visibleEndDate;
+    option !== initialDraft.option ||
+    payDay !== initialDraft.payDay ||
+    incomeValue.trim() !== initialDraft.incomeValue ||
+    startDate !== initialDraft.startDate ||
+    endDate !== initialDraft.endDate;
+
+  // The form stays mounted while dismissed, so only an explicit "Descartar" starts it over.
+  const resetForm = () =>
+    resetFinancialSetupForm(initialDraft, {
+      setOption,
+      setPayDay,
+      setIncomeValue,
+      setStartDate,
+      setEndDate,
+      setAwaitingRangeEnd,
+      setError,
+      setIncomeError,
+      setCalendarError,
+    });
 
   const discardGuard = useDiscardGuard({
     isOpen,
@@ -287,7 +341,10 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: (cycle: CycleDra
       <DiscardChangesPrompt
         isOpen={discardGuard.confirmingDiscard}
         onKeepEditing={discardGuard.keepEditing}
-        onDiscard={discardGuard.confirmDiscard}
+        onDiscard={() => {
+          discardGuard.confirmDiscard();
+          resetForm();
+        }}
       />
     </dialog>
     </>

@@ -258,7 +258,8 @@ test("the setup form keeps its handlers: the same ids, the same validation, dism
 	assert.doesNotMatch(form, /updateFinancialCycle\(cycle\)/);
 	assert.match(form, /requestFinancialSetupDismiss\(saveLock, isSaving/);
 	// The default selection is the calendar month, so the form is valid without extra input.
-	assert.match(form, /useState<CycleOptionChoice>\("calendar"\)/);
+	assert.match(source, /option: "calendar" as CycleOptionChoice/);
+	assert.match(form, /useState<CycleOptionChoice>\(initialDraft\.option\)/);
 	// The calendar only lives inside the Otro rango reveal.
 	assert.ok(form.indexOf("customPane=") < form.indexOf("<CycleCalendar"));
 	assert.ok(form.indexOf('id="financial-cycle-income"') > form.indexOf("customPane="));
