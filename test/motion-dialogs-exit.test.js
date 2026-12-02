@@ -93,7 +93,7 @@ for (const key of Object.keys(DIALOGS)) {
 		assert.match(src, /syncNativeModalDialog\(dialogRef\.current, isOpen\)/, "still closes through the native lifecycle");
 		// A closing dialog must not report its own programmatic close back to the parent as a dismissal
 		// (the removal dismissal is not idempotent: it would overwrite the notice it just produced).
-		assert.match(src, /onClose=\{isOpen \? (onClose|onCancel) : undefined\}/, "dismissal wiring only while open");
+		assert.match(src, /onClose=\{isOpen \? (onClose|onCancel|\(event\) => discardGuard\.handleDialogClose\(event, onClose\)) : undefined\}/, "dismissal wiring only while open");
 	});
 }
 
