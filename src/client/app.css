@@ -126,7 +126,7 @@ body {
 .shell {
 	width: min(1200px, calc(100% - 32px));
 	margin: 40px auto;
-	animation: fadeInUp 0.8s var(--ease-out-expo) both;
+	animation: fadeInUp 0.8s var(--ease-out-expo) backwards;
 }
 
 .hero {

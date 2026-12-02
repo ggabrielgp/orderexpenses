@@ -178,8 +178,10 @@ test("UI: AccountReconciliationChip renders the state chip and a closed panel wi
 	assert.match(html, /\$42\.500 sin seguimiento/);
 	assert.match(html, /hoy 19:20/);
 	assert.match(html, /react-recon-chip-dot/); // pending amount caveat dot
-	// Panel is rendered but hidden until the chip is opened
-	assert.match(html, /role="dialog"[^>]*hidden=""/);
+	// Panel renders as a closed native <dialog> (top-layer, medium mobile detent) until opened
+	assert.match(html, /<dialog[^>]*class="[^"]*react-recon-dialog[^"]*"[^>]*data-sheet-initial="medium"/);
+	assert.doesNotMatch(html, /<dialog[^>]*\sopen(?:=|\s|>)/);
+	assert.match(html, /class="[^"]*cycle-grab[^"]*"/);
 	assert.match(html, /Cuadre con tu cuenta/);
 	assert.match(html, /537\.570/);
 	assert.match(html, /495\.070/);
@@ -254,4 +256,20 @@ test("UI: AccountReconciliationChip balance field shows the amount with CLP thou
 	assert.equal(manual.formatClpAmountInput("1.2345"), "12.345");
 	assert.equal(manual.formatClpAmountInput("0"), "0");
 	assert.equal(recon.parseClpBalanceInput(manual.formatClpAmountInput("1495070")), 1_495_070);
+});
+
+test("UI: AccountReconciliationChip uses native dialog, closes on save, guards unsaved edits, and .shell does not trap fixed elements", async () => {
+	const { readFile } = await import("node:fs/promises");
+	const [chipSrc, appCss] = await Promise.all([
+		readFile(new URL("../src/client/components/analytics/AccountReconciliationChip.tsx", import.meta.url), "utf8"),
+		readFile(new URL("../src/client/app.css", import.meta.url), "utf8"),
+	]);
+	assert.match(chipSrc, /syncNativeModalDialog/);
+	assert.match(chipSrc, /useDiscardGuard/);
+	assert.match(chipSrc, /DiscardChangesPrompt/);
+	assert.match(chipSrc, /if \(await runSave\(value,[^)]+\)\) close\(\)/);
+	assert.match(chipSrc, /if \(await runSave\(null,[^)]+\)\) close\(\)/);
+	const shellBlock = appCss.slice(appCss.indexOf(".shell {"), appCss.indexOf(".hero {"));
+	assert.match(shellBlock, /animation:\s*fadeInUp[^;]*backwards/);
+	assert.doesNotMatch(shellBlock, /animation:\s*fadeInUp[^;]*both/);
 });

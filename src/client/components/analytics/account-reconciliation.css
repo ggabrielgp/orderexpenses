@@ -126,47 +126,24 @@
 	}
 }
 
-/* ── Panel (desktop popover) ── */
-.react-recon-scrim {
-	display: none;
-}
-
-.react-recon-panel {
-	position: absolute;
-	top: calc(100% + 10px);
-	left: 0;
-	z-index: 30;
-	width: 380px;
-	max-width: calc(100vw - 32px);
-	display: grid;
-	gap: 14px;
-	padding: 20px;
+/* ── Modal dialog (centered on desktop, expandable medium bottom sheet on mobile) ── */
+dialog.react-recon-dialog.cycle-dialog[class] {
+	width: min(27rem, calc(100vw - 32px));
 	background: var(--color-surface);
 	color: var(--color-ink);
-	border: 1px solid var(--color-line);
-	border-radius: var(--radius-featured, 20px);
-	box-shadow: var(--shadow-xl);
 	text-align: left;
-	animation: react-recon-pop 220ms var(--ease-out-expo, ease-out);
 }
 
-.react-recon-panel[hidden] {
-	display: none;
+dialog.react-recon-dialog .react-recon-sheet-body {
+	display: grid;
+	align-content: start;
+	gap: 14px;
+	padding: 24px;
+	background: var(--color-surface);
 }
 
-@keyframes react-recon-pop {
-	from {
-		opacity: 0;
-		transform: translateY(-4px) scale(0.98);
-	}
-	to {
-		opacity: 1;
-		transform: none;
-	}
-}
-
-.react-recon-grabber {
-	display: none;
+dialog.react-recon-dialog .react-recon-head h2:focus {
+	outline: none;
 }
 
 .react-recon-head {
@@ -460,8 +437,8 @@
 	outline-offset: 2px;
 }
 
-/* ── Narrow screens: full-width chip + bottom sheet ── */
-@media (max-width: 640px) {
+/* ── Narrow screens: full-width chip + standardized bottom sheet ── */
+@media (max-width: 760px) {
 	.react-recon {
 		display: flex;
 		width: 100%;
@@ -482,47 +459,12 @@
 		transform: rotate(-90deg);
 	}
 
-	.react-recon.is-open .react-recon-scrim {
-		display: block;
-		position: fixed;
-		inset: 0;
-		z-index: 60;
-		background: rgb(19 27 46 / 0.38);
+	dialog.react-recon-dialog.cycle-dialog[class] {
+		width: 100%;
 	}
 
-	.react-recon-panel {
-		position: fixed;
-		top: auto;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		z-index: 61;
-		width: auto;
-		max-width: none;
-		max-height: 88vh;
-		overflow-y: auto;
-		padding: 8px 20px calc(28px + env(safe-area-inset-bottom, 0px));
-		border-radius: var(--radius-featured, 20px) var(--radius-featured, 20px) 0 0;
-		border-bottom: 0;
-		animation: react-recon-sheet 320ms var(--ease-out-expo, ease-out);
-	}
-
-	@keyframes react-recon-sheet {
-		from {
-			transform: translateY(100%);
-		}
-		to {
-			transform: none;
-		}
-	}
-
-	.react-recon-grabber {
-		display: block;
-		width: 40px;
-		height: 5px;
-		margin: 4px auto 2px;
-		border-radius: 3px;
-		background: var(--color-line-strong);
+	dialog.react-recon-dialog .react-recon-sheet-body {
+		padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
 	}
 
 	.react-recon-question {

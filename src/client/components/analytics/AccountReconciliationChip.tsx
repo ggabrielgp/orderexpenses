@@ -1,5 +1,9 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import "../financial-cycle/cycle-setup.css";
 import "./account-reconciliation.css";
+import { DiscardChangesPrompt } from "../dialog/DiscardChangesPrompt";
+import { useDiscardGuard } from "../dialog/useDiscardGuard";
+import { syncNativeModalDialog } from "../movements/CreateManualExpenseDialog";
 import { formatClpAmountInput } from "../movements/manualExpense";
 import {
 	formatReconciliationClp,
@@ -9,9 +13,8 @@ import {
 } from "./accountReconciliation";
 
 /**
- * "Cuadre con tu cuenta" as a state chip beside the hero figure plus an on-demand panel
- * (a popover on desktop, a bottom sheet on narrow screens).
- * Follows design/cuadre-saldo-real/04-chip-hero-popover.html and 05-chip-movil-bottom-sheet.html.
+ * "Cuadre con tu cuenta" as a state chip beside the hero figure plus a standardized native modal
+ * dialog (centered modal on desktop, medium-detent expandable bottom sheet on mobile).
  */
 export interface AccountReconciliationChipProps {
 	model: AccountReconciliationModel;
@@ -124,9 +127,9 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 	const inputId = useId();
 	const signId = useId();
 	const browserNoteId = useId();
-	const rootRef = useRef<HTMLDivElement>(null);
 	const chipRef = useRef<HTMLButtonElement>(null);
-	const panelRef = useRef<HTMLDivElement>(null);
+	const dialogRef = useRef<HTMLDialogElement>(null);
+	const titleRef = useRef<HTMLHeadingElement>(null);
 
 	const [open, setOpen] = useState(false);
 	const [step, setStep] = useState<Step>("summary");
@@ -144,35 +147,55 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 	const close = (restoreFocus = true) => {
 		setOpen(false);
 		setStep("summary");
+		setInputValue(magnitudeInput(model.actualBalance));
+		setNegative((model.actualBalance ?? 0) < 0);
 		setErrorMessage(null);
 		if (restoreFocus) chipRef.current?.focus();
 	};
 
-	useEffect(() => {
-		if (!open) return;
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key === "Escape") close();
-		};
-		const onPointer = (event: PointerEvent) => {
-			if (rootRef.current && !rootRef.current.contains(event.target as Node)) close(false);
-		};
-		document.addEventListener("keydown", onKey);
-		document.addEventListener("pointerdown", onPointer);
-		return () => {
-			document.removeEventListener("keydown", onKey);
-			document.removeEventListener("pointerdown", onPointer);
-		};
-	}, [open]);
-
-	useEffect(() => {
-		if (!open) return;
-		const target = panelRef.current?.querySelector<HTMLElement>("[data-autofocus]");
-		target?.focus();
-	}, [open, step]);
-
 	const canEdit = Boolean(onSave) && !readOnly && model.kind !== "no-income";
 	const hasBalance = model.actualBalance !== null && model.kind !== "no-income";
 	const showInput = canEdit && (model.kind === "empty" || step === "input");
+	const initialInput = magnitudeInput(model.actualBalance);
+	const initialNegative = (model.actualBalance ?? 0) < 0;
+	const isDirty = showInput && (inputValue.trim() !== initialInput.trim() || negative !== initialNegative);
+
+	const discardGuard = useDiscardGuard({
+		isOpen: open,
+		isBusy: isSaving,
+		isDirty,
+		onDiscard: () => close(true),
+	});
+
+	useEffect(() => {
+		const dialog = dialogRef.current;
+		const wasOpen = dialog?.open === true;
+		syncNativeModalDialog(dialog, open);
+		if (open && !wasOpen) {
+			const isMobile =
+				typeof window !== "undefined" &&
+				typeof window.matchMedia === "function" &&
+				window.matchMedia("(max-width: 760px)").matches;
+			if (isMobile) {
+				titleRef.current?.focus({ preventScroll: true });
+			} else {
+				const target = dialog?.querySelector<HTMLElement>("[data-autofocus]");
+				(target ?? titleRef.current)?.focus({ preventScroll: true });
+			}
+		}
+	}, [open]);
+
+	useEffect(() => {
+		if (!open || step !== "input") return;
+		const isMobile =
+			typeof window !== "undefined" &&
+			typeof window.matchMedia === "function" &&
+			window.matchMedia("(max-width: 760px)").matches;
+		if (!isMobile) {
+			dialogRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true });
+		}
+	}, [open, step]);
+
 	const chip = chipCopy(model);
 	const hasCaveat = model.pendingAmountCount > 0 || model.movementsAfterCount > 0;
 	const hints = hasBalance ? buildHints(model) : [];
@@ -201,7 +224,7 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 			return;
 		}
 		const value = negative && parsed !== 0 ? -Math.abs(parsed) : Math.abs(parsed);
-		if (await runSave(value, "No pudimos guardar el saldo real. Intenta nuevamente.")) setStep("summary");
+		if (await runSave(value, "No pudimos guardar el saldo real. Intenta nuevamente.")) close();
 	};
 
 	// Typing shows CLP thousands as you go ("20000" -> "20.000"); a minus switches the sign toggle on.
@@ -231,7 +254,7 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 	};
 
 	const handleClear = async () => {
-		if (await runSave(null, "No pudimos quitar el saldo real. Intenta nuevamente.")) setStep("summary");
+		if (await runSave(null, "No pudimos quitar el saldo real. Intenta nuevamente.")) close();
 	};
 
 	const chipAria = [
@@ -251,7 +274,7 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 				: `${model.kind === "surplus" ? "+" : ""}${formatReconciliationClp(model.difference)}`;
 
 	return (
-		<div className={`react-recon${open ? " is-open" : ""}`} ref={rootRef}>
+		<div className={`react-recon${open ? " is-open" : ""}`}>
 			<button
 				ref={chipRef}
 				type="button"
@@ -260,7 +283,7 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 				aria-controls={panelId}
 				aria-haspopup="dialog"
 				aria-label={`${chipAria}. Abrir cuadre con tu cuenta`}
-				onClick={() => (open ? close() : setOpen(true))}
+				onClick={() => (open ? discardGuard.requestClose() : setOpen(true))}
 			>
 				<ChipIcon kind={model.kind} />
 				<span className="react-recon-chip-label">
@@ -275,139 +298,167 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 				</svg>
 			</button>
 
-			{open ? <div className="react-recon-scrim" aria-hidden="true" onClick={() => close()} /> : null}
-
-			<div
-				ref={panelRef}
+			<dialog
+				ref={dialogRef}
 				id={panelId}
-				className="react-recon-panel"
-				role="dialog"
+				className="react-recon-dialog react-recon-panel cycle-dialog"
+				data-sheet-initial="medium"
+				data-sheet-detent="medium"
 				aria-labelledby={titleId}
 				aria-live="polite"
-				hidden={!open}
+				inert={!open}
+				onCancel={discardGuard.handleDialogCancel}
+				onClose={open ? () => close(true) : undefined}
 			>
-				<div className="react-recon-grabber" aria-hidden="true" />
-				<div className="react-recon-head">
-					<div>
-						<h2 id={titleId}>Cuadre con tu cuenta</h2>
-						<p>{model.updatedLabel}</p>
-					</div>
-					<button type="button" className="react-recon-close" aria-label="Cerrar" onClick={() => close()} data-autofocus={!canEdit ? "" : undefined}>
-						<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-							<path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-						</svg>
-					</button>
-				</div>
-
-				{model.kind === "no-income" || (model.kind === "empty" && !canEdit) ? (
-					<p className="react-recon-note">{model.callout.body}</p>
-				) : null}
-
-				{model.kind === "no-income" && onAddIncome && !readOnly ? (
-					<button type="button" className="button primary react-recon-btn" onClick={onAddIncome} data-autofocus="">
-						Configurar ingreso del ciclo
-					</button>
-				) : null}
-
-				{hasBalance && !showInput ? (
-					<>
-						<dl className="react-recon-ledger">
-							<div>
-								<dt>Según tus registros</dt>
-								<dd>{formatSignedReconciliationClp(model.theoreticalRemaining ?? 0)}</dd>
-							</div>
-							<div>
-								<dt>En tu cuenta</dt>
-								<dd>{formatSignedReconciliationClp(model.actualBalance ?? 0)}</dd>
-							</div>
-							<div className={`react-recon-ledger-total is-${model.diffTone}`}>
-								<dt>{model.diffLabel}</dt>
-								<dd>{resultText}</dd>
-							</div>
-						</dl>
-						{hints.map((hint, index) => (
-							<p key={index} className={`react-recon-hint is-${hint.tone}`}>
-								<InfoIcon />
-								<span>{hint.text}</span>
-							</p>
-						))}
-						{canEdit ? (
-							<>
-								<p className="react-recon-question">
-									¿Sigues teniendo <span className="react-recon-num">{formatSignedReconciliationClp(model.actualBalance ?? 0)}</span> en tu cuenta?
-								</p>
-								<div className="react-recon-choices">
-									<button type="button" className="button primary react-recon-btn" onClick={handleConfirm} disabled={isSaving} data-autofocus="">
-										{isSaving ? "Guardando…" : "Sí, confirmar"}
-									</button>
-									<button type="button" className="react-recon-btn react-recon-btn-secondary" onClick={() => setStep("input")} disabled={isSaving}>
-										No, cambió
-									</button>
-								</div>
-							</>
-						) : null}
-					</>
-				) : null}
-
-				{showInput ? (
-					<form className="react-recon-form" onSubmit={handleSubmit} noValidate>
-						<label className="react-recon-question" htmlFor={inputId}>¿Cuánto tienes hoy en tu cuenta?</label>
-						<div className="react-recon-input-row">
-							<div className={`react-recon-clp${negative ? " is-negative" : ""}`}>
-								<span className="react-recon-clp-prefix" aria-hidden="true">{negative ? "−$" : "$"}</span>
-								<input
-									id={inputId}
-									className="react-recon-input"
-									type="text"
-									inputMode="numeric"
-									autoComplete="off"
-									value={inputValue}
-									placeholder="Ej. 495.070"
-									aria-describedby={`${signId} ${browserNoteId}`}
-									disabled={isSaving}
-									data-autofocus=""
-									onChange={handleInputChange}
-								/>
-							</div>
-							<button type="submit" className="button primary react-recon-btn" disabled={isSaving}>
-								{isSaving ? "Guardando…" : "Guardar saldo"}
-							</button>
+				<div className="react-recon-sheet-body cycle-body">
+					<button
+						type="button"
+						className="cycle-grab sheet-grab react-recon-grabber"
+						aria-label="Expandir panel a pantalla completa"
+						aria-expanded="false"
+					/>
+					<div className="react-recon-head">
+						<div>
+							<h2 id={titleId} ref={titleRef} tabIndex={-1}>Cuadre con tu cuenta</h2>
+							<p>{model.updatedLabel}</p>
 						</div>
-						<label className="react-recon-sign" id={signId}>
-							<input type="checkbox" checked={negative} onChange={(event) => setNegative(event.target.checked)} disabled={isSaving} />
-							<span>Saldo en negativo (estoy usando mi línea de crédito)</span>
-						</label>
-						<p className="react-recon-hint is-neutral" id={browserNoteId}>
-							<InfoIcon />
-							<span>{BALANCE_BROWSER_NOTE}</span>
-						</p>
-						<p className="react-recon-hint is-neutral">
-							<InfoIcon />
-							<span>
-								Lo comparamos con los <b>{formatSignedReconciliationClp(model.theoreticalRemaining ?? 0)}</b> que calculan tus registros.
-							</span>
-						</p>
-						{hasBalance ? (
-							<button type="button" className="react-recon-link" onClick={() => setStep("summary")} disabled={isSaving}>
-								Cancelar
-							</button>
-						) : null}
-					</form>
-				) : null}
-
-				{errorMessage ? (
-					<p className="react-recon-error" role="alert">{errorMessage}</p>
-				) : null}
-
-				{canEdit && model.actualBalance !== null ? (
-					<div className="react-recon-foot">
-						<span>Solo tú ves este saldo</span>
-						<button type="button" className="react-recon-link" onClick={handleClear} disabled={isSaving}>
-							Quitar saldo real
+						<button
+							type="button"
+							className="react-recon-close"
+							aria-label="Cerrar"
+							onClick={discardGuard.requestClose}
+							disabled={isSaving}
+							data-autofocus={!canEdit ? "" : undefined}
+						>
+							<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+								<path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+							</svg>
 						</button>
 					</div>
-				) : null}
-			</div>
+
+					{model.kind === "no-income" || (model.kind === "empty" && !canEdit) ? (
+						<p className="react-recon-note">{model.callout.body}</p>
+					) : null}
+
+					{model.kind === "no-income" && onAddIncome && !readOnly ? (
+						<button
+							type="button"
+							className="button primary react-recon-btn"
+							onClick={() => {
+								close(false);
+								onAddIncome();
+							}}
+							data-autofocus=""
+						>
+							Configurar ingreso del ciclo
+						</button>
+					) : null}
+
+					{hasBalance && !showInput ? (
+						<>
+							<dl className="react-recon-ledger">
+								<div>
+									<dt>Según tus registros</dt>
+									<dd>{formatSignedReconciliationClp(model.theoreticalRemaining ?? 0)}</dd>
+								</div>
+								<div>
+									<dt>En tu cuenta</dt>
+									<dd>{formatSignedReconciliationClp(model.actualBalance ?? 0)}</dd>
+								</div>
+								<div className={`react-recon-ledger-total is-${model.diffTone}`}>
+									<dt>{model.diffLabel}</dt>
+									<dd>{resultText}</dd>
+								</div>
+							</dl>
+							{hints.map((hint, index) => (
+								<p key={index} className={`react-recon-hint is-${hint.tone}`}>
+									<InfoIcon />
+									<span>{hint.text}</span>
+								</p>
+							))}
+							{canEdit ? (
+								<>
+									<p className="react-recon-question">
+										¿Sigues teniendo <span className="react-recon-num">{formatSignedReconciliationClp(model.actualBalance ?? 0)}</span> en tu cuenta?
+									</p>
+									<div className="react-recon-choices">
+										<button type="button" className="button primary react-recon-btn" onClick={handleConfirm} disabled={isSaving} data-autofocus="">
+											{isSaving ? "Guardando…" : "Sí, confirmar"}
+										</button>
+										<button type="button" className="react-recon-btn react-recon-btn-secondary" onClick={() => setStep("input")} disabled={isSaving}>
+											No, cambió
+										</button>
+									</div>
+								</>
+							) : null}
+						</>
+					) : null}
+
+					{showInput ? (
+						<form className="react-recon-form" onSubmit={handleSubmit} noValidate>
+							<label className="react-recon-question" htmlFor={inputId}>¿Cuánto tienes hoy en tu cuenta?</label>
+							<div className="react-recon-input-row">
+								<div className={`react-recon-clp${negative ? " is-negative" : ""}`}>
+									<span className="react-recon-clp-prefix" aria-hidden="true">{negative ? "−$" : "$"}</span>
+									<input
+										id={inputId}
+										className="react-recon-input"
+										type="text"
+										inputMode="numeric"
+										autoComplete="off"
+										value={inputValue}
+										placeholder="Ej. 495.070"
+										aria-describedby={`${signId} ${browserNoteId}`}
+										disabled={isSaving}
+										data-autofocus=""
+										onChange={handleInputChange}
+									/>
+								</div>
+								<button type="submit" className="button primary react-recon-btn" disabled={isSaving}>
+									{isSaving ? "Guardando…" : "Guardar saldo"}
+								</button>
+							</div>
+							<label className="react-recon-sign" id={signId}>
+								<input type="checkbox" checked={negative} onChange={(event) => setNegative(event.target.checked)} disabled={isSaving} />
+								<span>Saldo en negativo (estoy usando mi línea de crédito)</span>
+							</label>
+							<p className="react-recon-hint is-neutral" id={browserNoteId}>
+								<InfoIcon />
+								<span>{BALANCE_BROWSER_NOTE}</span>
+							</p>
+							<p className="react-recon-hint is-neutral">
+								<InfoIcon />
+								<span>
+									Lo comparamos con los <b>{formatSignedReconciliationClp(model.theoreticalRemaining ?? 0)}</b> que calculan tus registros.
+								</span>
+							</p>
+							{hasBalance ? (
+								<button type="button" className="react-recon-link" onClick={() => setStep("summary")} disabled={isSaving}>
+									Cancelar
+								</button>
+							) : null}
+						</form>
+					) : null}
+
+					{errorMessage ? (
+						<p className="react-recon-error" role="alert">{errorMessage}</p>
+					) : null}
+
+					{canEdit && model.actualBalance !== null ? (
+						<div className="react-recon-foot">
+							<span>Solo tú ves este saldo</span>
+							<button type="button" className="react-recon-link" onClick={handleClear} disabled={isSaving}>
+								Quitar saldo real
+							</button>
+						</div>
+					) : null}
+				</div>
+				<DiscardChangesPrompt
+					isOpen={discardGuard.confirmingDiscard}
+					onKeepEditing={discardGuard.keepEditing}
+					onDiscard={discardGuard.confirmDiscard}
+				/>
+			</dialog>
 		</div>
 	);
 }
