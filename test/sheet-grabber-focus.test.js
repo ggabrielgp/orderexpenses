@@ -88,3 +88,71 @@ for (const [name, build] of Object.entries(dialogs)) {
 		assert.match(withoutGrabber, /<(?:button|input|select|textarea|a)\b(?![^>]*tabindex="-1")/);
 	});
 }
+
+// Chromium's dialog focusing steps pick the first *focusable* element, and tabindex="-1" is still focusable:
+// probed in Chromium, showModal() kept focusing the grabber. syncNativeModalDialog therefore moves focus
+// from the grabber to the first real control the moment it opens a dialog.
+class Focusable {
+	constructor(name, { tabIndex = 0, disabled = false, hidden = false } = {}) {
+		Object.assign(this, { name, tabIndex, disabled, hidden });
+	}
+	focus() {
+		this.dialog.ownerDocument.activeElement = this;
+	}
+	closest(selector) {
+		return selector.includes("[hidden]") && this.hidden ? this : null;
+	}
+}
+
+function openStubDialog(elements, { focusOnShow = null } = {}) {
+	const grabber = new Focusable("grabber", { tabIndex: -1 });
+	const dialog = {
+		open: false,
+		ownerDocument: { activeElement: null },
+		dataset: {},
+		showModal() {
+			this.open = true;
+			// What Chromium does: the first focusable descendant, tabindex="-1" included.
+			this.ownerDocument.activeElement = focusOnShow ?? grabber;
+		},
+		close() {
+			this.open = false;
+		},
+		querySelector: (selector) => (selector === ".sheet-grab" ? grabber : null),
+		querySelectorAll: () => [grabber, ...elements],
+	};
+	for (const element of [grabber, ...elements]) element.dialog = dialog;
+	return { dialog, grabber };
+}
+
+test("S2: opening a dialog moves focus off the grabber to the first enabled, visible control", async () => {
+	const { syncNativeModalDialog } = await load("movements/CreateManualExpenseDialog.tsx");
+	const title = new Focusable("title", { tabIndex: -1 });
+	const disabled = new Focusable("disabled", { disabled: true });
+	const hidden = new Focusable("hidden", { hidden: true });
+	const cancel = new Focusable("cancel");
+	const confirm = new Focusable("confirm");
+	const { dialog, grabber } = openStubDialog([title, disabled, hidden, cancel, confirm]);
+
+	syncNativeModalDialog(dialog, true);
+
+	assert.equal(dialog.open, true);
+	assert.equal(dialog.ownerDocument.activeElement, cancel);
+	assert.notEqual(dialog.ownerDocument.activeElement, grabber);
+});
+
+test("S2: focus that showModal already placed on real content is left alone", async () => {
+	const { syncNativeModalDialog } = await load("movements/CreateManualExpenseDialog.tsx");
+	const first = new Focusable("first");
+	const chosen = new Focusable("chosen");
+	const { dialog } = openStubDialog([first, chosen], { focusOnShow: chosen });
+	syncNativeModalDialog(dialog, true);
+	assert.equal(dialog.ownerDocument.activeElement, chosen);
+
+	// A dialog that is already open is not touched again by a re-sync (no focus theft while typing).
+	const typing = new Focusable("typing");
+	typing.dialog = dialog;
+	dialog.ownerDocument.activeElement = typing;
+	syncNativeModalDialog(dialog, true);
+	assert.equal(dialog.ownerDocument.activeElement, typing);
+});

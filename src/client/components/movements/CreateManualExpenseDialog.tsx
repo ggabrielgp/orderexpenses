@@ -8,7 +8,11 @@ import {
 import { getCategories } from "../../api/client";
 import { DiscardChangesPrompt } from "../dialog/DiscardChangesPrompt";
 import { registerNativeBackdropDismiss } from "../dialog/nativeBackdropDismiss";
-import { registerSheetDragDismiss, resetSheetDetent } from "../dialog/sheetDragDismiss";
+import {
+	registerSheetDragDismiss,
+	releaseSheetHandleFocus,
+	resetSheetDetent,
+} from "../dialog/sheetDragDismiss";
 import { useDiscardGuard } from "../dialog/useDiscardGuard";
 import "../financial-cycle/cycle-setup.css";
 import "./expense-sheet.css";
@@ -382,7 +386,10 @@ export function syncNativeModalDialog(dialog: NativeModalDialog | null, isOpen: 
 	registerSheetDragDismiss(dialog);
 	if (isOpen) {
 		if (!dialog.open) resetSheetDetent(dialog);
-		if (!dialog.open) dialog.showModal();
+		if (!dialog.open) {
+			dialog.showModal();
+			releaseSheetHandleFocus(dialog);
+		}
 		return;
 	}
 	if (dialog.open) dialog.close();

@@ -132,6 +132,29 @@ function applyDetentState(
 	}
 }
 
+/**
+ * `showModal()` focuses the first *focusable* descendant, and `tabindex="-1"` is still focusable, so a
+ * mobile grabber button that opens the dialog would take the initial focus. This hands that focus to the
+ * first enabled, visible control (what desktop gets, where the grabber is hidden). Focus that already sits
+ * on anything else is left alone.
+ */
+export function releaseSheetHandleFocus(candidate: unknown): void {
+	const dialog = candidate as HTMLDialogElement | null;
+	if (!dialog || typeof dialog.querySelectorAll !== "function") return;
+	const handle = findSheetHandle(dialog);
+	if (!handle || dialog.ownerDocument?.activeElement !== handle) return;
+	const next = Array.from(
+		dialog.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, [tabindex]"),
+	).find(
+		(element) =>
+			element !== handle &&
+			element.tabIndex >= 0 &&
+			!(element as HTMLButtonElement).disabled &&
+			!element.closest("[hidden], [inert]"),
+	);
+	next?.focus({ preventScroll: true });
+}
+
 /** Resets a dialog's sheet detent back to its configured initial detent (medium or large) on open. */
 export function resetSheetDetent(candidate: unknown): void {
 	const dialog = candidate as HTMLDialogElement | null;
