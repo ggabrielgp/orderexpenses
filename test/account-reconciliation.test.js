@@ -281,3 +281,13 @@ test("UI: AccountReconciliationChip uses native dialog, closes on save, guards u
 	assert.match(shellBlock, /animation:\s*fadeInUp[^;]*backwards/);
 	assert.doesNotMatch(shellBlock, /animation:\s*fadeInUp[^;]*both/);
 });
+
+test("UI: reconciliation balance input stays borderless inside .react-recon-clp (no double-input from dialog-polish.css)", async () => {
+	const { readFile } = await import("node:fs/promises");
+	const [polishCss, reconCss] = await Promise.all([
+		readFile(new URL("../src/client/dialog-polish.css", import.meta.url), "utf8"),
+		readFile(new URL("../src/client/components/analytics/account-reconciliation.css", import.meta.url), "utf8"),
+	]);
+	assert.match(polishCss, /:not\(\.react-recon-input\)/);
+	assert.match(reconCss, /dialog\.react-recon-dialog\s+\.react-recon-clp\s*>\s*input\.react-recon-input/);
+});

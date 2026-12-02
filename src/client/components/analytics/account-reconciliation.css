@@ -358,7 +358,9 @@ dialog.react-recon-dialog .react-recon-head h2:focus {
 	color: var(--state-over, var(--color-danger));
 }
 
-/* Doubled class beats the global (and dark) input rules: the field above draws the box. */
+/* Qualified dialog selector beats global, dark-mode and mobile-ergonomics input rules:
+   the `.react-recon-clp` wrapper draws the single bordered box and focus ring. */
+dialog.react-recon-dialog .react-recon-clp > input.react-recon-input.react-recon-input,
 .react-recon-clp > input.react-recon-input.react-recon-input {
 	flex: 1;
 	width: 100%;

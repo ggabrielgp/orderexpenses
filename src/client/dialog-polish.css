@@ -31,7 +31,7 @@ dialog:is(
 }
 
 :where(dialog) :is(form, .react-financial-cycle-form) :is(
-	input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+	input:not(.react-recon-input):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
 	select, textarea
 ) {
 	box-sizing: border-box;
@@ -52,17 +52,17 @@ dialog:is(
 	resize: vertical;
 }
 
-:where(dialog) :is(form, .react-financial-cycle-form) :is(input, select, textarea):focus-visible {
+:where(dialog) :is(form, .react-financial-cycle-form) :is(input:not(.react-recon-input), select, textarea):focus-visible {
 	border-color: var(--primary);
 	outline: 2px solid var(--primary);
 	outline-offset: 2px;
 }
 
-:where(dialog) :is(form, .react-financial-cycle-form) :is(input, select, textarea):is([aria-invalid="true"], :user-invalid) {
+:where(dialog) :is(form, .react-financial-cycle-form) :is(input:not(.react-recon-input), select, textarea):is([aria-invalid="true"], :user-invalid) {
 	border-color: var(--danger);
 }
 
-:where(dialog) :is(form, .react-financial-cycle-form) :is(input, select, textarea):disabled {
+:where(dialog) :is(form, .react-financial-cycle-form) :is(input:not(.react-recon-input), select, textarea):disabled {
 	cursor: not-allowed;
 	opacity: .65;
 }
@@ -75,7 +75,7 @@ dialog:is(
 	:where(dialog) :is(.react-create-expense-fields, .react-edit-movement-fields, .react-financial-setup-fields) {
 		grid-template-columns: minmax(0, 1fr);
 	}
-	:where(dialog) :is(form, .react-financial-cycle-form) :is(input, select, textarea) {
+	:where(dialog) :is(form, .react-financial-cycle-form) :is(input:not(.react-recon-input), select, textarea) {
 		font-size: 1rem; /* Avoid mobile input zoom without changing field values. */
 	}
 }
