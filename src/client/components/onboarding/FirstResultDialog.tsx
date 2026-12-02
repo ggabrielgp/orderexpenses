@@ -87,6 +87,7 @@ export function FirstResultDialog({ phase, pace, formatClp, onDone, onAddIncome 
 					<button
 						type="button"
 						className="cycle-grab"
+						tabIndex={-1}
 						aria-label="Expandir panel a pantalla completa"
 						aria-expanded="false"
 					/>

@@ -272,6 +272,7 @@ export function GmailDisconnectDialog({
 			<button
 				type="button"
 				className="sheet-grab"
+				tabIndex={-1}
 				aria-label="Expandir panel a pantalla completa"
 				aria-expanded="false"
 			/>

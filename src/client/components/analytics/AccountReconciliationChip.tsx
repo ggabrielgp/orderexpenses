@@ -320,6 +320,7 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 					<button
 						type="button"
 						className="cycle-grab sheet-grab react-recon-grabber"
+						tabIndex={-1}
 						aria-label="Expandir panel a pantalla completa"
 						aria-expanded="false"
 					/>
