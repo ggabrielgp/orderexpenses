@@ -1,0 +1,151 @@
+/* Non-blocking floating update toast for new deploys.
+   Uses only neutral surface/ink tokens so it adapts cleanly across light and dark themes. */
+.react-update-toast {
+	position: fixed;
+	inset: auto 0 20px 0;
+	display: flex;
+	justify-content: center;
+	padding: 0 var(--space-4, 16px);
+	z-index: 55;
+	pointer-events: none;
+}
+
+/* Shown as a manual popover so it stays visible above open dialogs without stealing focus. */
+.react-update-toast[popover] {
+	width: 100%;
+	height: auto;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	overflow: visible;
+	box-sizing: border-box;
+}
+
+.react-update-toast[popover]::backdrop {
+	display: none;
+}
+
+.react-update-toast-card {
+	pointer-events: auto;
+	display: flex;
+	align-items: center;
+	gap: var(--space-3, 12px);
+	max-width: min(440px, calc(100vw - 24px));
+	padding: 10px 12px 10px 16px;
+	border-radius: var(--radius-card, 16px);
+	border: 1px solid var(--color-line-strong, #d2d0ca);
+	background: var(--color-surface, #ffffff);
+	color: var(--color-ink, #131b2e);
+	font-family: var(--font-body, "Inter", sans-serif);
+	font-size: var(--text-sm, 0.85rem);
+	box-shadow:
+		0 16px 40px rgba(19, 27, 46, 0.16),
+		0 4px 12px rgba(19, 27, 46, 0.08);
+	animation: update-toast-in 220ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.react-update-toast-message {
+	flex: 1 1 auto;
+	min-width: 0;
+	font-weight: 500;
+	line-height: 1.35;
+	color: var(--color-ink, #131b2e);
+}
+
+.react-update-toast-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex-shrink: 0;
+}
+
+.react-update-toast-reload {
+	appearance: none;
+	border: 1px solid transparent;
+	border-radius: var(--radius-control, 12px);
+	padding: 7px 14px;
+	min-height: 36px;
+	background: var(--color-ink, #131b2e);
+	color: var(--color-surface, #ffffff);
+	font-family: inherit;
+	font-size: var(--text-sm, 0.85rem);
+	font-weight: 600;
+	line-height: 1.2;
+	cursor: pointer;
+	transition:
+		opacity var(--duration-fast, 140ms) ease,
+		transform var(--duration-fast, 140ms) ease;
+}
+
+.react-update-toast-reload:hover:not(:disabled) {
+	opacity: 0.88;
+}
+
+.react-update-toast-reload:active:not(:disabled) {
+	transform: scale(0.97);
+}
+
+.react-update-toast-reload:disabled {
+	opacity: 0.6;
+	cursor: progress;
+}
+
+.react-update-toast-reload:focus-visible,
+.react-update-toast-dismiss:focus-visible {
+	outline: 2px solid var(--color-focus, #131b2e);
+	outline-offset: 2px;
+}
+
+.react-update-toast-dismiss {
+	appearance: none;
+	display: inline-grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: var(--radius-pill, 999px);
+	background: transparent;
+	color: var(--color-ink-muted, #59647a);
+	font-size: 1.15rem;
+	line-height: 1;
+	cursor: pointer;
+	transition:
+		background var(--duration-fast, 140ms) ease,
+		color var(--duration-fast, 140ms) ease;
+}
+
+.react-update-toast-dismiss:hover {
+	background: var(--color-surface-subtle, #f1f0ec);
+	color: var(--color-ink, #131b2e);
+}
+
+@media (max-width: 760px) {
+	.react-update-toast {
+		bottom: calc(88px + env(safe-area-inset-bottom));
+		padding: 0 var(--space-3, 12px);
+	}
+}
+
+@keyframes update-toast-in {
+	from {
+		opacity: 0;
+		transform: translateY(10px) scale(0.97);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.react-update-toast-card,
+	.react-update-toast-reload,
+	.react-update-toast-dismiss {
+		animation: none !important;
+		transition: none !important;
+	}
+}

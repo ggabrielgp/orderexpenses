@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { installPreloadErrorRecovery } from "./version/appVersion";
 import "./design-tokens.css";
 import "./app.css";
 import "./styles.css";
@@ -19,6 +20,8 @@ import "./demo-scenarios.css";
 // Dark mode loads last so [data-theme="dark"] overrides both legacy and Identity B layers.
 import "./dark-mode.css";
 import "./settings.css";
+
+installPreloadErrorRecovery();
 
 const rootElement = document.querySelector<HTMLDivElement>("#root");
 if (!rootElement) throw new Error("React root element is missing");

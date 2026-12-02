@@ -825,10 +825,20 @@ export function resolveStaticAsset(pathname) {
 	if (pathname === "/src/shared/review-period.js") {
 		return { directory: "shared", pathname: "/review-period.js" };
 	}
+	if (pathname === "/version.json") {
+		return { directory: "dist", pathname: "/version.json" };
+	}
 	if (pathname.startsWith("/assets/")) {
 		return { directory: "dist", pathname };
 	}
 	return { directory: "public", pathname };
+}
+
+export function getStaticAssetHeaders(pathname) {
+	if (pathname === "/version.json") {
+		return { "cache-control": "no-store, no-cache, must-revalidate" };
+	}
+	return {};
 }
 
 async function serveStatic(url, res) {
@@ -850,7 +860,10 @@ async function serveStatic(url, res) {
 
 	const content = await readFile(fullPath);
 	const type = mimeTypes[extname(fullPath)] ?? "application/octet-stream";
-	res.writeHead(200, { "content-type": type });
+	res.writeHead(200, {
+		"content-type": type,
+		...getStaticAssetHeaders(asset.pathname),
+	});
 	res.end(content);
 }
 
