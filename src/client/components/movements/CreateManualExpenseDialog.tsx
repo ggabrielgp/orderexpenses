@@ -8,7 +8,7 @@ import {
 } from "react";
 import { getCategories } from "../../api/client";
 import { registerNativeBackdropDismiss } from "../dialog/nativeBackdropDismiss";
-import { registerSheetDragDismiss } from "../dialog/sheetDragDismiss";
+import { registerSheetDragDismiss, resetSheetDetent } from "../dialog/sheetDragDismiss";
 import "../financial-cycle/cycle-setup.css";
 import "./expense-sheet.css";
 import type {
@@ -378,7 +378,9 @@ export interface NativeModalDialog {
 export function syncNativeModalDialog(dialog: NativeModalDialog | null, isOpen: boolean): void {
 	if (!dialog) return;
 	registerNativeBackdropDismiss(dialog);
+	registerSheetDragDismiss(dialog);
 	if (isOpen) {
+		if (!dialog.open) resetSheetDetent(dialog);
 		if (!dialog.open) dialog.showModal();
 		return;
 	}
