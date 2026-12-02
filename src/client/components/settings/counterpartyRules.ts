@@ -71,6 +71,22 @@ export function createCounterpartyRuleDraft(): CounterpartyRuleDraft {
 	return { counterparty: "", category: null };
 }
 
+/**
+ * True when the draft holds something the user would lose: a typed counterparty or a chosen category
+ * on a new rule, or a value that differs from the row `Editar` loaded (`loaded`).
+ */
+export function isCounterpartyRuleDraftDirty(
+	draft: CounterpartyRuleDraft,
+	loaded: CounterpartyRuleDraft | null,
+): boolean {
+	if (loaded === null) {
+		return draft.counterparty.trim().length > 0 || (draft.category !== null && draft.category !== "");
+	}
+	return (
+		draft.counterparty.trim() !== loaded.counterparty.trim() || draft.category !== loaded.category
+	);
+}
+
 export type CounterpartyRuleDraftValidation =
 	| { ok: true; payload: UpsertCounterpartyRuleRequest }
 	| { ok: false; message: string };

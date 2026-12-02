@@ -118,6 +118,19 @@ export function createCategoryDraft(): CategoryDraft {
 }
 
 /**
+ * True when the draft holds something the user would lose: any typed name on a new category, or a
+ * name/colour that differs from the row `Editar` loaded (`loaded`), so opening a row and closing
+ * without a change is never "unsaved".
+ */
+export function isCategoryDraftDirty(draft: CategoryDraft, loaded: CategoryDraft | null): boolean {
+	if (loaded === null) return draft.name.trim().length > 0;
+	return (
+		normalizeCategoryName(draft.name) !== normalizeCategoryName(loaded.name) ||
+		draft.color.trim().toLowerCase() !== loaded.color.trim().toLowerCase()
+	);
+}
+
+/**
  * Mirrors the server's `normalizeCategoryName` (`src/server.js`): trim, collapse repeated
  * whitespace, and slice to 40 characters. The same rule is applied before sending, so the payload
  * is the value the server would store and the 40-character limit is not a surprise rejection.

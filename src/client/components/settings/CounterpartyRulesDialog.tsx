@@ -13,6 +13,7 @@ import {
 	normalizeCounterpartyKey,
 	reduceCounterpartyRuleList,
 	shouldClearCounterpartyRuleMutationPhase,
+	isCounterpartyRuleDraftDirty,
 	validateCounterpartyRuleDraft,
 	type CounterpartyRuleDraft,
 	type CounterpartyRuleListState,
@@ -297,6 +298,8 @@ export function CounterpartyRulesContent({
 	const [categoryToken, setCategoryToken] = useState(0);
 	/** Key of the rule loaded in the form; `null` while the form creates a new rule. */
 	const [editingKey, setEditingKey] = useState<string | null>(null);
+	/** The row `Editar` loaded into the form; the draft is only unsaved when it differs from it. */
+	const [loadedDraft, setLoadedDraft] = useState<CounterpartyRuleDraft | null>(null);
 	/** Key of the rule awaiting the delete confirmation. */
 	const [confirmingKey, setConfirmingKey] = useState<string | null>(null);
 
@@ -307,6 +310,7 @@ export function CounterpartyRulesContent({
 		setStatus(null);
 		setIsMutating(false);
 		setEditingKey(null);
+		setLoadedDraft(null);
 		setConfirmingKey(null);
 	}, [isOpen]);
 
@@ -349,10 +353,7 @@ export function CounterpartyRulesContent({
 		onBusyChange?.(isMutating);
 	}, [isMutating, onBusyChange]);
 
-	const isDirty =
-		editingKey !== null ||
-		draft.counterparty.trim().length > 0 ||
-		(draft.category !== null && draft.category !== "");
+	const isDirty = isCounterpartyRuleDraftDirty(draft, loadedDraft);
 	useEffect(() => {
 		onDirtyChange?.(isDirty);
 	}, [isDirty, onDirtyChange]);
@@ -369,6 +370,7 @@ export function CounterpartyRulesContent({
 	const resetForm = () => {
 		setDraft(createCounterpartyRuleDraft());
 		setEditingKey(null);
+		setLoadedDraft(null);
 	};
 
 	/**
@@ -427,7 +429,9 @@ export function CounterpartyRulesContent({
 			row.category !== "" &&
 			categoryKeys !== null &&
 			categoryKeys.has(getCategoryUsageKey(row.category));
-		setDraft({ counterparty: row.displayName, category: selectable ? row.category : null });
+		const loaded = { counterparty: row.displayName, category: selectable ? row.category : null };
+		setDraft(loaded);
+		setLoadedDraft(loaded);
 		// The form sits above the list: the effect below brings it into view once it shows the row.
 		setRevealToken((token) => token + 1);
 	};

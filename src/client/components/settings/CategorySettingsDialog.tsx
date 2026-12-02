@@ -17,6 +17,7 @@ import {
 	parseCategoryDeleteChoice,
 	reduceCategoryCatalog,
 	shouldClearCategoryMutationPhase,
+	isCategoryDraftDirty,
 	validateCategoryDraft,
 	type CategoryCatalogState,
 	type CategoryDeleteConfirmation,
@@ -230,6 +231,8 @@ export function CategorySettingsContent({
 	const [deleteChoice, setDeleteChoice] = useState("");
 	/** Name loaded in the form; `null` while the form creates a new category. */
 	const [editingName, setEditingName] = useState<string | null>(null);
+	/** The row `Editar` loaded into the form; the draft is only unsaved when it differs from it. */
+	const [loadedDraft, setLoadedDraft] = useState<CategoryDraft | null>(null);
 	/** Stored rules, read only to state how many keep assigning a category about to be deleted. */
 	const [rules, setRules] = useState<CounterpartyRule[]>([]);
 	const showSuccessToast = useSuccessToast();
@@ -251,6 +254,7 @@ export function CategorySettingsContent({
 		setConfirmingDeleteName(null);
 		setDeleteChoice("");
 		setEditingName(null);
+		setLoadedDraft(null);
 	}, [isOpen]);
 
 	// The catalog is only requested while the surface is open, so a dashboard that never opens
@@ -292,7 +296,7 @@ export function CategorySettingsContent({
 		onBusyChange?.(isMutating);
 	}, [isMutating, onBusyChange]);
 
-	const isDirty = editingName !== null || draft.name.trim().length > 0;
+	const isDirty = isCategoryDraftDirty(draft, loadedDraft);
 	useEffect(() => {
 		onDirtyChange?.(isDirty);
 	}, [isDirty, onDirtyChange]);
@@ -310,6 +314,7 @@ export function CategorySettingsContent({
 	const resetForm = () => {
 		setDraft(createCategoryDraft());
 		setEditingName(null);
+		setLoadedDraft(null);
 	};
 
 	/**
@@ -378,6 +383,7 @@ export function CategorySettingsContent({
 		setStatus(null);
 		setEditingName(row.name);
 		setDraft({ name: row.name, color: row.color });
+		setLoadedDraft({ name: row.name, color: row.color });
 		// The form sits above the list: the effect below brings it into view once it shows the row.
 		setRevealToken((token) => token + 1);
 	};
