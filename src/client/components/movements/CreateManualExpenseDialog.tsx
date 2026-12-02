@@ -385,11 +385,10 @@ export function syncNativeModalDialog(dialog: NativeModalDialog | null, isOpen: 
 	registerNativeBackdropDismiss(dialog);
 	registerSheetDragDismiss(dialog);
 	if (isOpen) {
-		if (!dialog.open) resetSheetDetent(dialog);
-		if (!dialog.open) {
-			dialog.showModal();
-			releaseSheetHandleFocus(dialog);
-		}
+		const opening = !dialog.open;
+		if (opening) resetSheetDetent(dialog);
+		if (!dialog.open) dialog.showModal();
+		if (opening) releaseSheetHandleFocus(dialog);
 		return;
 	}
 	if (dialog.open) dialog.close();
