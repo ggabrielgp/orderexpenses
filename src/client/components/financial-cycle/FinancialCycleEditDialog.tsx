@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type SyntheticEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { DiscardChangesPrompt } from "../dialog/DiscardChangesPrompt";
 import { useDiscardGuard } from "../dialog/useDiscardGuard";
 import { useRetainedWhileClosing } from "../feedback/motion";
@@ -295,12 +295,6 @@ export function FinancialCycleEditDialog({
 		onDiscard: onClose,
 	});
 
-	const handleDialogCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
-		// `Esc` must not hide a save that is already on its way.
-		if (isSaving) event.preventDefault();
-		else discardGuard.handleDialogCancel(event);
-	};
-
 	const shownCycle = shown.value;
 	if (shownCycle === null) return null;
 
@@ -319,8 +313,8 @@ export function FinancialCycleEditDialog({
 			data-sheet-detent="large"
 			aria-labelledby="react-financial-cycle-edit-title"
 			inert={!isOpen}
-			onCancel={handleDialogCancel}
-			onClose={isOpen ? onClose : undefined}
+			onCancel={discardGuard.handleDialogCancel}
+			onClose={isOpen ? (event) => discardGuard.handleDialogClose(event, onClose) : undefined}
 			onTransitionEnd={shown.onTransitionEnd}
 		>
 			<form

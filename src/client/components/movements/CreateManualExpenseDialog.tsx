@@ -570,7 +570,7 @@ export function CreateManualExpenseDialog({
 			aria-describedby="manual-expense-period-help"
 			inert={!isOpen}
 			onCancel={discardGuard.handleDialogCancel}
-			onClose={isOpen ? onClose : undefined}
+			onClose={isOpen ? (event) => discardGuard.handleDialogClose(event, onClose) : undefined}
 		>
 			<form className="react-create-expense-form cycle-form" onSubmit={handleSubmit} aria-busy={isSaving}>
 				<div className="cycle-body">

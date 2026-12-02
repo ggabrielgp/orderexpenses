@@ -313,7 +313,7 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 				aria-live="polite"
 				inert={!open}
 				onCancel={discardGuard.handleDialogCancel}
-				onClose={open ? () => close(true) : undefined}
+				onClose={open ? (event) => discardGuard.handleDialogClose(event, () => close(true)) : undefined}
 				onTransitionEnd={retained.onTransitionEnd}
 			>
 				<div className="react-recon-sheet-body cycle-body">

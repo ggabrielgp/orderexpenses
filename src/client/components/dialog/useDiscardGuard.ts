@@ -1,4 +1,4 @@
-import { useEffect, useState, type SyntheticEvent } from "react";
+import { useEffect, useState } from "react";
 
 export type ModalDismissDecision = "block" | "prompt" | "continue" | "close";
 
@@ -31,10 +31,34 @@ export interface UseDiscardGuardOptions {
 	onDiscard: () => void;
 }
 
-export interface DiscardGuardResult {
-	confirmingDiscard: boolean;
-	/** Native `<dialog onCancel>` handler (Esc, backdrop click, and mobile drag-down). */
-	handleDialogCancel: (event: SyntheticEvent<HTMLDialogElement>) => void;
+/** Native dialog surface the close recovery needs; `HTMLDialogElement` satisfies it structurally. */
+interface GuardedDialog {
+	open: boolean;
+	showModal: () => void;
+	querySelector: (selector: string) => { focus: (options?: FocusOptions) => void } | null;
+}
+
+/** Event surface the guard reads; React's `SyntheticEvent<HTMLDialogElement>` satisfies it structurally. */
+interface GuardedDialogEvent {
+	target: unknown;
+	currentTarget: GuardedDialog;
+	cancelable?: boolean;
+	preventDefault: () => void;
+}
+
+export interface DiscardGuardHandlers {
+	/**
+	 * Native `<dialog onCancel>` handler (Esc, backdrop click, and mobile drag-down). It only vetoes
+	 * cancelable events of its own dialog: Chromium makes a second consecutive Esc non-cancelable, and
+	 * that case is recovered by `handleDialogClose`.
+	 */
+	handleDialogCancel: (event: GuardedDialogEvent) => void;
+	/**
+	 * Native `<dialog onClose>` handler. The owner's `closeOwner` only runs when closing is allowed;
+	 * when the element already closed while dismissal is blocked or needs confirmation (a `cancel` that
+	 * could not be vetoed), the dialog is shown again with its draft and the prompt.
+	 */
+	handleDialogClose: (event: GuardedDialogEvent, closeOwner: () => void) => void;
 	/** Cancel / Close button handler inside the modal. */
 	requestClose: () => void;
 	/** "Seguir editando" action inside the discard prompt. */
@@ -43,27 +67,32 @@ export interface DiscardGuardResult {
 	confirmDiscard: () => void;
 }
 
-/**
- * Protects form modals from losing typed user input on backdrop click, drag-down, Esc or Cancel.
- */
-export function useDiscardGuard({
-	isOpen,
+export interface DiscardGuardResult extends DiscardGuardHandlers {
+	confirmingDiscard: boolean;
+}
+
+/** Handlers for one render's guard state; kept free of React so the dismissal flows are testable. */
+export function createDiscardGuardHandlers({
 	isBusy,
 	isDirty,
+	isConfirmingDiscard,
 	onDiscard,
-}: UseDiscardGuardOptions): DiscardGuardResult {
-	const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+	setConfirmingDiscard,
+}: {
+	isBusy: boolean;
+	isDirty: boolean;
+	isConfirmingDiscard: boolean;
+	onDiscard: () => void;
+	setConfirmingDiscard: (value: boolean) => void;
+}): DiscardGuardHandlers {
+	const decide = () => decideModalDismiss({ isBusy, isDirty, isConfirmingDiscard });
 
-	useEffect(() => {
-		if (!isOpen || !isDirty || isBusy) setConfirmingDiscard(false);
-	}, [isOpen, isDirty, isBusy]);
-
-	const handleDialogCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
-		const decision = decideModalDismiss({
-			isBusy,
-			isDirty,
-			isConfirmingDiscard: confirmingDiscard,
-		});
+	const handleDialogCancel = (event: GuardedDialogEvent) => {
+		// `cancel` and `close` of a nested dialog bubble through React into this dialog's handlers.
+		if (event.target !== event.currentTarget) return;
+		// A non-cancelable `cancel` cannot be vetoed: the element closes and `handleDialogClose` recovers.
+		if (event.cancelable === false) return;
+		const decision = decide();
 		if (decision === "block") {
 			event.preventDefault();
 			return;
@@ -79,12 +108,23 @@ export function useDiscardGuard({
 		}
 	};
 
+	const handleDialogClose = (event: GuardedDialogEvent, closeOwner: () => void) => {
+		if (event.target !== event.currentTarget) return;
+		const decision = decide();
+		if (decision === "close") {
+			closeOwner();
+			return;
+		}
+		const dialog = event.currentTarget;
+		if (!dialog.open) dialog.showModal();
+		if (decision === "block") return;
+		// The prompt may already be showing (Esc twice): state does not change, so focus is moved here.
+		if (decision === "continue") dialog.querySelector(".sheet-discard-keep")?.focus({ preventScroll: true });
+		setConfirmingDiscard(true);
+	};
+
 	const requestClose = () => {
-		const decision = decideModalDismiss({
-			isBusy,
-			isDirty,
-			isConfirmingDiscard: confirmingDiscard,
-		});
+		const decision = decide();
 		if (decision === "block") return;
 		if (decision === "prompt") {
 			setConfirmingDiscard(true);
@@ -104,11 +144,32 @@ export function useDiscardGuard({
 		onDiscard();
 	};
 
+	return { handleDialogCancel, handleDialogClose, requestClose, keepEditing, confirmDiscard };
+}
+
+/**
+ * Protects form modals from losing typed user input on backdrop click, drag-down, Esc or Cancel.
+ */
+export function useDiscardGuard({
+	isOpen,
+	isBusy,
+	isDirty,
+	onDiscard,
+}: UseDiscardGuardOptions): DiscardGuardResult {
+	const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+
+	useEffect(() => {
+		if (!isOpen || !isDirty || isBusy) setConfirmingDiscard(false);
+	}, [isOpen, isDirty, isBusy]);
+
 	return {
 		confirmingDiscard,
-		handleDialogCancel,
-		requestClose,
-		keepEditing,
-		confirmDiscard,
+		...createDiscardGuardHandlers({
+			isBusy,
+			isDirty,
+			isConfirmingDiscard: confirmingDiscard,
+			onDiscard,
+			setConfirmingDiscard,
+		}),
 	};
 }

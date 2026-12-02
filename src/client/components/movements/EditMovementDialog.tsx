@@ -573,7 +573,7 @@ export function EditMovementDialog({
 			aria-labelledby="react-edit-movement-title"
 			inert={!isOpen}
 			onCancel={discardGuard.handleDialogCancel}
-			onClose={isOpen ? onClose : undefined}
+			onClose={isOpen ? (event) => discardGuard.handleDialogClose(event, onClose) : undefined}
 			onTransitionEnd={shown.onTransitionEnd}
 		>
 			<form className="react-edit-movement-form cycle-form" onSubmit={handleSubmit} aria-busy={isSaving}>

@@ -189,18 +189,18 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: (cycle: CycleDra
       aria-labelledby="react-financial-setup-title"
       inert={!isOpen}
       onCancel={(event) => {
+        // A nested dialog's cancel bubbles here, and a non-cancelable one is recovered on close.
+        if (event.target !== event.currentTarget || !event.cancelable) return;
         event.preventDefault();
-        if (isDirty) {
-          discardGuard.requestClose();
-          return;
-        }
-        requestFinancialSetupDismiss(saveLock, isSaving, () => setIsOpen(false));
+        discardGuard.requestClose();
       }}
-      onClose={() => {
-        if (!requestFinancialSetupDismiss(saveLock, isSaving, () => setIsOpen(false))) {
-          syncNativeModalDialog(dialogRef.current, true);
-        }
-      }}
+      onClose={(event) =>
+        discardGuard.handleDialogClose(event, () => {
+          if (!requestFinancialSetupDismiss(saveLock, isSaving, () => setIsOpen(false))) {
+            syncNativeModalDialog(dialogRef.current, true);
+          }
+        })
+      }
     >
       <form className="react-financial-setup-form cycle-form" onSubmit={handleSubmit} aria-busy={isSaving}>
         <div className="cycle-body">

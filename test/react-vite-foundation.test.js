@@ -3410,7 +3410,9 @@ test("the React financial-cycle edit dialog renders the prefilled fields and sta
 	// close a write that is already on its way.
 	assert.match(dialogSource, /syncNativeModalDialog\(dialogRef\.current, isOpen\)/);
 	assert.match(dialogSource, /shouldClearCycleEditPhase\(outcome\)/);
-	assert.match(dialogSource, /if \(isSaving\) event\.preventDefault\(\)/);
+	// The shared guard refuses the cancel while a write is in flight (`isBusy`), and recovers a native close.
+	assert.match(dialogSource, /isBusy: isSaving/);
+	assert.match(dialogSource, /onCancel=\{discardGuard\.handleDialogCancel\}/);
 	assert.match(dialogSource, /validateCycleEditDraft\(draft\)/);
 });
 
@@ -7220,7 +7222,8 @@ test("the React unified account settings dialog hosts the profile and both verif
 	// section reports an in-flight mutation. `Perfil` is the tab each open starts from.
 	assert.match(accountSource, /syncNativeModalDialog\(dialogRef\.current, isOpen\)/);
 	assert.match(accountSource, /if \(isOpen\) setActiveTab\("profile"\);/);
-	assert.match(accountSource, /if \(isMutating\) event\.preventDefault\(\);/);
+	assert.match(accountSource, /isBusy: isMutating/);
+	assert.match(accountSource, /onCancel=\{discardGuard\.handleDialogCancel\}/);
 
 	// The sections are embedded bodies: they never own a close control, so the dialog's one footer
 	// is the only dismissal, and the standalone dialogs no longer exist.
