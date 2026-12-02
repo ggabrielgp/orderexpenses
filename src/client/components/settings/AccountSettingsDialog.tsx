@@ -5,6 +5,7 @@ import {
 	useRef,
 	useState,
 	type KeyboardEvent,
+	type SyntheticEvent,
 } from "react";
 import type { FinancialTransaction, SessionProfile } from "../../api/types";
 import {
@@ -182,6 +183,11 @@ export function AccountSettingsDialog({
 		tabRefs.current[tab]?.focus();
 	};
 
+	const handleDialogCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
+		if (isMutating) event.preventDefault();
+		else discardGuard.handleDialogCancel(event);
+	};
+
 	if (!retained.mounted) return null;
 
 	return (
@@ -192,7 +198,7 @@ export function AccountSettingsDialog({
 			data-sheet-detent="large"
 			aria-labelledby="react-account-settings-title"
 			inert={!isOpen}
-			onCancel={discardGuard.handleDialogCancel}
+			onCancel={handleDialogCancel}
 			onClose={isOpen ? onClose : undefined}
 			onTransitionEnd={retained.onTransitionEnd}
 		>

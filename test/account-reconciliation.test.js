@@ -166,21 +166,29 @@ test("UI: AccountReconciliationChip renders the state chip and a closed panel wi
 		transactions: [],
 		now: new Date("2026-11-25T22:40:00.000Z"),
 	});
-	const html = renderToStaticMarkup(
+	const closedHtml = renderToStaticMarkup(
 		createElement(card.AccountReconciliationChip, {
 			model,
 			onSave: async () => {},
 		}),
 	);
-	// Chip: one line answers "does it match?"
-	assert.match(html, /class="react-recon-chip is-tight"/);
-	assert.match(html, /aria-expanded="false"/);
-	assert.match(html, /\$42\.500 sin seguimiento/);
-	assert.match(html, /hoy 19:20/);
-	assert.match(html, /react-recon-chip-dot/); // pending amount caveat dot
-	// Panel renders as a closed native <dialog> (top-layer, medium mobile detent) until opened
+	// Chip: one line answers "does it match?" and closed state renders no unmounted <dialog>
+	assert.match(closedHtml, /class="react-recon-chip is-tight"/);
+	assert.match(closedHtml, /aria-expanded="false"/);
+	assert.match(closedHtml, /\$42\.500 sin seguimiento/);
+	assert.match(closedHtml, /hoy 19:20/);
+	assert.match(closedHtml, /react-recon-chip-dot/); // pending amount caveat dot
+	assert.doesNotMatch(closedHtml, /<dialog/);
+
+	// Open state renders a native <dialog> (top-layer, medium mobile detent) with equation, caveat and Sí/No confirmation
+	const html = renderToStaticMarkup(
+		createElement(card.AccountReconciliationChip, {
+			model,
+			onSave: async () => {},
+			defaultOpen: true,
+		}),
+	);
 	assert.match(html, /<dialog[^>]*class="[^"]*react-recon-dialog[^"]*"[^>]*data-sheet-initial="medium"/);
-	assert.doesNotMatch(html, /<dialog[^>]*\sopen(?:=|\s|>)/);
 	assert.match(html, /class="[^"]*cycle-grab[^"]*"/);
 	assert.match(html, /Cuadre con tu cuenta/);
 	assert.match(html, /537\.570/);
@@ -202,7 +210,7 @@ test("UI: AccountReconciliationChip shows a negative balance and credit-line hin
 		transactions: [],
 		now: new Date("2026-11-25T22:40:00.000Z"),
 	});
-	const html = renderToStaticMarkup(createElement(card.AccountReconciliationChip, { model, readOnly: true }));
+	const html = renderToStaticMarkup(createElement(card.AccountReconciliationChip, { model, readOnly: true, defaultOpen: true }));
 	assert.match(html, /-\$120\.000/);
 	assert.match(html, /línea de crédito/i);
 	assert.match(html, /\$657\.570 sin seguimiento/);
@@ -219,7 +227,7 @@ test("UI: AccountReconciliationChip invites to reconcile when there is no real b
 		actualBalanceAt: null,
 		transactions: [],
 	});
-	const html = renderToStaticMarkup(createElement(card.AccountReconciliationChip, { model, onSave: async () => {} }));
+	const html = renderToStaticMarkup(createElement(card.AccountReconciliationChip, { model, onSave: async () => {}, defaultOpen: true }));
 	assert.match(html, /class="react-recon-chip is-empty"/);
 	assert.match(html, /Cuadrar con tu banco/);
 	assert.match(html, /¿Cuánto tienes hoy en tu cuenta\?/);
@@ -237,7 +245,7 @@ test("UI: AccountReconciliationChip summarizes the balance as a compact ledger w
 		transactions: [],
 		now: new Date("2026-11-25T22:40:00.000Z"),
 	});
-	const html = renderToStaticMarkup(createElement(card.AccountReconciliationChip, { model, onSave: async () => {} }));
+	const html = renderToStaticMarkup(createElement(card.AccountReconciliationChip, { model, onSave: async () => {}, defaultOpen: true }));
 	const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 	assert.doesNotMatch(html, /react-recon-equation/);
 	assert.match(html, /<dl class="react-recon-ledger"/);

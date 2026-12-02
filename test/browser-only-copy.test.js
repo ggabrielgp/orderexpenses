@@ -73,7 +73,7 @@ test("S7: the balance input in the reconciliation chip carries the browser-only 
 	const model = recon.getAccountReconciliation({
 		incomeAmount: 1_450_000, totalSpending: 912_430, pendingAmountCount: 0, actualBalance: null, actualBalanceAt: null, transactions: [],
 	});
-	const html = renderToStaticMarkup(createElement(chip.AccountReconciliationChip, { model, onSave: async () => {} }));
+	const html = renderToStaticMarkup(createElement(chip.AccountReconciliationChip, { model, onSave: async () => {}, defaultOpen: true }));
 	assert.ok(plain(html).includes(BALANCE_NOTE));
 	const noteId = html.match(/<p[^>]*id="([^"]+)"[^>]*>(?:(?!<\/p>)[\s\S])*Tu saldo queda solo/)?.[1];
 	assert.ok(noteId, "the hint has an id");

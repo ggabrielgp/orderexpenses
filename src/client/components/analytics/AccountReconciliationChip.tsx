@@ -3,6 +3,7 @@ import "../financial-cycle/cycle-setup.css";
 import "./account-reconciliation.css";
 import { DiscardChangesPrompt } from "../dialog/DiscardChangesPrompt";
 import { useDiscardGuard } from "../dialog/useDiscardGuard";
+import { useRetainedOpen } from "../feedback/motion";
 import { syncNativeModalDialog } from "../movements/CreateManualExpenseDialog";
 import { formatClpAmountInput } from "../movements/manualExpense";
 import {
@@ -22,6 +23,8 @@ export interface AccountReconciliationChipProps {
 	onSave?: (actualBalance: number | null) => Promise<void>;
 	onAddIncome?: () => void;
 	readOnly?: boolean;
+	/** Starts the dialog mounted and open (used by SSR tests). */
+	defaultOpen?: boolean;
 }
 
 /** Said next to the balance field: the balance never reaches the server. */
@@ -121,7 +124,7 @@ function chipCopy(model: AccountReconciliationModel): { tone: "empty" | "tight" 
 	}
 }
 
-export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly = false }: AccountReconciliationChipProps) {
+export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly = false, defaultOpen = false }: AccountReconciliationChipProps) {
 	const panelId = useId();
 	const titleId = useId();
 	const inputId = useId();
@@ -131,7 +134,8 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const titleRef = useRef<HTMLHeadingElement>(null);
 
-	const [open, setOpen] = useState(false);
+	const [open, setOpen] = useState(defaultOpen);
+	const retained = useRetainedOpen(open);
 	const [step, setStep] = useState<Step>("summary");
 	const [inputValue, setInputValue] = useState(() => magnitudeInput(model.actualBalance));
 	const [negative, setNegative] = useState(() => (model.actualBalance ?? 0) < 0);
@@ -298,6 +302,7 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 				</svg>
 			</button>
 
+			{retained.mounted ? (
 			<dialog
 				ref={dialogRef}
 				id={panelId}
@@ -309,6 +314,7 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 				inert={!open}
 				onCancel={discardGuard.handleDialogCancel}
 				onClose={open ? () => close(true) : undefined}
+				onTransitionEnd={retained.onTransitionEnd}
 			>
 				<div className="react-recon-sheet-body cycle-body">
 					<button
@@ -459,6 +465,7 @@ export function AccountReconciliationChip({ model, onSave, onAddIncome, readOnly
 					onDiscard={discardGuard.confirmDiscard}
 				/>
 			</dialog>
+			) : null}
 		</div>
 	);
 }
