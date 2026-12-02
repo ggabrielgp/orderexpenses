@@ -306,7 +306,7 @@ test("installPreloadErrorRecovery reloads once on vite:preloadError and guards a
 	assert.equal(listeners.size, 0);
 });
 
-test("AppUpdateToast renders accessible neutral-Spanish reload prompt and follows design token rules", async () => {
+test("AppUpdateToast renders solid emerald floating bar in neutral Spanish and follows design token rules", async () => {
 	const { AppUpdateToast } = await vite.ssrLoadModule(
 		"/src/client/components/feedback/AppUpdateToast.tsx",
 	);
@@ -321,21 +321,45 @@ test("AppUpdateToast renders accessible neutral-Spanish reload prompt and follow
 	const html = renderToStaticMarkup(
 		createElement(AppUpdateToast, { visible: true, onReload() {}, onDismiss() {} }),
 	);
+	assert.match(html, /popover="manual"/);
 	assert.match(html, /class="react-update-toast"/);
 	assert.match(html, /role="status"/);
 	assert.match(html, /aria-live="polite"/);
-	assert.match(html, /Hay una nueva versión disponible\./);
-	assert.match(html, />Recargar</);
+	assert.match(html, /aria-atomic="true"/);
+	assert.match(html, /class="react-update-toast-beacon"[^>]*aria-hidden="true"/);
+	assert.match(html, /<svg[^>]*viewBox="0 0 24 24"[^>]*aria-hidden="true"[^>]*focusable="false"/);
+	assert.match(html, /class="react-update-toast-copy"/);
+	assert.match(html, /class="react-update-toast-title">Nueva versión disponible<\/span>/);
+	assert.match(
+		html,
+		/class="react-update-toast-sub">Recarga para usar la versión más reciente\.<\/span>/,
+	);
+	assert.match(html, /class="react-update-toast-reload"[^>]*>Recargar<\/button>/);
 	assert.match(html, /aria-label="Cerrar aviso de actualización"/);
 
-	const [css, appSource, mainSource] = await Promise.all([
+	const [css, darkModeCss, appSource, mainSource] = await Promise.all([
 		read("src/client/components/feedback/app-update-toast.css"),
+		read("src/client/dark-mode.css"),
 		read("src/client/App.tsx"),
 		read("src/client/main.tsx"),
 	]);
 	assert.doesNotMatch(css, COBALT_LITERAL);
+	assert.doesNotMatch(css, /var\(--color-success\b/);
+	assert.match(css, /#087c61/i);
+	assert.match(css, /#1e7f71/i);
+	assert.match(css, /#2ab5a0/i);
+	assert.match(css, /#5cc9b8/i);
+	assert.match(css, /#eaf8f3/i);
+	assert.match(css, /#eaf3f2/i);
+	assert.match(css, /:root\[data-theme="dark"\]\s+\.react-update-toast/);
+	assert.match(css, /\.react-update-toast-beacon::after/);
+	assert.match(css, /1\.8s\s+ease-out\s+infinite/);
 	assert.match(css, /safe-area-inset-bottom/);
-	assert.match(css, /prefers-reduced-motion/);
+	assert.match(
+		css,
+		/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.react-update-toast-card[\s\S]*?\.react-update-toast-beacon::after[\s\S]*?animation:\s*none\s*!important/,
+	);
+	assert.doesNotMatch(darkModeCss, /react-update-toast/);
 	assert.match(appSource, /AppUpdateBanner/);
 	assert.match(mainSource, /installPreloadErrorRecovery/);
 });

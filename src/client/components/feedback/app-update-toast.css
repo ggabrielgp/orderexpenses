@@ -1,6 +1,19 @@
-/* Non-blocking floating update toast for new deploys.
-   Uses only neutral surface/ink tokens so it adapts cleanly across light and dark themes. */
+/* Non-blocking solid emerald floating update bar for new deploys.
+   Scoped fixed emerald tokens keep the exact solid emerald identity across light and dark themes
+   without being washed out by dark-mode overrides on --color-success. */
 .react-update-toast {
+	--update-emerald-bg: #087c61;
+	--update-emerald-mid: #1e7f71;
+	--update-emerald-bright: #2ab5a0;
+	--update-emerald-focus: #5cc9b8;
+	--update-emerald-soft: #eaf8f3;
+	--update-emerald-text: #ffffff;
+	--update-emerald-text-muted: #eaf3f2;
+	--update-emerald-shadow:
+		0 20px 56px rgba(30, 52, 100, 0.14),
+		0 2px 8px rgba(30, 52, 100, 0.06),
+		0 0 0 4px rgba(42, 181, 160, 0.22);
+
 	position: fixed;
 	inset: auto 0 20px 0;
 	display: flex;
@@ -8,6 +21,13 @@
 	padding: 0 var(--space-4, 16px);
 	z-index: 55;
 	pointer-events: none;
+}
+
+:root[data-theme="dark"] .react-update-toast {
+	--update-emerald-shadow:
+		0 20px 56px rgba(0, 0, 0, 0.52),
+		0 2px 8px rgba(0, 0, 0, 0.3),
+		0 0 0 4px rgba(42, 181, 160, 0.28);
 }
 
 /* Shown as a manual popover so it stays visible above open dialogs without stealing focus. */
@@ -30,29 +50,74 @@
 
 .react-update-toast-card {
 	pointer-events: auto;
+	box-sizing: border-box;
 	display: flex;
 	align-items: center;
 	gap: var(--space-3, 12px);
-	max-width: min(440px, calc(100vw - 24px));
-	padding: 10px 12px 10px 16px;
+	width: min(460px, 100%);
+	padding: 11px 12px 11px 14px;
 	border-radius: var(--radius-card, 16px);
-	border: 1px solid var(--color-line-strong, #d2d0ca);
-	background: var(--color-surface, #ffffff);
-	color: var(--color-ink, #131b2e);
+	border: 2px solid var(--update-emerald-bright);
+	background: var(--update-emerald-bg);
+	color: var(--update-emerald-text);
 	font-family: var(--font-body, "Inter", sans-serif);
 	font-size: var(--text-sm, 0.85rem);
-	box-shadow:
-		0 16px 40px rgba(19, 27, 46, 0.16),
-		0 4px 12px rgba(19, 27, 46, 0.08);
-	animation: update-toast-in 220ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) both;
+	box-shadow: var(--update-emerald-shadow);
+	animation: update-toast-in 260ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) both;
 }
 
-.react-update-toast-message {
+.react-update-toast-beacon {
+	position: relative;
+	width: 32px;
+	height: 32px;
+	border-radius: var(--radius-pill, 999px);
+	background: var(--update-emerald-mid);
+	border: 1px solid var(--update-emerald-bright);
+	display: grid;
+	place-items: center;
+	flex-shrink: 0;
+}
+
+.react-update-toast-beacon::after {
+	content: "";
+	position: absolute;
+	inset: -3px;
+	border-radius: var(--radius-pill, 999px);
+	border: 2px solid var(--update-emerald-focus);
+	opacity: 0.75;
+	pointer-events: none;
+	animation: update-toast-beacon-pulse 1.8s ease-out infinite;
+}
+
+.react-update-toast-beacon svg {
+	width: 17px;
+	height: 17px;
+	stroke: var(--update-emerald-text);
+	fill: none;
+	stroke-width: 2.3;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.react-update-toast-copy {
 	flex: 1 1 auto;
 	min-width: 0;
-	font-weight: 500;
-	line-height: 1.35;
-	color: var(--color-ink, #131b2e);
+}
+
+.react-update-toast-title {
+	display: block;
+	font-size: var(--text-sm, 0.85rem);
+	font-weight: 700;
+	line-height: 1.25;
+	color: var(--update-emerald-text);
+}
+
+.react-update-toast-sub {
+	display: block;
+	margin-top: 2px;
+	font-size: var(--type-min, 12px);
+	line-height: 1.25;
+	color: var(--update-emerald-text-muted);
 }
 
 .react-update-toast-actions {
@@ -64,24 +129,24 @@
 
 .react-update-toast-reload {
 	appearance: none;
-	border: 1px solid transparent;
+	border: 0;
 	border-radius: var(--radius-control, 12px);
-	padding: 7px 14px;
-	min-height: 36px;
-	background: var(--color-ink, #131b2e);
-	color: var(--color-surface, #ffffff);
+	padding: 0 14px;
+	min-height: 40px;
+	background: var(--update-emerald-text);
+	color: var(--update-emerald-bg);
 	font-family: inherit;
 	font-size: var(--text-sm, 0.85rem);
-	font-weight: 600;
+	font-weight: 800;
 	line-height: 1.2;
 	cursor: pointer;
 	transition:
-		opacity var(--duration-fast, 140ms) ease,
-		transform var(--duration-fast, 140ms) ease;
+		background var(--duration-fast, 150ms) ease,
+		transform var(--duration-fast, 150ms) ease;
 }
 
 .react-update-toast-reload:hover:not(:disabled) {
-	opacity: 0.88;
+	background: var(--update-emerald-soft);
 }
 
 .react-update-toast-reload:active:not(:disabled) {
@@ -89,13 +154,13 @@
 }
 
 .react-update-toast-reload:disabled {
-	opacity: 0.6;
+	opacity: 0.82;
 	cursor: progress;
 }
 
 .react-update-toast-reload:focus-visible,
 .react-update-toast-dismiss:focus-visible {
-	outline: 2px solid var(--color-focus, #131b2e);
+	outline: 2px solid var(--update-emerald-text);
 	outline-offset: 2px;
 }
 
@@ -103,24 +168,24 @@
 	appearance: none;
 	display: inline-grid;
 	place-items: center;
-	width: 34px;
-	height: 34px;
+	width: 38px;
+	height: 38px;
 	padding: 0;
 	border: 1px solid transparent;
 	border-radius: var(--radius-pill, 999px);
 	background: transparent;
-	color: var(--color-ink-muted, #59647a);
-	font-size: 1.15rem;
+	color: var(--update-emerald-text-muted);
+	font-size: 1.25rem;
 	line-height: 1;
 	cursor: pointer;
 	transition:
-		background var(--duration-fast, 140ms) ease,
-		color var(--duration-fast, 140ms) ease;
+		background var(--duration-fast, 150ms) ease,
+		color var(--duration-fast, 150ms) ease;
 }
 
 .react-update-toast-dismiss:hover {
-	background: var(--color-surface-subtle, #f1f0ec);
-	color: var(--color-ink, #131b2e);
+	background: var(--update-emerald-mid);
+	color: var(--update-emerald-text);
 }
 
 @media (max-width: 760px) {
@@ -128,12 +193,21 @@
 		bottom: calc(88px + env(safe-area-inset-bottom));
 		padding: 0 var(--space-3, 12px);
 	}
+
+	.react-update-toast-card {
+		gap: 10px;
+		padding: 10px 10px 10px 12px;
+	}
+
+	.react-update-toast-sub {
+		display: none;
+	}
 }
 
 @keyframes update-toast-in {
 	from {
 		opacity: 0;
-		transform: translateY(10px) scale(0.97);
+		transform: translateY(12px) scale(0.97);
 	}
 	to {
 		opacity: 1;
@@ -141,8 +215,24 @@
 	}
 }
 
+@keyframes update-toast-beacon-pulse {
+	0% {
+		transform: scale(1);
+		opacity: 0.78;
+	}
+	70% {
+		transform: scale(1.28);
+		opacity: 0;
+	}
+	100% {
+		transform: scale(1.28);
+		opacity: 0;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.react-update-toast-card,
+	.react-update-toast-beacon::after,
 	.react-update-toast-reload,
 	.react-update-toast-dismiss {
 		animation: none !important;
