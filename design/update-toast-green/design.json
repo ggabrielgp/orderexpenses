@@ -1,0 +1,27 @@
+{
+  "title": "Toast de actualización siempre verde",
+  "brief": "High-visibility always-green update toast independent of light/dark theme so users immediately notice a new app version is available and can reload.",
+  "artboards": [
+    {
+      "file": "01-solid-emerald-floating.html",
+      "title": "Barra esmeralda sólida flotante",
+      "tradeoff": "Alta visibilidad sin desplazar el header ni tapar demasiado contenido; flota abajo sobre la tab bar en mobile.",
+      "width": 1440,
+      "height": 860
+    },
+    {
+      "file": "02-top-priority-strip.html",
+      "title": "Franja superior fija de alta prioridad",
+      "tradeoff": "Imposible de ignorar al entrar y cero choques con la barra inferior mobile; más intrusiva y ocupa espacio arriba.",
+      "width": 1440,
+      "height": 860
+    },
+    {
+      "file": "03-emerald-alert-card.html",
+      "title": "Tarjeta de alerta esmeralda",
+      "tradeoff": "Presencia de alerta con subtítulo y acción muy clara en claro y oscuro; ocupa más altura que un toast de una sola línea.",
+      "width": 1440,
+      "height": 860
+    }
+  ]
+}

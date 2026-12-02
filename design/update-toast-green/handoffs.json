@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "01-solid-emerald-floating.html",
+  "handoffs": {
+    "01-solid-emerald-floating.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-02T05:41:37.187Z",
+      "startedAt": "2026-12-02T05:42:08.703Z",
+      "implementedAt": "2026-12-02T05:46:51.997Z",
+      "note": "Implemented Barra esmeralda sólida flotante in AppUpdateToast.tsx and app-update-toast.css; 14/14 tests and production build pass.",
+      "previewUrl": "http://127.0.0.1:5173/"
+    }
+  }
+}

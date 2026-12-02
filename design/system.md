@@ -1,6 +1,6 @@
 # Gastos Controlados — design system (synced)
 
-Sources: `src/client/design-tokens.css`, `src/client/dark-mode.css`, `src/client/identity-b.css` (read-only sync, 2026-11-25). Only values found in the sources are recorded.
+Sources: `src/client/design-tokens.css`, `src/client/dark-mode.css`, `src/client/identity-b.css`, `src/client/settings.css` (read-only sync, 2026-12-02). Only values found in the sources are recorded.
 Fonts declared in `design-tokens.css` (Inter, Sora, Material Symbols) load from Google Fonts; artboards use system stacks instead.
 
 ## Colors — product (light)
@@ -20,7 +20,7 @@ Fonts declared in `design-tokens.css` (Inter, Sora, Material Symbols) load from 
 | `--color-blue-soft` | `#e7f1ff` | Soft blue fill | `src/client/design-tokens.css` |
 | `--color-violet` | `#6553aa` | Secondary accent | `src/client/design-tokens.css` |
 | `--color-violet-soft` | `#eeebff` | Soft violet fill | `src/client/design-tokens.css` |
-| `--color-success` | `#087c61` | Positive state | `src/client/design-tokens.css` |
+| `--color-success` | `#087c61` | Positive state / strong emerald | `src/client/design-tokens.css` |
 | `--color-success-soft` | `#eaf8f3` | Positive fill | `src/client/design-tokens.css` |
 | `--color-warning` | `#9a6700` | Warning state | `src/client/design-tokens.css` |
 | `--color-warning-soft` | `#fff7df` | Warning fill | `src/client/design-tokens.css` |
@@ -63,6 +63,12 @@ Fonts declared in `design-tokens.css` (Inter, Sora, Material Symbols) load from 
 | `--color-ink` | `#dce3ee` | Dark primary text | `src/client/dark-mode.css` |
 | `--color-ink-secondary` | `#a6b3c7` | Dark secondary text | `src/client/dark-mode.css` |
 | `--color-ink-muted` | `#7f8ea6` | Dark muted text | `src/client/dark-mode.css` |
+| `--color-success` | `#2ab5a0` | Dark positive state | `src/client/dark-mode.css` |
+| `--color-success-soft` | `rgb(42 181 160 / 0.15)` | Dark positive fill | `src/client/dark-mode.css` |
+| `--color-warning` | `#e2b14d` | Dark warning state | `src/client/dark-mode.css` |
+| `--color-warning-soft` | `rgb(226 177 77 / 0.15)` | Dark warning fill | `src/client/dark-mode.css` |
+| `--color-danger` | `#e57a6b` | Dark danger state | `src/client/dark-mode.css` |
+| `--color-danger-soft` | `rgb(229 122 107 / 0.15)` | Dark danger fill | `src/client/dark-mode.css` |
 | `--color-line` | `#27344d` | Dark dividers | `src/client/dark-mode.css` |
 | `--color-line-strong` | `#374766` | Dark strong dividers | `src/client/dark-mode.css` |
 | `--color-focus` | `#5cc9b8` | Dark focus ring | `src/client/dark-mode.css` |
@@ -85,6 +91,11 @@ Fonts declared in `design-tokens.css` (Inter, Sora, Material Symbols) load from 
 | `--cat-2` | `#bd8cb3` | Dark category 2 | `src/client/dark-mode.css` |
 | `--cat-3` | `#80abc4` | Dark category 3 | `src/client/dark-mode.css` |
 | `--cat-4` | `#a39e94` | Dark category 4 | `src/client/dark-mode.css` |
+| `--channel-1` | `#6b84ad` | Dark channel ink (purchases) | `src/client/dark-mode.css` |
+| `--channel-2` | `#4c6288` | Dark channel ink (transfers) | `src/client/dark-mode.css` |
+| `--channel-3` | `#334361` | Dark channel ink (payments) | `src/client/dark-mode.css` |
+| `--settings-danger` | `#f0897b` | Dark settings danger text | `src/client/settings.css` |
+| `--settings-danger-soft` | `rgb(229 122 107 / 0.14)` | Dark settings danger fill | `src/client/settings.css` |
 
 ## Colors — marketing & dark anchor
 
@@ -129,6 +140,7 @@ Fonts declared in `design-tokens.css` (Inter, Sora, Material Symbols) load from 
 | `--space-3` | `12px` | Medium | `src/client/design-tokens.css` |
 | `--space-4` | `16px` | Default | `src/client/design-tokens.css` |
 | `--space-5` | `24px` | Section | `src/client/design-tokens.css` |
+| `--settings-row-pad-x` | `16px` | Settings row horizontal padding (`14px` mobile) | `src/client/settings.css` |
 | `--layout-canvas-width` | `1340px` | Max content width | `src/client/design-tokens.css` |
 | `--layout-canvas-gutter` | `64px` | Desktop outer gutter | `src/client/design-tokens.css` |
 | `--layout-header-height` | `68px` | Header bar height | `src/client/design-tokens.css` |
@@ -150,8 +162,8 @@ Fonts declared in `design-tokens.css` (Inter, Sora, Material Symbols) load from 
 | `--shadow-card` | `0 3px 14px rgba(30, 38, 52, 0.05)` | Cards | `src/client/design-tokens.css` |
 | `--card-shadow-soft` | `0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.05)` | Soft card elevation | `src/client/design-tokens.css` |
 | `--shadow-panel` | `0 8px 30px rgba(30, 38, 52, 0.06)` | Panels | `src/client/design-tokens.css` |
-| `--shadow-xl` | `0 20px 56px rgba(30, 52, 100, 0.14), 0 2px 8px rgba(30, 52, 100, 0.06)` | Dialogs | `src/client/design-tokens.css` |
-| `--shadow-glow` | `0 0 0 4px rgba(0, 74, 198, 0.13)` | Focus glow | `src/client/design-tokens.css` |
+| `--shadow-xl` | `0 20px 56px rgba(30, 52, 100, 0.14), 0 2px 8px rgba(30, 52, 100, 0.06)` | Dialogs (dark: `0 20px 56px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.3)`) | `src/client/design-tokens.css`, `src/client/dark-mode.css` |
+| `--shadow-glow` | `0 0 0 4px rgba(0, 74, 198, 0.13)` | Focus glow (dark: `0 0 0 4px rgba(42, 181, 160, 0.22)`) | `src/client/design-tokens.css`, `src/client/dark-mode.css` |
 | `--ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Playful motion | `src/client/design-tokens.css` |
 | `--ease-out-expo` | `cubic-bezier(0.16, 1, 0.3, 1)` | Entrances | `src/client/design-tokens.css` |
 | `--duration-fast` | `150ms` | Routine transitions | `src/client/design-tokens.css` |
@@ -162,7 +174,7 @@ Fonts declared in `design-tokens.css` (Inter, Sora, Material Symbols) load from 
 
 - Active product identity is **Identity B ("Semáforo sereno")**: primary actions in light mode use `--color-ink` (`#131b2e`) with hover `#26324d` (no cobalt in product chrome); in dark mode primary actions use `--dark-action-bg` (`#1e7f71`) with `--dark-action-text` (`#eaf3f2`).
 - Controls use `--radius-control`, cards `--radius-card`, featured surfaces and dialogs `--radius-featured`, chips/badges `--radius-pill`.
-- State hues (`--state-calm`, `--state-tight`, `--state-over`) are reserved strictly for financial status/pace/discrepancy states, never for categories; always pair soft fill with strong text and a readable label.
+- State hues (`--state-calm`, `--state-tight`, `--state-over`) are reserved for status/feedback signals, never for categories; always pair soft fill with strong text and a readable label.
 - Categories use the muted categorical palette (`--cat-1` to `--cat-4`).
 - Amounts are formatted `es-CL` CLP (`$912.430`) with `font-variant-numeric: tabular-nums`.
-- Focus rings use `2px solid var(--color-ink)` in light product chrome (`--color-focus` in dark mode) with `outline-offset: 2px`.
+- Focus rings use `2px solid var(--color-ink)` in light product chrome (`--color-focus` `#5cc9b8` in dark mode) with `outline-offset: 2px`.

@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Barra esmeralda sólida flotante — Toast de actualización</title>
+<style>
+:root{
+  --canvas-light:#f6f5f2;
+  --surface-light:#ffffff;
+  --surface-subtle-light:#f1f0ec;
+  --ink-light:#131b2e;
+  --ink-sec-light:#3f4b63;
+  --ink-muted-light:#59647a;
+  --line-light:#e3e1dc;
+  --line-strong-light:#d2d0ca;
+  --track-light:#efeee9;
+
+  --canvas-dark:#0f1522;
+  --surface-dark:#161e2e;
+  --surface-subtle-dark:#1d273b;
+  --ink-dark:#dce3ee;
+  --ink-sec-dark:#a6b3c7;
+  --ink-muted-dark:#7f8ea6;
+  --line-dark:#27344d;
+  --line-strong-dark:#374766;
+  --track-dark:#2a3650;
+
+  /* Always-green tokens synced from design/system.md */
+  --emerald-bg:#087c61;
+  --emerald-bg-hover:#0b7a6b;
+  --emerald-mid:#1e7f71;
+  --emerald-bright:#2ab5a0;
+  --emerald-focus:#5cc9b8;
+  --emerald-soft:#eaf8f3;
+  --emerald-calm-soft:#e2f3ef;
+  --emerald-text:#ffffff;
+  --emerald-text-muted:#eaf3f2;
+  --emerald-glow:0 0 0 4px rgba(42,181,160,.22);
+
+  --font-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --radius-control:12px;
+  --radius-card:16px;
+  --radius-featured:20px;
+  --radius-pill:999px;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;
+  --shadow-card:0 3px 14px rgba(30,38,52,.05);
+  --shadow-xl:0 20px 56px rgba(30,52,100,.14),0 2px 8px rgba(30,52,100,.06);
+  --shadow-xl-dark:0 20px 56px rgba(0,0,0,.52),0 2px 8px rgba(0,0,0,.30);
+  --ease-out-expo:cubic-bezier(0.16,1,0.3,1);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--canvas-light);
+  color:var(--ink-light);
+  font-family:var(--font-body);
+  font-size:15px;
+  line-height:1.45;
+}
+main{
+  max-width:1440px;
+  margin:0 auto;
+  padding:32px 48px 48px;
+  display:grid;
+  gap:24px;
+}
+.board-head{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:20px;
+  flex-wrap:wrap;
+}
+.kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:var(--emerald-bg);
+  background:var(--emerald-soft);
+  padding:5px 12px;
+  border-radius:var(--radius-pill);
+  margin-bottom:8px;
+}
+h1{margin:0;font-size:28px;letter-spacing:-.025em;font-weight:800}
+.lead{margin:6px 0 0;color:var(--ink-sec-light);font-size:.95rem;max-width:72ch}
+.controls{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.ctrl-btn{
+  font:inherit;
+  font-size:.85rem;
+  font-weight:600;
+  min-height:40px;
+  padding:0 14px;
+  border-radius:var(--radius-control);
+  border:1px solid var(--line-strong-light);
+  background:var(--surface-light);
+  color:var(--ink-light);
+  cursor:pointer;
+}
+.ctrl-btn[aria-pressed="true"]{
+  background:var(--ink-light);
+  color:var(--emerald-text);
+  border-color:var(--ink-light);
+}
+.ctrl-btn:focus-visible{outline:2px solid var(--ink-light);outline-offset:2px}
+
+.stages{
+  display:grid;
+  grid-template-columns:1fr 1fr 390px;
+  gap:20px;
+  align-items:stretch;
+}
+.stage-wrap{
+  display:grid;
+  grid-template-rows:auto 1fr;
+  gap:10px;
+}
+.stage-label{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:12px;
+  font-weight:700;
+  color:var(--ink-muted-light);
+  letter-spacing:.02em;
+  text-transform:uppercase;
+}
+.viewport{
+  position:relative;
+  min-height:470px;
+  border-radius:var(--radius-featured);
+  overflow:hidden;
+  border:1px solid var(--line-strong-light);
+  display:flex;
+  flex-direction:column;
+  background:var(--canvas-light);
+  color:var(--ink-light);
+  box-shadow:var(--shadow-card);
+}
+.viewport.dark{
+  background:var(--canvas-dark);
+  color:var(--ink-dark);
+  border-color:var(--line-strong-dark);
+}
+.app-header{
+  height:56px;
+  padding:0 20px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  background:var(--surface-light);
+  border-bottom:1px solid var(--line-light);
+}
+.viewport.dark .app-header{
+  background:var(--surface-dark);
+  border-color:var(--line-dark);
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-weight:800;
+  font-size:.95rem;
+  letter-spacing:-.02em;
+}
+.brand-dot{
+  width:10px;height:10px;border-radius:var(--radius-pill);
+  background:var(--emerald-bg);
+}
+.viewport.dark .brand-dot{background:var(--emerald-bright)}
+.nav-pills{display:flex;gap:8px}
+.nav-pill{
+  font-size:12px;font-weight:600;padding:5px 10px;border-radius:var(--radius-pill);
+  color:var(--ink-muted-light);
+}
+.nav-pill.active{background:var(--surface-subtle-light);color:var(--ink-light)}
+.viewport.dark .nav-pill{color:var(--ink-muted-dark)}
+.viewport.dark .nav-pill.active{background:#293854;color:#e3e9f3}
+
+.app-body{
+  padding:20px;
+  display:grid;
+  gap:14px;
+  flex:1;
+}
+.card{
+  background:var(--surface-light);
+  border:1px solid var(--line-light);
+  border-radius:var(--radius-card);
+  padding:16px 18px;
+}
+.viewport.dark .card{
+  background:var(--surface-dark);
+  border-color:var(--line-dark);
+}
+.kpi-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.kpi-label{font-size:12px;font-weight:600;color:var(--ink-muted-light)}
+.viewport.dark .kpi-label{color:var(--ink-muted-dark)}
+.kpi-value{font-size:32px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:4px}
+.pill-calm{
+  font-size:12px;font-weight:700;padding:4px 10px;border-radius:var(--radius-pill);
+  background:var(--emerald-calm-soft);color:var(--emerald-bg-hover);
+}
+.viewport.dark .pill-calm{background:rgb(42 181 160 / .15);color:var(--emerald-bright)}
+.track{height:8px;border-radius:var(--radius-pill);background:var(--track-light);margin-top:12px;overflow:hidden}
+.viewport.dark .track{background:var(--track-dark)}
+.track-fill{width:60%;height:100%;background:var(--emerald-bg-hover);border-radius:var(--radius-pill)}
+.viewport.dark .track-fill{background:var(--emerald-bright)}
+.rows{display:grid;gap:10px}
+.tx{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:.85rem;padding-bottom:8px;border-bottom:1px solid var(--line-light);
+}
+.tx:last-child{border-bottom:0;padding-bottom:0}
+.viewport.dark .tx{border-color:var(--line-dark)}
+.tx small{display:block;font-size:12px;color:var(--ink-muted-light)}
+.viewport.dark .tx small{color:var(--ink-muted-dark)}
+.amt{font-weight:700;font-variant-numeric:tabular-nums}
+
+/* Mobile bottom tabbar */
+.mobile-tabbar{
+  height:62px;
+  padding:8px 16px;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  align-items:center;
+  text-align:center;
+  background:var(--surface-light);
+  border-top:1px solid var(--line-light);
+  font-size:12px;
+  font-weight:600;
+  color:var(--ink-muted-light);
+}
+.viewport.dark .mobile-tabbar{
+  background:var(--surface-dark);
+  border-color:var(--line-dark);
+  color:var(--ink-muted-dark);
+}
+.mobile-tabbar span.active{color:var(--ink-light);font-weight:700}
+.viewport.dark .mobile-tabbar span.active{color:var(--ink-dark)}
+
+/* === DIRECTION 01: SOLID EMERALD FLOATING BAR === */
+.toast-slot{
+  position:absolute;
+  left:16px;
+  right:16px;
+  bottom:18px;
+  display:flex;
+  justify-content:center;
+  pointer-events:none;
+}
+.toast-slot.mobile{
+  bottom:76px;
+  left:12px;
+  right:12px;
+}
+.update-toast{
+  pointer-events:auto;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:min(460px,100%);
+  padding:11px 12px 11px 14px;
+  border-radius:var(--radius-card);
+  background:var(--emerald-bg);
+  color:var(--emerald-text);
+  border:2px solid var(--emerald-bright);
+  box-shadow:var(--shadow-xl),var(--emerald-glow);
+  animation:toast-in 260ms var(--ease-out-expo) both;
+}
+.viewport.dark .update-toast{
+  box-shadow:var(--shadow-xl-dark),0 0 0 4px rgba(42,181,160,.28);
+}
+.beacon{
+  position:relative;
+  width:32px;
+  height:32px;
+  border-radius:var(--radius-pill);
+  background:var(--emerald-mid);
+  border:1px solid var(--emerald-bright);
+  display:grid;
+  place-items:center;
+  flex-shrink:0;
+}
+.beacon::after{
+  content:"";
+  position:absolute;
+  inset:-3px;
+  border-radius:var(--radius-pill);
+  border:2px solid var(--emerald-focus);
+  opacity:.75;
+  animation:beacon-pulse 1.8s ease-out infinite;
+}
+.beacon svg{width:17px;height:17px;stroke:var(--emerald-text);fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.toast-copy{flex:1;min-width:0}
+.toast-title{display:block;font-size:.85rem;font-weight:700;line-height:1.25;color:var(--emerald-text)}
+.toast-sub{display:block;font-size:12px;line-height:1.25;color:var(--emerald-text-muted);margin-top:2px}
+.toast-actions{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+.toast-cta{
+  appearance:none;
+  border:0;
+  border-radius:var(--radius-control);
+  min-height:40px;
+  padding:0 14px;
+  background:var(--emerald-text);
+  color:var(--emerald-bg);
+  font:inherit;
+  font-size:.85rem;
+  font-weight:800;
+  cursor:pointer;
+  transition:transform 150ms ease,background 150ms ease;
+}
+.toast-cta:hover:not(:disabled){background:var(--emerald-soft)}
+.toast-cta:active:not(:disabled){transform:scale(.97)}
+.toast-cta:disabled{opacity:.82;cursor:progress}
+.toast-cta:focus-visible,
+.toast-close:focus-visible{
+  outline:2px solid var(--emerald-text);
+  outline-offset:2px;
+}
+.toast-close{
+  appearance:none;
+  width:38px;
+  height:38px;
+  border-radius:var(--radius-pill);
+  border:1px solid transparent;
+  background:transparent;
+  color:var(--emerald-text-muted);
+  font-size:20px;
+  line-height:1;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+}
+.toast-close:hover{background:var(--emerald-mid);color:var(--emerald-text)}
+
+@keyframes toast-in{
+  from{opacity:0;transform:translateY(12px) scale(.97)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes beacon-pulse{
+  0%{transform:scale(1);opacity:.78}
+  70%{transform:scale(1.28);opacity:0}
+  100%{transform:scale(1.28);opacity:0}
+}
+body.reduced-motion .update-toast,
+body.reduced-motion .beacon::after{animation:none !important}
+@media (prefers-reduced-motion: reduce){
+  .update-toast,.beacon::after{animation:none !important}
+}
+
+.notes{
+  background:var(--surface-light);
+  border:1px solid var(--line-light);
+  border-radius:var(--radius-card);
+  padding:16px 20px;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:16px;
+  font-size:.85rem;
+}
+.notes strong{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--emerald-bg);margin-bottom:4px}
+.notes p{margin:0;color:var(--ink-sec-light)}
+</style>
+</head>
+<body>
+<main>
+  <header class="board-head">
+    <div>
+      <span class="kicker">Dirección 01 · Verde fijo en ambos temas</span>
+      <h1>Barra esmeralda sólida flotante</h1>
+      <p class="lead">Fondo sólido <code>#087c61</code> con borde luminoso <code>#2ab5a0</code>, pulso sutil de atención y botón blanco de máximo contraste (5.26:1 WCAG AA). Se mantiene igual de visible sobre modo claro y modo oscuro sin tapar la barra inferior en mobile.</p>
+    </div>
+    <div class="controls" role="group" aria-label="Estados de prueba">
+      <button type="button" class="ctrl-btn" id="toggle-reload" aria-pressed="false">Estado: Recargando...</button>
+      <button type="button" class="ctrl-btn" id="toggle-motion" aria-pressed="false">Simular movimiento reducido</button>
+    </div>
+  </header>
+
+  <section class="stages" aria-label="Vistas comparativas">
+    <!-- Light Desktop -->
+    <div class="stage-wrap">
+      <div class="stage-label"><span>Escritorio · Modo claro</span><span>#f6f5f2</span></div>
+      <div class="viewport">
+        <div class="app-header">
+          <div class="brand"><span class="brand-dot" aria-hidden="true"></span>Gastos Controlados</div>
+          <div class="nav-pills"><span class="nav-pill active">Resumen</span><span class="nav-pill">Movimientos</span></div>
+        </div>
+        <div class="app-body">
+          <div class="card">
+            <div class="kpi-row">
+              <div><div class="kpi-label">Gasto del ciclo actual</div><div class="kpi-value">$537.570</div></div>
+              <span class="pill-calm">Al día</span>
+            </div>
+            <div class="track"><div class="track-fill"></div></div>
+          </div>
+          <div class="card rows">
+            <div class="tx"><div><strong>Lider Providencia</strong><small>Supermercado · Hoy</small></div><span class="amt">$42.890</span></div>
+            <div class="tx"><div><strong>Metro de Santiago</strong><small>Transporte · Ayer</small></div><span class="amt">$8.400</span></div>
+            <div class="tx"><div><strong>Café Triciclo</strong><small>Comida · 1 dic</small></div><span class="amt">$6.200</span></div>
+          </div>
+        </div>
+        <div class="toast-slot">
+          <div class="update-toast" role="status" aria-live="polite" aria-atomic="true">
+            <span class="beacon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            </span>
+            <div class="toast-copy">
+              <span class="toast-title">Nueva versión disponible</span>
+              <span class="toast-sub">Recarga para usar la versión más reciente.</span>
+            </div>
+            <div class="toast-actions">
+              <button type="button" class="toast-cta" data-cta>Recargar</button>
+              <button type="button" class="toast-close" aria-label="Cerrar aviso de actualización">×</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dark Desktop -->
+    <div class="stage-wrap">
+      <div class="stage-label"><span>Escritorio · Modo oscuro</span><span>#0f1522</span></div>
+      <div class="viewport dark">
+        <div class="app-header">
+          <div class="brand"><span class="brand-dot" aria-hidden="true"></span>Gastos Controlados</div>
+          <div class="nav-pills"><span class="nav-pill active">Resumen</span><span class="nav-pill">Movimientos</span></div>
+        </div>
+        <div class="app-body">
+          <div class="card">
+            <div class="kpi-row">
+              <div><div class="kpi-label">Gasto del ciclo actual</div><div class="kpi-value">$537.570</div></div>
+              <span class="pill-calm">Al día</span>
+            </div>
+            <div class="track"><div class="track-fill"></div></div>
+          </div>
+          <div class="card rows">
+            <div class="tx"><div><strong>Lider Providencia</strong><small>Supermercado · Hoy</small></div><span class="amt">$42.890</span></div>
+            <div class="tx"><div><strong>Metro de Santiago</strong><small>Transporte · Ayer</small></div><span class="amt">$8.400</span></div>
+            <div class="tx"><div><strong>Café Triciclo</strong><small>Comida · 1 dic</small></div><span class="amt">$6.200</span></div>
+          </div>
+        </div>
+        <div class="toast-slot">
+          <div class="update-toast" role="status" aria-live="polite" aria-atomic="true">
+            <span class="beacon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            </span>
+            <div class="toast-copy">
+              <span class="toast-title">Nueva versión disponible</span>
+              <span class="toast-sub">Recarga para usar la versión más reciente.</span>
+            </div>
+            <div class="toast-actions">
+              <button type="button" class="toast-cta" data-cta>Recargar</button>
+              <button type="button" class="toast-close" aria-label="Cerrar aviso de actualización">×</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Dark/Light -->
+    <div class="stage-wrap">
+      <div class="stage-label"><span>Mobile 390px · Sobre tab bar</span><span>bottom: 88px</span></div>
+      <div class="viewport dark">
+        <div class="app-header">
+          <div class="brand"><span class="brand-dot" aria-hidden="true"></span>Gastos</div>
+          <span class="pill-calm">Al día</span>
+        </div>
+        <div class="app-body">
+          <div class="card">
+            <div class="kpi-label">Ciclo actual</div>
+            <div class="kpi-value">$537.570</div>
+            <div class="track"><div class="track-fill"></div></div>
+          </div>
+          <div class="card rows">
+            <div class="tx"><div><strong>Lider Providencia</strong><small>Supermercado</small></div><span class="amt">$42.890</span></div>
+            <div class="tx"><div><strong>Metro de Santiago</strong><small>Transporte</small></div><span class="amt">$8.400</span></div>
+          </div>
+        </div>
+        <div class="toast-slot mobile">
+          <div class="update-toast" role="status" aria-live="polite" aria-atomic="true">
+            <span class="beacon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            </span>
+            <div class="toast-copy">
+              <span class="toast-title">Nueva versión lista</span>
+            </div>
+            <div class="toast-actions">
+              <button type="button" class="toast-cta" data-cta>Recargar</button>
+              <button type="button" class="toast-close" aria-label="Cerrar aviso de actualización">×</button>
+            </div>
+          </div>
+        </div>
+        <div class="mobile-tabbar">
+          <span class="active">Resumen</span>
+          <span>Movimientos</span>
+          <span>Ajustes</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="notes" aria-label="Tradeoffs de la dirección">
+    <div><strong>Por qué llama la atención</strong><p>Bloque verde sólido constante (#087c61) + anillo luminoso (#2ab5a0) + pulso en el icono: rompe de inmediato con los fondos neutros claro y oscuro.</p></div>
+    <div><strong>Accesibilidad y lectura</strong><p>Texto blanco sobre #087c61 (5.26:1), botón blanco con tinta verde (5.26:1), targets amplios y fallback limpio con movimiento reducido.</p></div>
+    <div><strong>Tradeoff</strong><p>Muy visible sin ser invasivo ni desplazar el layout; al ser inferior, compite un poco con acciones rápidas al fondo en pantallas chicas.</p></div>
+  </section>
+</main>
+<script>
+const reloadBtn = document.getElementById("toggle-reload");
+const motionBtn = document.getElementById("toggle-motion");
+const ctas = document.querySelectorAll("[data-cta]");
+reloadBtn.addEventListener("click", () => {
+  const next = reloadBtn.getAttribute("aria-pressed") !== "true";
+  reloadBtn.setAttribute("aria-pressed", String(next));
+  ctas.forEach((b) => { b.disabled = next; b.textContent = next ? "Recargando..." : "Recargar"; });
+});
+motionBtn.addEventListener("click", () => {
+  const next = motionBtn.getAttribute("aria-pressed") !== "true";
+  motionBtn.setAttribute("aria-pressed", String(next));
+  document.body.classList.toggle("reduced-motion", next);
+});
+</script>
+</body>
+</html>
