@@ -200,6 +200,7 @@ export interface CategorySettingsContentProps {
 	submitMutation: CategoryMutationSubmitter;
 	/** Reports the in-flight phase to the owning dialog, which refuses `Esc` while it is unsettled. */
 	onBusyChange?: (busy: boolean) => void;
+	onDirtyChange?: (dirty: boolean) => void;
 	/** Movements of the loaded cycle, for counts; `null` while no cycle is loaded. */
 	usage?: SettingsUsage | null;
 	/** Bumped by the owner whenever this section becomes visible, so rule counts stay current. */
@@ -214,6 +215,7 @@ export function CategorySettingsContent({
 	isOpen,
 	submitMutation,
 	onBusyChange,
+	onDirtyChange,
 	usage = null,
 	refreshKey = 0,
 }: CategorySettingsContentProps) {
@@ -289,6 +291,11 @@ export function CategorySettingsContent({
 	useEffect(() => {
 		onBusyChange?.(isMutating);
 	}, [isMutating, onBusyChange]);
+
+	const isDirty = editingName !== null || draft.name.trim().length > 0;
+	useEffect(() => {
+		onDirtyChange?.(isDirty);
+	}, [isDirty, onDirtyChange]);
 
 	const rows = getCategoryDisplayRows(catalog.categories);
 	const rulesByCategory = useMemo(() => {

@@ -5,7 +5,6 @@ import {
 	useRef,
 	useState,
 	type KeyboardEvent,
-	type SyntheticEvent,
 } from "react";
 import type { FinancialTransaction, SessionProfile } from "../../api/types";
 import {
@@ -15,7 +14,9 @@ import {
 import type { GmailSyncSubmitter } from "../gmail/gmailSync";
 import { useRetainedOpen } from "../feedback/motion";
 import { syncNativeModalDialog } from "../movements/CreateManualExpenseDialog";
+import { DiscardChangesPrompt } from "../dialog/DiscardChangesPrompt";
 import { registerSheetDragDismiss } from "../dialog/sheetDragDismiss";
+import { useDiscardGuard } from "../dialog/useDiscardGuard";
 import { CategorySettingsContent } from "./CategorySettingsDialog";
 import { CounterpartyRulesContent } from "./CounterpartyRulesDialog";
 import type { CategoryMutationSubmitter } from "./categorySettings";
@@ -103,6 +104,7 @@ export function AccountSettingsDialog({
 		counterparty: null,
 	});
 	const [busy, setBusy] = useState({ category: false, counterparty: false });
+	const [dirty, setDirty] = useState({ category: false, counterparty: false });
 	// The panels stay mounted so each embedded section keeps its state, its in-flight lock and the
 	// Gmail state machine intact across tab switches; only visibility is conditional.
 	const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
@@ -140,8 +142,24 @@ export function AccountSettingsDialog({
 			current.counterparty === value ? current : { ...current, counterparty: value },
 		);
 	}, []);
+	const handleCategoryDirtyChange = useCallback((value: boolean) => {
+		setDirty((current) => (current.category === value ? current : { ...current, category: value }));
+	}, []);
+	const handleCounterpartyDirtyChange = useCallback((value: boolean) => {
+		setDirty((current) =>
+			current.counterparty === value ? current : { ...current, counterparty: value },
+		);
+	}, []);
 
 	const isMutating = busy.category || busy.counterparty;
+	const isDirty = dirty.category || dirty.counterparty;
+
+	const discardGuard = useDiscardGuard({
+		isOpen,
+		isBusy: isMutating,
+		isDirty,
+		onDiscard: onClose,
+	});
 
 	const selectTab = (tab: SettingsTab) => {
 		if (tab === activeTab) return;
@@ -164,19 +182,17 @@ export function AccountSettingsDialog({
 		tabRefs.current[tab]?.focus();
 	};
 
-	const handleDialogCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
-		if (isMutating) event.preventDefault();
-	};
-
 	if (!retained.mounted) return null;
 
 	return (
 		<dialog
 			ref={dialogRef}
 			className="react-settings-dialog react-account-settings-dialog cycle-dialog"
+			data-sheet-initial="large"
+			data-sheet-detent="large"
 			aria-labelledby="react-account-settings-title"
 			inert={!isOpen}
-			onCancel={handleDialogCancel}
+			onCancel={discardGuard.handleDialogCancel}
 			onClose={isOpen ? onClose : undefined}
 			onTransitionEnd={retained.onTransitionEnd}
 		>
@@ -255,6 +271,7 @@ export function AccountSettingsDialog({
 						isOpen={retained.mounted}
 						submitMutation={submitCategoryMutation}
 						onBusyChange={handleCategoryBusyChange}
+						onDirtyChange={handleCategoryDirtyChange}
 						usage={usage}
 						refreshKey={refreshKey}
 					/>
@@ -270,6 +287,7 @@ export function AccountSettingsDialog({
 						isOpen={retained.mounted}
 						submitMutation={submitCounterpartyRule}
 						onBusyChange={handleCounterpartyBusyChange}
+						onDirtyChange={handleCounterpartyDirtyChange}
 						usage={usage}
 						refreshKey={refreshKey}
 					/>
@@ -280,13 +298,18 @@ export function AccountSettingsDialog({
 					<button
 						type="button"
 						className="secondary cycle-btn cycle-btn-ghost"
-						onClick={onClose}
+						onClick={discardGuard.requestClose}
 						disabled={isMutating}
 					>
 						Cerrar
 					</button>
 				</div>
 			</footer>
+			<DiscardChangesPrompt
+				isOpen={discardGuard.confirmingDiscard}
+				onKeepEditing={discardGuard.keepEditing}
+				onDiscard={discardGuard.confirmDiscard}
+			/>
 		</dialog>
 	);
 }

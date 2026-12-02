@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type SyntheticEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { DiscardChangesPrompt } from "../dialog/DiscardChangesPrompt";
+import { useDiscardGuard } from "../dialog/useDiscardGuard";
 import { useRetainedWhileClosing } from "../feedback/motion";
 import { syncNativeModalDialog } from "../movements/CreateManualExpenseDialog";
 import { todayInSantiago } from "../analytics/dashboardPace";
@@ -279,10 +281,19 @@ export function FinancialCycleEditDialog({
 		onSaved(outcome.reloadFailed);
 	};
 
-	const handleDialogCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
-		// `Esc` must not hide a save that is already on its way.
-		if (isSaving) event.preventDefault();
-	};
+	const initialDraft = createCycleEditDraft(cycle);
+	const isDirty =
+		shown.value !== null &&
+		(draft.startDate !== initialDraft.startDate ||
+			draft.endDate !== initialDraft.endDate ||
+			draft.incomeValue.trim() !== initialDraft.incomeValue.trim());
+
+	const discardGuard = useDiscardGuard({
+		isOpen,
+		isBusy: isSaving,
+		isDirty,
+		onDiscard: onClose,
+	});
 
 	const shownCycle = shown.value;
 	if (shownCycle === null) return null;
@@ -298,9 +309,11 @@ export function FinancialCycleEditDialog({
 		<dialog
 			ref={dialogRef}
 			className="react-financial-cycle-dialog react-financial-cycle-edit-dialog cycle-dialog"
+			data-sheet-initial="large"
+			data-sheet-detent="large"
 			aria-labelledby="react-financial-cycle-edit-title"
 			inert={!isOpen}
-			onCancel={handleDialogCancel}
+			onCancel={discardGuard.handleDialogCancel}
 			onClose={isOpen ? onClose : undefined}
 			onTransitionEnd={shown.onTransitionEnd}
 		>
@@ -407,7 +420,7 @@ export function FinancialCycleEditDialog({
 						<button
 							type="button"
 							className="secondary cycle-btn cycle-btn-ghost"
-							onClick={onClose}
+							onClick={discardGuard.requestClose}
 							disabled={isSaving}
 						>
 							{signIn ? "Cerrar" : "Cancelar"}
@@ -419,6 +432,11 @@ export function FinancialCycleEditDialog({
 					</div>
 				</div>
 			</form>
+			<DiscardChangesPrompt
+				isOpen={discardGuard.confirmingDiscard}
+				onKeepEditing={discardGuard.keepEditing}
+				onDiscard={discardGuard.confirmDiscard}
+			/>
 		</dialog>
 	);
 }

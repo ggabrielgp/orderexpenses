@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getCategories } from "../../api/client";
+import { DiscardChangesPrompt } from "../dialog/DiscardChangesPrompt";
 import { registerSheetDragDismiss } from "../dialog/sheetDragDismiss";
+import { useDiscardGuard } from "../dialog/useDiscardGuard";
 import { useRetainedWhileClosing } from "../feedback/motion";
 import "../financial-cycle/cycle-setup.css";
 import "./expense-sheet.css";
@@ -433,6 +435,25 @@ export function EditMovementDialog({
 		return () => controller.abort();
 	}, [isOpen, movementId, catalogRetryToken]);
 
+	const initialDraft = movement ? createMovementEditDraft(movement) : null;
+	const isDirty =
+		initialDraft !== null &&
+		edit.phase !== "notFound" &&
+		(edit.draft.amount !== initialDraft.amount ||
+			edit.draft.occurredAt !== initialDraft.occurredAt ||
+			edit.draft.kind !== initialDraft.kind ||
+			edit.draft.category !== initialDraft.category ||
+			edit.draft.counterparty !== initialDraft.counterparty ||
+			edit.draft.description !== initialDraft.description ||
+			alwaysUse);
+
+	const discardGuard = useDiscardGuard({
+		isOpen,
+		isBusy: !canDismissMovementEdit(edit),
+		isDirty,
+		onDiscard: onClose,
+	});
+
 	if (!movement || !target) return null;
 
 	const { phase, draft, errorMessage } = edit;
@@ -541,21 +562,17 @@ export function EditMovementDialog({
 		}
 	};
 
-	const handleDialogCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
-		// `Esc` must not abandon a write that is already on its way, or the saved movement would
-		// stay invisible with no explanation.
-		if (!canDismissMovementEdit(edit)) event.preventDefault();
-	};
-
 	const retryCategoryCatalog = () => setCatalogRetryToken((token) => token + 1);
 
 	return (
 		<dialog
 			ref={dialogRef}
 			className="react-edit-movement-dialog cycle-dialog"
+			data-sheet-initial="large"
+			data-sheet-detent="large"
 			aria-labelledby="react-edit-movement-title"
 			inert={!isOpen}
-			onCancel={handleDialogCancel}
+			onCancel={discardGuard.handleDialogCancel}
 			onClose={isOpen ? onClose : undefined}
 			onTransitionEnd={shown.onTransitionEnd}
 		>
@@ -720,7 +737,7 @@ export function EditMovementDialog({
 						</button>
 					) : (
 						<>
-							<button type="button" className="secondary cycle-btn cycle-btn-ghost" onClick={onClose} disabled={isSaving}>
+							<button type="button" className="secondary cycle-btn cycle-btn-ghost" onClick={discardGuard.requestClose} disabled={isSaving}>
 								Cancelar
 							</button>
 							<button type="submit" className="cycle-btn cycle-btn-primary" disabled={!isSubmitOpen}>
@@ -731,6 +748,11 @@ export function EditMovementDialog({
 				</div>
 				</div>
 			</form>
+			<DiscardChangesPrompt
+				isOpen={discardGuard.confirmingDiscard}
+				onKeepEditing={discardGuard.keepEditing}
+				onDiscard={discardGuard.confirmDiscard}
+			/>
 		</dialog>
 	);
 }

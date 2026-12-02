@@ -4,11 +4,12 @@ import {
 	useState,
 	type ChangeEvent,
 	type FormEvent,
-	type SyntheticEvent,
 } from "react";
 import { getCategories } from "../../api/client";
+import { DiscardChangesPrompt } from "../dialog/DiscardChangesPrompt";
 import { registerNativeBackdropDismiss } from "../dialog/nativeBackdropDismiss";
 import { registerSheetDragDismiss, resetSheetDetent } from "../dialog/sheetDragDismiss";
+import { useDiscardGuard } from "../dialog/useDiscardGuard";
 import "../financial-cycle/cycle-setup.css";
 import "./expense-sheet.css";
 import type {
@@ -410,8 +411,11 @@ export function CreateManualExpenseDialog({
 	const dialogRef = useRef<HTMLDialogElement | null>(null);
 	const titleRef = useRef<HTMLHeadingElement | null>(null);
 	const saveLock = useRef(false);
+	const [initialDraft, setInitialDraft] = useState<ManualExpenseDraft>(() =>
+		createManualExpenseDraft(period),
+	);
 	const [creation, setCreation] = useState<ManualExpenseCreationState>(() =>
-		createManualExpenseCreationState(createManualExpenseDraft(period)),
+		createManualExpenseCreationState(initialDraft),
 	);
 	const [catalog, setCatalog] = useState<CategoryCatalogState>(createCategoryCatalogState);
 	const [catalogRetryToken, setCatalogRetryToken] = useState(0);
@@ -437,7 +441,9 @@ export function CreateManualExpenseDialog({
 	useEffect(() => {
 		if (!isOpen) return;
 		releaseInFlightLock(saveLock);
-		setCreation(createManualExpenseCreationState(createManualExpenseDraft(period)));
+		const freshDraft = createManualExpenseDraft(period);
+		setInitialDraft(freshDraft);
+		setCreation(createManualExpenseCreationState(freshDraft));
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [isOpen, periodKey]);
 
@@ -537,11 +543,20 @@ export function CreateManualExpenseDialog({
 		}
 	};
 
-	const handleDialogCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
-		// `Esc` must not abandon a write that is already on its way, or the created expense would
-		// stay invisible with no explanation.
-		if (!canDismissManualExpenseCreation(creation)) event.preventDefault();
-	};
+	const isDirty =
+		draft.amount !== initialDraft.amount ||
+		draft.occurredAt !== initialDraft.occurredAt ||
+		draft.kind !== initialDraft.kind ||
+		draft.category !== initialDraft.category ||
+		draft.counterparty !== initialDraft.counterparty ||
+		draft.description !== initialDraft.description;
+
+	const discardGuard = useDiscardGuard({
+		isOpen,
+		isBusy: !canDismissManualExpenseCreation(creation),
+		isDirty,
+		onDiscard: onClose,
+	});
 
 	const retryCategoryCatalog = () => setCatalogRetryToken((token) => token + 1);
 
@@ -549,10 +564,13 @@ export function CreateManualExpenseDialog({
 		<dialog
 			ref={dialogRef}
 			className="react-create-expense-dialog cycle-dialog"
+			data-sheet-initial="large"
+			data-sheet-detent="large"
 			aria-labelledby="react-create-expense-title"
 			aria-describedby="manual-expense-period-help"
-			onCancel={handleDialogCancel}
-			onClose={onClose}
+			inert={!isOpen}
+			onCancel={discardGuard.handleDialogCancel}
+			onClose={isOpen ? onClose : undefined}
 		>
 			<form className="react-create-expense-form cycle-form" onSubmit={handleSubmit} aria-busy={isSaving}>
 				<div className="cycle-body">
@@ -695,7 +713,7 @@ export function CreateManualExpenseDialog({
 				</div>
 				<div className="cycle-foot">
 				<div className="react-shell-actions cycle-actions">
-					<button type="button" className="secondary cycle-btn cycle-btn-ghost" onClick={onClose} disabled={isSaving}>
+					<button type="button" className="secondary cycle-btn cycle-btn-ghost" onClick={discardGuard.requestClose} disabled={isSaving}>
 						Cancelar
 					</button>
 					<button type="submit" className="cycle-btn cycle-btn-primary" disabled={!isSubmitOpen}>
@@ -704,6 +722,11 @@ export function CreateManualExpenseDialog({
 				</div>
 				</div>
 			</form>
+			<DiscardChangesPrompt
+				isOpen={discardGuard.confirmingDiscard}
+				onKeepEditing={discardGuard.keepEditing}
+				onDiscard={discardGuard.confirmDiscard}
+			/>
 		</dialog>
 	);
 }

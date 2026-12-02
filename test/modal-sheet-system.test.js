@@ -336,3 +336,27 @@ test("S2/S5: all read-only, confirmation, onboarding and consent dialogs declare
 	assert.match(consentSrc, /className="consent-grab"/);
 	assert.match(consentSrc, /syncNativeModalDialog/);
 });
+
+test("S2/S3/S5: all form dialogs declare large mobile detent and wire the Descartar / Seguir editando dirty guard", async () => {
+	const formDialogs = [
+		"src/client/components/movements/CreateManualExpenseDialog.tsx",
+		"src/client/components/movements/EditMovementDialog.tsx",
+		"src/client/components/financial-cycle/FinancialCycleEditDialog.tsx",
+		"src/client/components/financial-cycle/FinancialCycleSetupForm.tsx",
+		"src/client/components/settings/AccountSettingsDialog.tsx",
+	];
+	for (const path of formDialogs) {
+		const src = await read(path);
+		assert.match(src, /data-sheet-initial="large"/, `${path} must open at large detent on mobile`);
+		assert.match(src, /data-sheet-detent="large"/, `${path} must declare initial sheet detent`);
+		assert.match(src, /useDiscardGuard/, `${path} must wire useDiscardGuard`);
+		assert.match(src, /DiscardChangesPrompt/, `${path} must render DiscardChangesPrompt`);
+	}
+
+	const [catSrc, rulesSrc] = await Promise.all([
+		read("src/client/components/settings/CategorySettingsDialog.tsx"),
+		read("src/client/components/settings/CounterpartyRulesDialog.tsx"),
+	]);
+	assert.match(catSrc, /onDirtyChange\?:/);
+	assert.match(rulesSrc, /onDirtyChange\?:/);
+});

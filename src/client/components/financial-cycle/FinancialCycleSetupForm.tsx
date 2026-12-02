@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { updateFinancialCycle } from "../../api/client";
 import { todayInSantiago } from "../analytics/dashboardPace";
+import { DiscardChangesPrompt } from "../dialog/DiscardChangesPrompt";
+import { useDiscardGuard } from "../dialog/useDiscardGuard";
 import { syncNativeModalDialog } from "../movements/CreateManualExpenseDialog";
 import { formatIncomeInput } from "../movements/manualExpense";
 import { createFinancialCycleSetupPayload } from "../movements/movementSummary";
@@ -156,6 +158,21 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: (cycle: CycleDra
     }
   };
 
+  const initialReviewPeriod = ReviewPeriod.create(configuredPeriod);
+  const isDirty =
+    option !== "calendar" ||
+    payDay !== DEFAULT_PAY_DAY ||
+    incomeValue.trim() !== "" ||
+    startDate !== initialReviewPeriod.startDate ||
+    endDate !== initialReviewPeriod.visibleEndDate;
+
+  const discardGuard = useDiscardGuard({
+    isOpen,
+    isBusy: isSaving || saveLock.current,
+    isDirty,
+    onDiscard: () => requestFinancialSetupDismiss(saveLock, isSaving, () => setIsOpen(false)),
+  });
+
   return (
     <>
     {!isOpen && (
@@ -167,9 +184,16 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: (cycle: CycleDra
     <dialog
       ref={dialogRef}
       className="react-financial-setup-dialog react-financial-state cycle-dialog"
+      data-sheet-initial="large"
+      data-sheet-detent="large"
       aria-labelledby="react-financial-setup-title"
+      inert={!isOpen}
       onCancel={(event) => {
         event.preventDefault();
+        if (isDirty) {
+          discardGuard.requestClose();
+          return;
+        }
         requestFinancialSetupDismiss(saveLock, isSaving, () => setIsOpen(false));
       }}
       onClose={() => {
@@ -249,7 +273,7 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: (cycle: CycleDra
           {error && <p className="react-financial-setup-error cycle-foot-error" role="alert">{error}</p>}
           <div className="cycle-actions">
             <button type="button" className="secondary cycle-btn cycle-btn-ghost" disabled={isSaving}
-              onClick={() => requestFinancialSetupDismiss(saveLock, isSaving, () => setIsOpen(false))}>
+              onClick={discardGuard.requestClose}>
               Cancelar
             </button>
             <button type="submit" className="cycle-btn cycle-btn-primary" disabled={isSaving}>
@@ -260,6 +284,11 @@ export function FinancialCycleSetupForm({ onSaved }: { onSaved: (cycle: CycleDra
           <p className="cycle-sr" aria-live="polite">{isSaving ? "Guardando ciclo de gastos..." : ""}</p>
         </div>
       </form>
+      <DiscardChangesPrompt
+        isOpen={discardGuard.confirmingDiscard}
+        onKeepEditing={discardGuard.keepEditing}
+        onDiscard={discardGuard.confirmDiscard}
+      />
     </dialog>
     </>
   );

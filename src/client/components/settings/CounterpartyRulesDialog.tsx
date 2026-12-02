@@ -257,6 +257,7 @@ export interface CounterpartyRulesContentProps {
 	 * request is unsettled.
 	 */
 	onBusyChange?: (busy: boolean) => void;
+	onDirtyChange?: (dirty: boolean) => void;
 	/** Movements of the loaded cycle, for counts and suggestions; `null` while no cycle is loaded. */
 	usage?: SettingsUsage | null;
 	/**
@@ -274,6 +275,7 @@ export function CounterpartyRulesContent({
 	isOpen,
 	submitMutation,
 	onBusyChange,
+	onDirtyChange,
 	usage = null,
 	refreshKey = 0,
 }: CounterpartyRulesContentProps) {
@@ -346,6 +348,14 @@ export function CounterpartyRulesContent({
 	useEffect(() => {
 		onBusyChange?.(isMutating);
 	}, [isMutating, onBusyChange]);
+
+	const isDirty =
+		editingKey !== null ||
+		draft.counterparty.trim().length > 0 ||
+		(draft.category !== null && draft.category !== "");
+	useEffect(() => {
+		onDirtyChange?.(isDirty);
+	}, [isDirty, onDirtyChange]);
 
 	const categoryKeys = useMemo(
 		() => (categoryNames === null ? null : new Set(categoryNames.map(getCategoryUsageKey))),
