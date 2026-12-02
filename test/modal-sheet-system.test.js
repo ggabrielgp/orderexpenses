@@ -362,3 +362,87 @@ test("S2/S3/S5: all form dialogs declare large mobile detent and wire the Descar
 	assert.match(catSrc, /onDirtyChange\?:/);
 	assert.match(rulesSrc, /onDirtyChange\?:/);
 });
+
+test("S2: resolveSheetDragRelease enforces exact boundary thresholds and ignores non-finite values", async () => {
+	const { resolveSheetDragRelease } = await loadTs("src/client/components/dialog/sheetDragDismiss.ts");
+
+	// Medium upward expand boundaries (-47 snap vs -48 expand, -0.44 snap vs -0.45 expand)
+	assert.equal(resolveSheetDragRelease({ deltaY: -47, velocityY: -0.44, currentDetent: "medium", initialDetent: "medium" }), "snap");
+	assert.equal(resolveSheetDragRelease({ deltaY: -48, velocityY: -0.01, currentDetent: "medium", initialDetent: "medium" }), "expand");
+	assert.equal(resolveSheetDragRelease({ deltaY: -1, velocityY: -0.45, currentDetent: "medium", initialDetent: "medium" }), "expand");
+
+	// Expanded medium collapse vs direct dismiss boundaries (199/0.89 collapse vs 200/0.90 dismiss)
+	assert.equal(resolveSheetDragRelease({ deltaY: 95, velocityY: 0.54, currentDetent: "large", initialDetent: "medium" }), "snap");
+	assert.equal(resolveSheetDragRelease({ deltaY: 199, velocityY: 0.89, currentDetent: "large", initialDetent: "medium" }), "collapse");
+	assert.equal(resolveSheetDragRelease({ deltaY: 200, velocityY: 0.01, currentDetent: "large", initialDetent: "medium" }), "dismiss");
+	assert.equal(resolveSheetDragRelease({ deltaY: 10, velocityY: 0.90, currentDetent: "large", initialDetent: "medium" }), "dismiss");
+
+	// Non-finite inputs never falsely expand or dismiss
+	for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+		assert.equal(resolveSheetDragRelease({ deltaY: bad, velocityY: 0, currentDetent: "medium", initialDetent: "medium" }), "snap");
+	}
+	assert.equal(resolveSheetDragRelease({ deltaY: 10, velocityY: Number.POSITIVE_INFINITY, currentDetent: "medium", initialDetent: "medium" }), "snap");
+	assert.equal(resolveSheetDragRelease({ deltaY: -10, velocityY: Number.NEGATIVE_INFINITY, currentDetent: "medium", initialDetent: "medium" }), "snap");
+});
+
+test("S2/S5: grabber ignores desktop viewports, suppresses trailing pointer click after drag, allows keyboard toggle, and composes with backdrop dismiss", async () => {
+	const { syncNativeModalDialog } = await loadTs("src/client/components/movements/CreateManualExpenseDialog.tsx");
+
+	// Desktop viewport: drag and click are no-ops
+	const desk = new SheetDialog({ initial: "medium", selector: ".sheet-grab" });
+	desk.ownerDocument.defaultView.matchMedia = () => ({ matches: false });
+	desk.open = false;
+	syncNativeModalDialog(desk, true);
+	fire(desk.handle, "pointerdown", { clientY: 400, timeStamp: 10 });
+	fire(desk.handle, "pointermove", { clientY: 300, timeStamp: 50 });
+	fire(desk.handle, "pointerup", { clientY: 300, timeStamp: 60 });
+	fire(desk.handle, "click", { detail: 1 });
+	assert.equal(desk.dataset.sheetDetent, "medium");
+
+	// Backdrop click outside bounding box dismisses on desktop and honors cancel veto when blocked
+	fire(desk, "pointerdown", { clientX: -10, clientY: 10 });
+	fire(desk, "pointerup", { clientX: -10, clientY: 10 });
+	fire(desk, "click", { clientX: -10, clientY: 10, detail: 1 });
+	assert.equal(desk.open, false);
+
+	const blockedDesk = new SheetDialog({ initial: "large", selector: ".cycle-grab", blocked: true });
+	blockedDesk.ownerDocument.defaultView.matchMedia = () => ({ matches: false });
+	blockedDesk.open = false;
+	syncNativeModalDialog(blockedDesk, true);
+	fire(blockedDesk, "pointerdown", { clientX: -10, clientY: 10 });
+	fire(blockedDesk, "pointerup", { clientX: -10, clientY: 10 });
+	fire(blockedDesk, "click", { clientX: -10, clientY: 10, detail: 1 });
+	assert.equal(blockedDesk.cancels, 1);
+	assert.equal(blockedDesk.open, true);
+
+	// Mobile medium sheet: drag-up suppresses immediate pointer click (detail > 0) but allows keyboard click (detail === 0)
+	const sheet = new SheetDialog({ initial: "medium", selector: ".sheet-grab" });
+	sheet.open = false;
+	syncNativeModalDialog(sheet, true);
+	fire(sheet.handle, "pointerdown", { clientY: 450, timeStamp: 100 });
+	fire(sheet.handle, "pointermove", { clientY: 380, timeStamp: 150 });
+	fire(sheet.handle, "pointerup", { clientY: 380, timeStamp: 160 });
+	assert.equal(sheet.dataset.sheetDetent, "large");
+	fire(sheet.handle, "click", { detail: 1 });
+	assert.equal(sheet.dataset.sheetDetent, "large");
+	fire(sheet.handle, "click", { detail: 0 });
+	assert.equal(sheet.dataset.sheetDetent, "medium");
+	assert.equal(sheet.handle.getAttribute("aria-expanded"), "false");
+});
+
+test("S3: decideModalDismiss covers all 8 combinations of busy, dirty and confirming states", async () => {
+	const { decideModalDismiss } = await loadTs("src/client/components/dialog/useDiscardGuard.ts");
+	const matrix = [
+		[true, false, false, "block"],
+		[true, false, true, "block"],
+		[true, true, false, "block"],
+		[true, true, true, "block"],
+		[false, false, false, "close"],
+		[false, false, true, "continue"],
+		[false, true, false, "prompt"],
+		[false, true, true, "continue"],
+	];
+	for (const [isBusy, isDirty, isConfirmingDiscard, expected] of matrix) {
+		assert.equal(decideModalDismiss({ isBusy, isDirty, isConfirmingDiscard }), expected);
+	}
+});

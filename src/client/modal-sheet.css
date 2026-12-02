@@ -1,6 +1,6 @@
 /*
  * Unified iOS-inspired modal & mobile bottom-sheet foundation (odd/tasks/modal-sheets-standardization.md).
- * Loaded after motion.css, dark-mode.css, and settings.css so every product `<dialog>` shares:
+ * Loaded right after motion.css (before dark-mode.css and settings.css) so every product `<dialog>` shares:
  * - Centered modal geometry on desktop (> 760px) with backdrop dismiss
  * - Bottom sheet geometry on mobile (<= 760px) with medium (~56dvh) & large (~92dvh) detents
  * - Accessible top grabber pill with comfortable touch target
