@@ -243,6 +243,11 @@ dialog[class*="react-"]:is(
 	color: var(--color-ink, #f4f5f7);
 }
 
+:root[data-theme="dark"] .sheet-discard-confirm {
+	background: #c4483a;
+	color: #fff;
+}
+
 :root[data-theme="dark"] .sheet-discard-keep {
 	background: var(--color-surface-subtle, #1f2636);
 	border-color: var(--color-line-strong, #2d3648);
