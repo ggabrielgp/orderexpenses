@@ -82,6 +82,8 @@ export function RemoveMovementDialog({
 		<dialog
 			ref={dialogRef}
 			className="react-removal-dialog"
+			data-sheet-initial="medium"
+			data-sheet-detent="medium"
 			aria-labelledby="react-removal-dialog-title"
 			aria-describedby="react-removal-dialog-description"
 			inert={!isOpen}
@@ -89,6 +91,12 @@ export function RemoveMovementDialog({
 			onClose={isOpen ? onCancel : undefined}
 			onTransitionEnd={shown.onTransitionEnd}
 		>
+			<button
+				type="button"
+				className="sheet-grab"
+				aria-label="Expandir panel a pantalla completa"
+				aria-expanded="false"
+			/>
 			<h2 id="react-removal-dialog-title">{confirmation.title}</h2>
 			<p id="react-removal-dialog-description">{confirmation.message}</p>
 			{isRemoving && (

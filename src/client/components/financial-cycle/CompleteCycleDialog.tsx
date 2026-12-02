@@ -79,10 +79,18 @@ export function CompleteCycleDialog({
 		<dialog
 			ref={dialogRef}
 			className="react-financial-cycle-dialog"
+			data-sheet-initial="medium"
+			data-sheet-detent="medium"
 			aria-labelledby="react-financial-cycle-completion-title" aria-describedby="react-financial-cycle-completion-consent"
 			inert={!isOpen} onCancel={handleDialogCancel} onClose={isOpen ? onClose : undefined}
 			onTransitionEnd={shown.onTransitionEnd}
 		>
+			<button
+				type="button"
+				className="sheet-grab"
+				aria-label="Expandir panel a pantalla completa"
+				aria-expanded="false"
+			/>
 			<div className="react-financial-cycle-form">
 				<h2 id="react-financial-cycle-completion-title">Cerrar ciclo</h2>
 				{/* The read the user consents to, and the condition the closure depends on: no synchronization,

@@ -148,12 +148,20 @@ export function ViewMovementDialog({
 		<dialog
 			ref={dialogRef}
 			className="react-view-movement-dialog cycle-dialog"
+			data-sheet-initial="medium"
+			data-sheet-detent="medium"
 			aria-labelledby="react-view-movement-title"
+			inert={!isOpen}
 			onClose={onClose}
 			onTransitionEnd={shown.onTransitionEnd}
 		>
 			<div className="cycle-body">
-				<div className="cycle-grab" aria-hidden="true" />
+				<button
+					type="button"
+					className="cycle-grab"
+					aria-label="Expandir panel a pantalla completa"
+					aria-expanded="false"
+				/>
 				<h2 id="react-view-movement-title" className="cycle-title" ref={titleRef} tabIndex={-1}>
 					Detalle del movimiento
 				</h2>

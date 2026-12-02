@@ -311,3 +311,28 @@ test("S6: syncNativeModalDialog wires drag-to-dismiss and resets detent on open,
 	assert.match(css, /\.sheet-discard-overlay/);
 	assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
+
+test("S2/S5: all read-only, confirmation, onboarding and consent dialogs declare their approved mobile detent and grabber", async () => {
+	const mediumDialogs = [
+		"src/client/components/movements/ViewMovementDialog.tsx",
+		"src/client/components/analytics/SpendingDayDetailDialog.tsx",
+		"src/client/components/movements/RemoveMovementDialog.tsx",
+		"src/client/components/financial-cycle/CompleteCycleDialog.tsx",
+		"src/client/components/gmail/GmailConnectionPanel.tsx",
+		"src/client/components/onboarding/FirstResultDialog.tsx",
+		"src/client/components/analytics/AccountReconciliationChip.tsx",
+	];
+	for (const path of mediumDialogs) {
+		const src = await read(path);
+		assert.match(src, /data-sheet-initial="medium"/, `${path} must open at medium detent on mobile`);
+		assert.match(src, /data-sheet-detent="medium"/, `${path} must declare initial sheet detent attribute`);
+		assert.match(src, /className="[^"]*(?:cycle-grab|sheet-grab)[^"]*"/, `${path} must render a grab handle`);
+		assert.match(src, /syncNativeModalDialog/, `${path} must use syncNativeModalDialog`);
+	}
+
+	const consentSrc = await read("src/client/components/gmail/GmailConsentDialog.tsx");
+	assert.match(consentSrc, /data-sheet-initial="large"/, "GmailConsentDialog must open at large detent on mobile");
+	assert.match(consentSrc, /data-sheet-detent="large"/);
+	assert.match(consentSrc, /className="consent-grab"/);
+	assert.match(consentSrc, /syncNativeModalDialog/);
+});

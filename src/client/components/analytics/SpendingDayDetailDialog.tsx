@@ -21,10 +21,19 @@ export function SpendingDayDetailDialog({ dialogRef, isOpen, onClose, children }
   <dialog
    ref={dialogRef}
    className="react-spending-day-dialog"
+   data-sheet-initial="medium"
+   data-sheet-detent="medium"
    aria-label="Detalle de gastos del día"
+   inert={!isOpen}
    onCancel={(event) => { event.preventDefault(); close(); }}
    onClose={() => { if (!dialogRef.current?.open) onClose(); }}
   >
+   <button
+    type="button"
+    className="sheet-grab"
+    aria-label="Expandir panel a pantalla completa"
+    aria-expanded="false"
+   />
    <div className="react-spending-day-dialog-actions">
     <button type="button" className="secondary" onClick={close} autoFocus>Cerrar</button>
    </div>

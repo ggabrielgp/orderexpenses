@@ -65,6 +65,8 @@ export function FirstResultDialog({ phase, pace, formatClp, onDone, onAddIncome 
 		<dialog
 			ref={dialogRef}
 			className="react-first-result-dialog cycle-dialog"
+			data-sheet-initial="medium"
+			data-sheet-detent="medium"
 			aria-labelledby="react-first-result-title"
 			aria-busy={!ready}
 			inert={!isOpen}
@@ -82,7 +84,12 @@ export function FirstResultDialog({ phase, pace, formatClp, onDone, onAddIncome 
 		>
 			<div className="cycle-form">
 				<div className="cycle-body">
-					<div className="cycle-grab" aria-hidden="true" />
+					<button
+						type="button"
+						className="cycle-grab"
+						aria-label="Expandir panel a pantalla completa"
+						aria-expanded="false"
+					/>
 					<header>
 						<ol className="cycle-steps" aria-label="Pasos para empezar">
 							<li className="is-done"><span className="cycle-step-bar" aria-hidden="true" /><span className="cycle-sr">Paso 1, Conectar, hecho</span></li>

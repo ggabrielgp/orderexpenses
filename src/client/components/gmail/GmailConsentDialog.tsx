@@ -76,6 +76,8 @@ export function GmailConsentDialog({
 		<dialog
 			ref={dialogRef}
 			className="react-gmail-consent-dialog consent-dialog"
+			data-sheet-initial="large"
+			data-sheet-detent="large"
 			aria-labelledby="react-gmail-consent-title"
 			aria-describedby="react-gmail-consent-description"
 			inert={!isOpen}

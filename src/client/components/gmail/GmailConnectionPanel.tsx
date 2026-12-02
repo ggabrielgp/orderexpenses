@@ -261,11 +261,20 @@ export function GmailDisconnectDialog({
 		<dialog
 			ref={dialogRef}
 			className="react-gmail-disconnect-dialog"
+			data-sheet-initial="medium"
+			data-sheet-detent="medium"
 			aria-labelledby="react-gmail-disconnect-title"
 			aria-describedby="react-gmail-disconnect-description"
+			inert={!isOpen}
 			onCancel={handleDialogCancel}
 			onClose={onCancel}
 		>
+			<button
+				type="button"
+				className="sheet-grab"
+				aria-label="Expandir panel a pantalla completa"
+				aria-expanded="false"
+			/>
 			<h2 id="react-gmail-disconnect-title">{confirmation.title}</h2>
 			<div id="react-gmail-disconnect-description" className="react-gmail-disconnect-statements">
 				{confirmation.statements.map((statement, index) => (
