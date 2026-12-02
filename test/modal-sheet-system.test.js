@@ -308,6 +308,8 @@ test("S6: syncNativeModalDialog wires drag-to-dismiss and resets detent on open,
 	assert.match(css, /data-sheet-detent="medium"/);
 	assert.match(css, /data-sheet-detent="large"/);
 	assert.match(css, /92dvh/);
+	assert.match(css, /min-width:\s*40px/);
+	assert.match(css, /min-height:\s*4px/);
 	assert.match(css, /\.sheet-discard-overlay/);
 	assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });

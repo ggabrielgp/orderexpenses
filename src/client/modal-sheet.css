@@ -7,13 +7,18 @@
  * - In-modal "Descartar / Seguir editando" confirmation overlay for dirty forms
  */
 
-/* Base grabber: hidden on desktop, shown on mobile sheets. Supports both <div> and <button>. */
-dialog[class*="react-"] :is(.cycle-grab, .consent-grab, .sheet-grab) {
+/* Base grabber: hidden on desktop, shown on mobile sheets as a 40x4 pill with a >=44px touch hit area.
+   Explicit min-width/min-height override mobile button touch-target minimums on the visible pill while
+   ::before provides the generous touch target. */
+dialog[class*="react-"] :is(.cycle-grab, .consent-grab, .sheet-grab),
+dialog[class*="react-"] button:is(.cycle-grab, .consent-grab, .sheet-grab) {
 	display: none;
 	flex: none;
 	position: relative;
 	width: 40px;
+	min-width: 40px;
 	height: 4px;
+	min-height: 4px;
 	margin: 0 auto 14px;
 	padding: 0;
 	border: 0;
@@ -26,7 +31,7 @@ dialog[class*="react-"] :is(.cycle-grab, .consent-grab, .sheet-grab) {
 dialog[class*="react-"] :is(.cycle-grab, .consent-grab, .sheet-grab)::before {
 	content: "";
 	position: absolute;
-	inset: -14px -56px -18px;
+	inset: -18px -56px -22px;
 }
 
 dialog[class*="react-"] :is(.cycle-grab, .consent-grab, .sheet-grab):focus-visible {
@@ -57,8 +62,13 @@ dialog[class*="react-"]:is(
 
 /* Mobile bottom sheets (<= 760px): unified detents and grabber affordance. */
 @media (max-width: 760px) {
-	dialog[class*="react-"] :is(.cycle-grab, .consent-grab, .sheet-grab) {
+	dialog[class*="react-"] :is(.cycle-grab, .consent-grab, .sheet-grab),
+	dialog[class*="react-"] button:is(.cycle-grab, .consent-grab, .sheet-grab) {
 		display: block;
+		width: 40px;
+		min-width: 40px;
+		height: 4px;
+		min-height: 4px;
 		touch-action: none;
 		cursor: grab;
 	}
