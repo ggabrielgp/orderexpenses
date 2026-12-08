@@ -171,6 +171,10 @@ export default async function handleRequest(req, res) {
 			return sendJson(res, {
 				transactions: result.movements,
 				warning: result.warning,
+				// Absent when nothing was unrecognized, so the common response keeps its shape.
+				...(result.unrecognizedEmails?.count > 0
+					? { unrecognizedEmails: result.unrecognizedEmails }
+					: {}),
 			});
 		}
 
@@ -392,8 +396,11 @@ export default async function handleRequest(req, res) {
 		if (url.pathname === "/api/gmail/sync" && req.method === "POST") {
 			const user = await requireActiveUser(session);
 			const body = await readJson(req);
-			const result = await syncGmail(body, user.email);
-			return sendJson(res, result);
+			const { unrecognizedEmails, ...result } = await syncGmail(body, user.email);
+			return sendJson(res, {
+				...result,
+				...(unrecognizedEmails?.count > 0 ? { unrecognizedEmails } : {}),
+			});
 		}
 
 		if (url.pathname === "/api/parse" && req.method === "POST") {

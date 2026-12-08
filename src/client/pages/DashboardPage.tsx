@@ -123,6 +123,7 @@ import {
 } from "../components/movements/removalState";
 import { GmailConsentDialog } from "../components/gmail/GmailConsentDialog";
 import { GmailInlineConsent } from "../components/gmail/GmailInlineConsent";
+import { UnrecognizedEmailsNotice } from "../components/gmail/UnrecognizedEmailsNotice";
 import {
   createGmailConsentState,
   reduceGmailConsent,
@@ -1389,6 +1390,7 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
           <p className="react-financial-warning" role="status">Advertencia: {state.data.warning}</p>
         </div>
       )}
+      <UnrecognizedEmailsNotice unrecognizedEmails={state.data.unrecognizedEmails} />
       {staleAfterSave && (
         <FeedbackNotice
           className="react-financial-mutation-notice react-financial-mutation-notice-warning"

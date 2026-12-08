@@ -175,6 +175,13 @@ To check in DevTools → **Network**, clear the list and click **Sincronizar**: 
 sync sends one `/api/gmail/sync` POST without a following `/api/transactions` GET. A fallback may
 still send that GET. Deterministic coverage: `npm test -- test/gmail-sync-reuse.test.js`.
 
+Bank emails the parser cannot turn into a movement (no amount, or an unknown kind) are never shown as
+empty movements. `GET /api/transactions` and `POST /api/gmail/sync` add
+`unrecognizedEmails: { count, items: [{ subject, receivedAt }] }` — `count` is the deduplicated total,
+`items` the 20 newest at most, with no body or amounts. The field is omitted when there are none, and
+the dashboard shows "N correos del banco no se pudieron leer" with the list only when `count > 0`.
+Coverage: `npm test -- test/unrecognized-emails.test.js`.
+
 Authenticated `GET /api/transactions` responses include a `Server-Timing` header:
 
 | Stage | Measured work |

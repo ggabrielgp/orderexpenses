@@ -44,6 +44,23 @@ export interface GmailSyncResponse {
 	transactions: FinancialTransaction[];
 	failedCount?: number;
 	completedAt?: string | null;
+	/** Bank emails the server could not read; absent when there were none. */
+	unrecognizedEmails?: UnrecognizedEmails;
+}
+
+/**
+ * Bank emails the parser could not turn into a movement. `count` is the deduplicated total; `items`
+ * lists at most 20 of them, newest first, with no body or amounts. Optional wherever it appears: the
+ * server omits it when there are none, and cached dashboard entries from older builds lack it.
+ */
+export interface UnrecognizedEmails {
+	count: number;
+	items: UnrecognizedEmail[];
+}
+
+export interface UnrecognizedEmail {
+	subject: string;
+	receivedAt: string | null;
 }
 
 export interface FinancialPeriod {
@@ -269,10 +286,12 @@ export interface MovementUpdateTarget {
 export interface TransactionsResponse {
 	transactions: FinancialTransaction[];
 	warning: string | null;
+	unrecognizedEmails?: UnrecognizedEmails;
 }
 
 export interface FinancialDashboardData {
 	cycle: FinancialCycleResponse;
 	transactions: FinancialTransaction[];
 	warning: string | null;
+	unrecognizedEmails?: UnrecognizedEmails;
 }

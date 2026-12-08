@@ -24,12 +24,16 @@ const SCOPES = [
 ];
 const BANCO_CHILE_SENDER_FILTER =
 	"from:(enviodigital@bancochile.cl OR serviciodetransferencias@bancochile.cl)";
-const BANCO_CHILE_EXPENSE_FILTER =
-	'(subject:("Transferencia a Terceros" OR "Cargo en Cuenta" OR "Comprobante de Transferencia") OR "se ha realizado una compra" OR "Transferencia a terceros" OR "has realizado una transferencia" OR "ha efectuado una transferencia" OR "Datos de la Transferencia")';
-const BANCO_CHILE_INCOME_FILTER =
-	'(subject:("Transferencia recibida" OR "Abono recibido" OR "Depósito recibido" OR "Deposito recibido" OR "Aviso de transferencia de fondos recibida") OR ("has recibido" "transferencia") OR ("recibiste" "transferencia") OR (("ha instruído una transferencia" OR "ha instruido una transferencia") "a su cuenta") OR "abono recibido" OR "abono en tu cuenta" OR "abono a tu cuenta" OR "depósito recibido" OR "deposito recibido")';
+// Known non-movement emails are excluded; "Pago de Tarjeta de Crédito Internacional" stays excluded
+// too (it would double count credit card purchases) until there is a product decision.
+const BANCO_CHILE_EXCLUSION_FILTER =
+	'-subject:(Cartola OR "Estado de Cuenta" OR "Pago de Tarjeta de Crédito")';
 const DEFAULT_LIMIT = 200;
-const MESSAGE_DOWNLOAD_CONCURRENCY = 4;
+// Gmail allows 250 quota units/s per user and messages.get costs 5, so 10 in flight stays well inside it.
+const MESSAGE_DOWNLOAD_CONCURRENCY = 10;
+// Everything toEmailInput reads. `payload` stays whole: parts nest to an unbounded depth and a Gmail
+// `fields` selector cannot be recursive, so a fixed-depth selector could silently drop a nested body.
+const MESSAGE_DETAIL_FIELDS = "id,threadId,internalDate,snippet,payload";
 const OAUTH_STATE_MAX_AGE_MS = 10 * 60 * 1000;
 
 const credentialsPath =
@@ -187,6 +191,7 @@ async function downloadMessageDetails(gmail, messages) {
 					userId: "me",
 					id: messages[index].id,
 					format: "full",
+					fields: MESSAGE_DETAIL_FIELDS,
 				});
 				emails[index] = toEmailInput(detail.data);
 			} catch (error) {
@@ -285,21 +290,19 @@ export function bancoChileQueriesForPayTiming(payTiming = "varies", month) {
 	const incomeRange = incomeCandidateRange(payTiming, referenceDate);
 
 	return [
-		bancoChileQuery(BANCO_CHILE_EXPENSE_FILTER, expenseRange),
-		bancoChileQuery(BANCO_CHILE_INCOME_FILTER, incomeRange),
+		bancoChileQuery({
+			start: new Date(Math.min(expenseRange.start, incomeRange.start)),
+			end: new Date(Math.max(expenseRange.end, incomeRange.end)),
+		}),
 	];
 }
 
 export function bancoChileQueriesForRange(period) {
-	const range = dateOnlyRange(period);
-	return [
-		bancoChileQuery(BANCO_CHILE_EXPENSE_FILTER, range),
-		bancoChileQuery(BANCO_CHILE_INCOME_FILTER, range),
-	];
+	return [bancoChileQuery(dateOnlyRange(period))];
 }
 
-function bancoChileQuery(filter, { start, end }) {
-	return `${BANCO_CHILE_SENDER_FILTER} ${filter} after:${formatGmailDate(start)} before:${formatGmailDate(end)}`;
+function bancoChileQuery({ start, end }) {
+	return `${BANCO_CHILE_SENDER_FILTER} ${BANCO_CHILE_EXCLUSION_FILTER} after:${formatGmailDate(start)} before:${formatGmailDate(end)}`;
 }
 
 function currentMonthRange(referenceDate) {

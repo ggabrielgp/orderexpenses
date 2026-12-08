@@ -33,7 +33,7 @@ function expectedEmail(id) {
 }
 
 // Controlled latency evidence only: this does not measure a real Google account.
-test("full-message downloads use four bounded workers and preserve deduplicated input order", async (t) => {
+test("full-message downloads use ten bounded workers and preserve deduplicated input order", async (t) => {
 	const ids = Array.from({ length: 24 }, (_, i) => `m${i}`);
 	let active = 0;
 	let peak = 0;
@@ -54,7 +54,31 @@ test("full-message downloads use four bounded workers and preserve deduplicated 
 	assert.deepEqual(googleCalls.get.map(({ id }) => id), ids);
 	assert.ok(googleCalls.get.every(({ userId, format }) => userId === "me" && format === "full"));
 	assert.equal(active, 0);
-	assert.equal(peak, 4);
+	assert.equal(peak, 10);
+});
+
+test("message downloads request a trimmed response that still carries nested multipart bodies", async () => {
+	const html = "<p>Nested HTML body</p>";
+	const nested = { data: {
+		id: "nested", threadId: "thread-nested", internalDate: "1767225600000", snippet: "ignored snippet",
+		payload: {
+			mimeType: "multipart/mixed",
+			headers: [{ name: "Subject", value: "Subject nested" }, { name: "From", value: "fixture@example.com" }],
+			body: { size: 0 },
+			parts: [{ mimeType: "multipart/related", parts: [{ mimeType: "multipart/alternative", parts: [
+				{ mimeType: "text/plain", body: { data: Buffer.from("Nested plain body").toString("base64url") } },
+				{ mimeType: "text/html", body: { data: Buffer.from(html).toString("base64url") } },
+			] }] }],
+		},
+	} };
+	configureGoogleFixtures({ list: () => ({ data: { messages: [{ id: "nested" }] } }), get: () => nested });
+	const result = await listBancoChileEmails(owner, { period });
+	assert.deepEqual(result.emails, [{ gmailId: "nested", threadId: "thread-nested", subject: "Subject nested", from: "fixture@example.com", internalDate: "2026-01-01T00:00:00.000Z", body: html }]);
+	assert.equal(googleCalls.get.length, 1);
+	const { fields, format } = googleCalls.get[0];
+	assert.equal(format, "full");
+	// Gmail cannot express a recursive selector, so the whole payload tree stays; only top-level fields are trimmed.
+	assert.equal(fields, "id,threadId,internalDate,snippet,payload");
 });
 
 test("out-of-order downloads still return the original order", async () => {
@@ -77,7 +101,7 @@ test("selected-period reads exhaust pagination beyond 200 without duplicate down
 	});
 	const result = await listBancoChileEmails(owner, { period });
 	assert.deepEqual(result.emails, ids.map(expectedEmail));
-	assert.equal(googleCalls.list.length, 6);
+	assert.equal(googleCalls.list.length, 3);
 	assert.equal(googleCalls.get.length, 205);
 	assert.ok(googleCalls.list.every(({ q }) => q.includes("after:2026/1/1") && q.includes("before:2026/2/1")));
 });
@@ -94,12 +118,13 @@ test("monthly default cap and explicit selected-period limit retain their previo
 		const result = await listBancoChileEmails(owner, options);
 		assert.equal(result.emails.length, count);
 		assert.equal(googleCalls.get.length, count);
-		assert.equal(googleCalls.list.length, count === 200 ? 4 : 2);
+		assert.equal(googleCalls.list.length, count === 200 ? 2 : 1);
 	}
 });
 
 test("a detail failure stops new dispatch, drains started work and preserves earliest input error", async () => {
 	const controls = new Map();
+	const ids = Array.from({ length: 12 }, (_, i) => `m${i}`);
 	let active = 0;
 	let notifyFirst;
 	const firstStarted = new Promise((resolve) => { notifyFirst = resolve; });
@@ -123,7 +148,7 @@ test("a detail failure stops new dispatch, drains started work and preserves ear
 	for (const [id, control] of controls) if (id !== "m0" && id !== "m3") control.resolve(message(id));
 	await assert.rejects(pending, (error) => error === first);
 	assert.equal(active, 0);
-	assert.deepEqual(googleCalls.get.map(({ id }) => id), ["m0", "m1", "m2", "m3"]);
+	assert.deepEqual(googleCalls.get.map(({ id }) => id), ids.slice(0, 10));
 	assert.deepEqual(await getGoogleToken(owner), before);
 });
 

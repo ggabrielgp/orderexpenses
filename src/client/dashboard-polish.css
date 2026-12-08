@@ -154,3 +154,25 @@
 @media (prefers-reduced-motion: reduce) {
 	.react-feedback-notice-timer { display: none; }
 }
+
+/* Disclosure for bank emails that could not be read; the summary reuses the Gmail warning style. */
+.react-unrecognized-emails summary { cursor: pointer; }
+.react-unrecognized-emails-hint {
+	margin: var(--space-2) 0 0;
+	font-size: .875rem;
+	color: var(--ink-muted);
+}
+.react-unrecognized-emails-list {
+	margin: var(--space-2) 0 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: var(--space-1);
+	font-size: .875rem;
+}
+.react-unrecognized-emails-list li {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-3);
+}
+.react-unrecognized-emails-list time { color: var(--ink-muted); white-space: nowrap; }

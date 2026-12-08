@@ -27,14 +27,15 @@ export async function loadMovementsForMonthResult(
 	{ month, payTiming = "varies", limit = 200 } = {},
 ) {
 	const manualMovements = await listManualMovements(userEmail, month);
-	const { movements: gmailMovements, warning } = await safeLoadGmailMovements(
-		userEmail,
-		{
-			month,
-			payTiming,
-			limit,
-		},
-	);
+	const {
+		movements: gmailMovements,
+		warning,
+		unrecognizedEmails,
+	} = await safeLoadGmailMovements(userEmail, {
+		month,
+		payTiming,
+		limit,
+	});
 	const selectedMonthMovements = gmailMovements.filter((movement) =>
 		isInMonth(movement.occurredAt, month),
 	);
@@ -45,6 +46,7 @@ export async function loadMovementsForMonthResult(
 	return {
 		movements: await applyStoredOverrides(userEmail, movements),
 		warning,
+		unrecognizedEmails,
 	};
 }
 
@@ -90,7 +92,10 @@ export async function syncRuntimeMovements(
 		payTiming,
 		limit,
 	});
-	const gmailMovements = parseEmailsToMovements(emails);
+	const { movements: gmailMovements, unrecognized } = parseEmailsWithUnrecognized(emails);
+	const unrecognizedEmails = summarizeUnrecognizedEmails(
+		unrecognized.filter(unrecognizedInScope({ month, period })),
+	);
 	const selectedMovements = period
 		? filterMovementsForPeriod(gmailMovements, period)
 		: gmailMovements.filter((movement) => isInMonth(movement.occurredAt, month));
@@ -105,21 +110,26 @@ export async function syncRuntimeMovements(
 		]),
 	);
 	return period
-		? { query, ...toRangeSyncResult({ scanned: emails.length, transactions: movements, failedCount }) }
-		: { query, scanned: emails.length, transactions: movements };
+		? { query, ...toRangeSyncResult({ scanned: emails.length, transactions: movements, failedCount }), unrecognizedEmails }
+		: { query, scanned: emails.length, transactions: movements, unrecognizedEmails };
 }
 
 export async function loadMovementsForPeriodResult(userEmail, period) {
 	const manualMovements = await loadManualMovementsForPeriod(userEmail, period);
-	const { movements: gmailMovements, warning } = await safeLoadGmailMovements(
-		userEmail,
-		{ period },
-	);
+	const {
+		movements: gmailMovements,
+		warning,
+		unrecognizedEmails,
+	} = await safeLoadGmailMovements(userEmail, { period });
 	const movements = await applyStoredCounterpartyRules(userEmail, [
 		...filterMovementsForPeriod(gmailMovements, period),
 		...manualMovements,
 	]);
-	return { movements: await applyStoredOverrides(userEmail, movements), warning };
+	return {
+		movements: await applyStoredOverrides(userEmail, movements),
+		warning,
+		unrecognizedEmails,
+	};
 }
 
 export function toRangeSyncResult({ scanned, transactions, failedCount = 0 }) {
@@ -140,10 +150,18 @@ async function safeLoadGmailMovements(userEmail, { month, period, payTiming, lim
 			payTiming,
 			limit,
 		});
-		return { movements: parseEmailsToMovements(emails), warning: null };
+		const { movements, unrecognized } = parseEmailsWithUnrecognized(emails);
+		return {
+			movements,
+			warning: null,
+			unrecognizedEmails: summarizeUnrecognizedEmails(
+				unrecognized.filter(unrecognizedInScope({ month, period })),
+			),
+		};
 	} catch (error) {
 		return {
 			movements: [],
+			unrecognizedEmails: summarizeUnrecognizedEmails([]),
 			warning:
 				error.status === 401
 					? "Gmail no está conectado; se muestran solo movimientos manuales."
@@ -152,10 +170,30 @@ async function safeLoadGmailMovements(userEmail, { month, period, payTiming, lim
 	}
 }
 
+/** Email subjects that only confirm a payment another email type already notified. */
+export const CONFIRMATION_SUBJECTS = ["Comprobante de Pago"];
+const DUPLICATE_WINDOW_MS = 2 * 60 * 1000;
+
+const MAX_UNRECOGNIZED_LISTED = 20;
+
 export function parseEmailsToMovements(emails) {
-	const movementsByKey = new Map();
+	return parseEmailsWithUnrecognized(emails).movements;
+}
+
+/**
+ * Same movements as `parseEmailsToMovements`, plus the emails the parser could not understand:
+ * no amount, or an unknown kind. Those never become movements; only their subject and received
+ * date are kept (no body, no amounts).
+ */
+export function parseEmailsWithUnrecognized(emails) {
+	const entriesByKey = new Map();
+	const unrecognized = [];
 	for (const email of emails) {
 		const parsed = parseBancoChileEmail(email.body, { subject: email.subject });
+		if (parsed.amount == null || parsed.kind === "unknown") {
+			unrecognized.push({ subject: email.subject ?? "", receivedAt: email.internalDate ?? null });
+			continue;
+		}
 		const sourceId = parsed.sourceId?.startsWith("banco-chile:")
 			? parsed.sourceId
 			: `gmail:${email.gmailId}`;
@@ -164,9 +202,85 @@ export function parseEmailsToMovements(emails) {
 			source: "gmail_banco_chile",
 			sourceId,
 		});
-		movementsByKey.set(movement.movementKey, movement);
+		entriesByKey.set(movement.movementKey, { movement, email, order: entriesByKey.size });
 	}
-	return [...movementsByKey.values()];
+	return { movements: dropCrossTypeDuplicates([...entriesByKey.values()]), unrecognized };
+}
+
+/** Deduplicated count plus at most 20 `{ subject, receivedAt }` items, newest first. */
+export function summarizeUnrecognizedEmails(unrecognized) {
+	const unique = new Map();
+	for (const { subject, receivedAt } of unrecognized) {
+		const key = `${subject}\u0000${receivedAt}`;
+		if (!unique.has(key)) unique.set(key, { subject, receivedAt });
+	}
+	const time = (item) => Date.parse(item.receivedAt ?? "") || Number.NEGATIVE_INFINITY;
+	const items = [...unique.values()].sort((a, b) => time(b) - time(a) || 0);
+	return { count: items.length, items: items.slice(0, MAX_UNRECOGNIZED_LISTED) };
+}
+
+/** Scopes an unrecognized email by the day it arrived in Chile, as movements are scoped by theirs. */
+function unrecognizedInScope({ month, period }) {
+	return ({ receivedAt }) => {
+		const received = Date.parse(receivedAt ?? "");
+		if (Number.isNaN(received)) return true;
+		const local = new Date(received).toLocaleString("sv-SE", { timeZone: "America/Santiago" }).replace(" ", "T");
+		if (period) return isInRange(local, period.startDate, period.endDateExclusive);
+		return month ? isInMonth(local, month) : true;
+	};
+}
+
+/**
+ * The same payment can be notified by two different email types (e.g. "Cargo en Cuenta" and
+ * "Comprobante de Pago"). Survivors are chosen by priority, independent of input order:
+ * non-confirmation subjects first, then earlier-received, then first in input. A lower-priority
+ * entry is dropped when it matches an already-kept one; survivors are returned untouched.
+ */
+function dropCrossTypeDuplicates(entries) {
+	const confirmations = new Set(CONFIRMATION_SUBJECTS.map(normalizeSubject));
+	const rank = (entry) => [
+		confirmations.has(normalizeSubject(entry.email.subject)) ? 1 : 0,
+		Date.parse(entry.email.internalDate ?? "") || Number.POSITIVE_INFINITY,
+		entry.order,
+	];
+	const byPriority = [...entries].sort((a, b) => {
+		const [ra, rb] = [rank(a), rank(b)];
+		for (let i = 0; i < ra.length; i++) {
+			if (ra[i] !== rb[i]) return ra[i] < rb[i] ? -1 : 1;
+		}
+		return 0;
+	});
+	const kept = [];
+	for (const entry of byPriority) {
+		if (!kept.some((other) => isCrossTypeDuplicate(other, entry))) kept.push(entry);
+	}
+	const keptSet = new Set(kept);
+	return entries.filter((entry) => keptSet.has(entry)).map((entry) => entry.movement);
+}
+
+function isCrossTypeDuplicate(a, b) {
+	if (normalizeSubject(a.email.subject) === normalizeSubject(b.email.subject)) return false;
+	const [x, y] = [a.movement, b.movement];
+	if (x.direction !== y.direction) return false;
+	if (x.amount == null || x.amount !== y.amount) return false;
+	const [timeX, timeY] = [Date.parse(x.occurredAt ?? ""), Date.parse(y.occurredAt ?? "")];
+	if (Number.isNaN(timeX) || Number.isNaN(timeY)) return false;
+	if (Math.abs(timeX - timeY) > DUPLICATE_WINDOW_MS) return false;
+	const [nameX, nameY] = [normalizeDuplicateText(x.counterparty), normalizeDuplicateText(y.counterparty)];
+	if (!nameX || !nameY) return false;
+	return nameX.startsWith(nameY) || nameY.startsWith(nameX);
+}
+
+const normalizeSubject = (subject) => normalizeDuplicateText(subject);
+
+function normalizeDuplicateText(value) {
+	return String(value ?? "")
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.toLowerCase()
+		.replace(/\s+/g, " ")
+		.replace(/[\s.,;:\-_]+$/, "")
+		.trim();
 }
 
 export function toRuntimeMovement(input) {

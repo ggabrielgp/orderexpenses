@@ -14,6 +14,7 @@ import type {
 	MovementUpdateTarget,
 	SessionResponse,
 	TransactionsResponse,
+	UnrecognizedEmails,
 	UpdateFinancialCycleRequest,
 	UpdateTransactionRequest,
 	UpsertCategoryRequest,
@@ -408,6 +409,26 @@ function isFinancialPeriodValue(value: unknown): value is FinancialPeriod {
 	return typeof period.startDate === "string" && typeof period.endDateExclusive === "string";
 }
 
+function isUnrecognizedEmailsValue(value: unknown): value is UnrecognizedEmails {
+	if (typeof value !== "object" || value === null) return false;
+	const summary = value as Record<string, unknown>;
+	return (
+		typeof summary.count === "number" && Number.isInteger(summary.count) && summary.count >= 0 &&
+		Array.isArray(summary.items) &&
+		summary.items.every((item) => {
+			if (typeof item !== "object" || item === null) return false;
+			const entry = item as Record<string, unknown>;
+			return typeof entry.subject === "string" &&
+				(entry.receivedAt === null || typeof entry.receivedAt === "string");
+		})
+	);
+}
+
+/** Only a readable field is carried, so data without it stays exactly as an older build wrote it. */
+function withUnrecognized(unrecognizedEmails: unknown): { unrecognizedEmails?: UnrecognizedEmails } {
+	return isUnrecognizedEmailsValue(unrecognizedEmails) ? { unrecognizedEmails } : {};
+}
+
 function isFinancialCycleValue(value: unknown): value is FinancialCycleResponse {
 	if (typeof value !== "object" || value === null) return false;
 	const cycle = value as Record<string, unknown>;
@@ -431,7 +452,8 @@ function isFinancialDashboardDataValue(value: unknown): value is FinancialDashbo
 	return (
 		isFinancialCycleValue(data.cycle) &&
 		Array.isArray(data.transactions) &&
-		(data.warning === null || typeof data.warning === "string")
+		(data.warning === null || typeof data.warning === "string") &&
+		(data.unrecognizedEmails === undefined || isUnrecognizedEmailsValue(data.unrecognizedEmails))
 	);
 }
 
@@ -523,7 +545,13 @@ export function prepareFinancialDashboardSyncReuse(
 			!Array.isArray(payload.transactions) || !payload.transactions.every((row) =>
 				typeof row === "object" && row !== null &&
 				Object.hasOwn(row, "amount") && Object.hasOwn(row, "direction") && Object.hasOwn(row, "kind"))) return null;
-		const merged: FinancialDashboardData = { ...data, transactions: payload.transactions, warning: null };
+		const { unrecognizedEmails: _stale, ...rest } = data;
+		const merged: FinancialDashboardData = {
+			...rest,
+			transactions: payload.transactions,
+			warning: null,
+			...withUnrecognized(payload.unrecognizedEmails),
+		};
 		writeFinancialDashboardCache(email, merged);
 		return merged;
 	};
@@ -548,19 +576,19 @@ export async function loadFinancialDashboardData(
 			cycle.selectedPeriod.startDate === periodHint.startDate &&
 			cycle.selectedPeriod.endDateExclusive === periodHint.endDateExclusive
 		) {
-			return { cycle, transactions: hinted.transactions, warning: hinted.warning };
+			return { cycle, transactions: hinted.transactions, warning: hinted.warning, ...withUnrecognized(hinted.unrecognizedEmails) };
 		}
-		const { transactions, warning } = await getTransactionsForPeriod(cycle.selectedPeriod, signal);
-		return { cycle, transactions, warning };
+		const { transactions, warning, unrecognizedEmails } = await getTransactionsForPeriod(cycle.selectedPeriod, signal);
+		return { cycle, transactions, warning, ...withUnrecognized(unrecognizedEmails) };
 	}
 	const cycle = await getFinancialCycle(signal);
 	if (!cycle.selectedPeriod) return { cycle, transactions: [], warning: null };
 
-	const { transactions, warning } = await getTransactionsForPeriod(
+	const { transactions, warning, unrecognizedEmails } = await getTransactionsForPeriod(
 		cycle.selectedPeriod,
 		signal,
 	);
-	return { cycle, transactions, warning };
+	return { cycle, transactions, warning, ...withUnrecognized(unrecognizedEmails) };
 }
 
 /**
