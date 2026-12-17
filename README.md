@@ -1,13 +1,14 @@
-# Order Expenses
+# Gastos Controlados (Order Expenses)
 
 [![CI](https://github.com/ggabrielgp/orderexpenses/actions/workflows/ci.yml/badge.svg)](https://github.com/ggabrielgp/orderexpenses/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Node >= 24](https://img.shields.io/badge/Node-%3E%3D24-339933.svg)](./.nvmrc)
-[![Live Demo](https://img.shields.io/badge/Demo-orderexpenses.vercel.app-blue.svg)](https://orderexpenses.vercel.app/app/demo)
+[![Live App](https://img.shields.io/badge/App-gastoscontrolados.cl-blue.svg)](https://gastoscontrolados.cl)
+[![Live Demo](https://img.shields.io/badge/Demo-Try%20without%20account-0ea5e9.svg)](https://gastoscontrolados.cl/app/demo)
 
 Privacy-first personal expense dashboard that reads Banco de Chile transactional notifications from Gmail at runtime—without storing your bank transaction history or income on the server.
 
-Try the interactive read-only demo without connecting an account: **[orderexpenses.vercel.app/app/demo](https://orderexpenses.vercel.app/app/demo)**.
+Live at **[gastoscontrolados.cl](https://gastoscontrolados.cl)** — or try the interactive read-only demo without connecting an account at **[gastoscontrolados.cl/app/demo](https://gastoscontrolados.cl/app/demo)**.
 
 ## Highlights
 

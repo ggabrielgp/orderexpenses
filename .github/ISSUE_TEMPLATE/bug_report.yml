@@ -42,6 +42,6 @@ body:
     attributes:
       label: Environment
       description: Browser, OS, and Node.js version (if running locally).
-      placeholder: "e.g. Chrome 131 on macOS, Node 24.x, or orderexpenses.vercel.app"
+      placeholder: "e.g. Chrome 131 on macOS, Node 24.x, or gastoscontrolados.cl"
     validations:
       required: false
