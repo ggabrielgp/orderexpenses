@@ -24,7 +24,7 @@ await db.upsertGoogleToken(owner, { access_token: "synthetic-unrecognized-token"
 await db.upsertGoogleProfile(owner, { email: owner, name: "Synthetic unrecognized fixture" });
 
 // Anonymized text of a real Cargo en Cuenta email (Dec 2026).
-const cargoBody = "Banco de Chile\n[NOMBRE]\nTe informamos que se ha realizado una compra por $2.699 con cargo a Cuenta ****0905 en PAGO ONLINE KUSHK el 01/12/2026 14:18.\nRevisa Saldos y Movimientos en App Mi Banco o Banco en Línea.";
+const cargoBody = "Banco de Chile\n[NOMBRE]\nTe informamos que se ha realizado una compra por $2.699 con cargo a Cuenta ****1234 en PAGO ONLINE KUSHK el 01/12/2026 14:18.\nRevisa Saldos y Movimientos en App Mi Banco o Banco en Línea.";
 const noAmountBody = "Banco de Chile\nTe contamos que actualizamos nuestros términos y condiciones.\nRevisa los detalles en Banco en Línea.";
 const unknownKindBody = "Banco de Chile\nResumen de tu producto\nMonto: $5.000\nFecha: 02/12/2026";
 const email = (gmailId, subject, body, internalDate) => ({

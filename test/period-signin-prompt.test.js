@@ -17,7 +17,9 @@ const vite = await createServer({
 });
 after(() => vite.close());
 
+const pace = await vite.ssrLoadModule("/src/client/components/analytics/dashboardPace.ts");
 const prompt = await vite.ssrLoadModule("/src/client/components/financial-cycle/signInPeriodPrompt.ts");
+const presets = await vite.ssrLoadModule("/src/client/components/financial-cycle/cyclePresets.ts");
 const settings = await vite.ssrLoadModule("/src/client/components/financial-cycle/cycleSettings.ts");
 const editDialog = await vite.ssrLoadModule("/src/client/components/financial-cycle/FinancialCycleEditDialog.tsx");
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
@@ -176,7 +178,20 @@ const renderEdit = (props = {}) => renderToStaticMarkup(createElement(editDialog
 }));
 
 test("the sign-in dialog is the edit-period dialog prefilled, with sign-in copy and the skip checkbox", () => {
-	const html = renderEdit({ signIn: true, onSignInConfirmed() {} });
+	const currentRange = presets.calendarMonthCycle(pace.todayInSantiago(new Date()));
+	const endExclusiveDate = new Date(Date.UTC(
+		Number(currentRange.endDate.slice(0, 4)),
+		Number(currentRange.endDate.slice(5, 7)) - 1,
+		Number(currentRange.endDate.slice(8, 10)) + 1,
+	));
+	const endExclusive = `${endExclusiveDate.getUTCFullYear()}-${String(endExclusiveDate.getUTCMonth() + 1).padStart(2, "0")}-${String(endExclusiveDate.getUTCDate()).padStart(2, "0")}`;
+	const currentCycle = {
+		selectedPeriod: { startDate: currentRange.startDate, endDateExclusive: endExclusive },
+		incomeAmount: 900000,
+		completedAt: null,
+	};
+	const expectedDays = Number(currentRange.endDate.slice(8, 10));
+	const html = renderEdit({ cycle: currentCycle, signIn: true, onSignInConfirmed() {} });
 	assert.ok(html.includes("¿Seguimos con este ciclo?"));
 	assert.doesNotMatch(html, /Cambiar ciclo de gastos/);
 	assert.match(html, /<button type="submit"[^>]*>Continuar<\/button>/);
@@ -187,7 +202,7 @@ test("the sign-in dialog is the edit-period dialog prefilled, with sign-in copy 
 	// Prefilled with the stored income (and the stored range through the shared draft and summary).
 	assert.match(html, /id="financial-cycle-income"[^>]*value="900\.000"|value="900\.000"[^>]*id="financial-cycle-income"/);
 	assert.match(html, /Tu ciclo: <b>/);
-	assert.match(html, /1.30 nov · 30 días/);
+	assert.match(html, new RegExp(`1.${expectedDays} [a-z]+ · ${expectedDays} días`));
 });
 
 test("the regular edit dialog keeps its title, actions and no skip checkbox", () => {

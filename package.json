@@ -1,7 +1,29 @@
 {
   "name": "orderexpenses",
   "version": "0.1.0",
+  "description": "Privacy-first personal expense dashboard that reads Banco de Chile Gmail notifications at runtime",
   "private": true,
+  "license": "MIT",
+  "author": "Gabriel Gomez Piña",
+  "homepage": "https://orderexpenses.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ggabrielgp/orderexpenses.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ggabrielgp/orderexpenses/issues"
+  },
+  "keywords": [
+    "expenses",
+    "personal-finance",
+    "gmail",
+    "banco-de-chile",
+    "privacy-first",
+    "react",
+    "typescript",
+    "turso",
+    "vercel"
+  ],
   "type": "module",
   "scripts": {
     "dev": "concurrently --kill-others \"npm run dev:server\" \"vite\"",

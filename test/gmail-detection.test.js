@@ -15,9 +15,9 @@ const { ensureDbInitialized, upsertGoogleToken, upsertGoogleProfile } = await im
 
 // Anonymized normalized texts of real Banco de Chile emails (Dec 2026).
 const cargoBody = (counterparty = "PAGO ONLINE KUSHK", amount = "$2.699", time = "14:18") =>
-	`Banco de Chile\n[NOMBRE]\nTe informamos que se ha realizado una compra por ${amount} con cargo a Cuenta ****0905 en ${counterparty} el 01/12/2026 ${time}.\nRevisa Saldos y Movimientos en App Mi Banco o Banco en Línea.`;
+	`Banco de Chile\n[NOMBRE]\nTe informamos que se ha realizado una compra por ${amount} con cargo a Cuenta ****1234 en ${counterparty} el 01/12/2026 ${time}.\nRevisa Saldos y Movimientos en App Mi Banco o Banco en Línea.`;
 const comprobanteBody = (counterparty = "PAGO ONLINE KUSHKI", amount = "$2.699", time = "14:18:25") =>
-	`Comprobante de pago exitoso\nEstimado(a): [NOMBRE]\nAdjuntamos comprobante de pago de las cuenta(s) pagada(s) a través de la\nApp Mi Banco:\nDetalle cuenta(s) pagada(s)\nComercio\n${counterparty}\nMonto\n${amount}\nFecha y Hora\n01/12/2026 ${time}\nCódigo de autorización\n7848f072a9605f102\nN° de consulta\nBMV000000000000000000000`;
+	`Comprobante de pago exitoso\nEstimado(a): [NOMBRE]\nAdjuntamos comprobante de pago de las cuenta(s) pagada(s) a través de la\nApp Mi Banco:\nDetalle cuenta(s) pagada(s)\nComercio\n${counterparty}\nMonto\n${amount}\nFecha y Hora\n01/12/2026 ${time}\nCódigo de autorización\n0000a000b000c0001\nN° de consulta\nBMV000000000000000000000`;
 const avisoBody = (amount = "$2.699") => `
 	<strong>Aviso de transferencia de fondos recibida</strong>
 	Le informamos que hoy, 01-12-2026, nuestro(a) cliente
@@ -27,7 +27,7 @@ const avisoBody = (amount = "$2.699") => `
 	<td>Monto transferencia</td><td>${amount}</td>
 	<td>Fecha</td><td>01-12-2026</td>
 	<td>Hora</td><td>14:18</td>
-	<td>Nº de operación</td><td>536157325999</td>`;
+	<td>Nº de operación</td><td>100000000999</td>`;
 
 const email = (gmailId, subject, body, internalDate) => ({
 	gmailId, subject, from: "banco@bancochile.cl", internalDate, body,

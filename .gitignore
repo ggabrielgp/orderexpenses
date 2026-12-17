@@ -1,7 +1,10 @@
-# Local Pi / agent runtime state
+# Local Pi / agent runtime state and internal workbooks
 .atl/
+.codegraph/
 .pi/
 .pi-lens/
+design/
+odd/
 
 # Local app data and secrets
 data/
@@ -19,5 +22,7 @@ node_modules/
 # Generated frontend build
 /dist/
 
-# Logs
+# Logs & OS files
 *.log
+.DS_Store
+Thumbs.db
