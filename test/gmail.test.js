@@ -14,7 +14,7 @@ test("discovers bank emails by sender instead of a subject whitelist", () => {
 	const [query, ...rest] = bancoChileQueriesForPayTiming("varies", "2026-08");
 
 	assert.equal(rest.length, 0);
-	assert.match(query, /from:\(enviodigital@bancochile\.cl OR serviciodetransferencias@bancochile\.cl\)/);
+	assert.match(query, /from:\(enviodigital@bancochile\.cl OR serviciodetransferencias@bancochile\.cl OR transferencias@bci\.cl OR notificaciones@cl\.bancofalabella\.com\)/);
 	assert.match(query, /-subject:\(Cartola OR "Estado de Cuenta" OR "Pago de Tarjeta de Crédito"\)/);
 	assert.doesNotMatch(query, /Aviso de transferencia de fondos recibida|ha instruído/);
 });

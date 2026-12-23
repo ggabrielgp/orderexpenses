@@ -1,7 +1,12 @@
 import { createHash } from "node:crypto";
 
 import { listBancoChileEmails } from "./gmail.js";
-import { normalizeEmailText, parseBancoChileEmail } from "./parser.js";
+import {
+	isInterbankSource,
+	isStableBankSourceId,
+	parseRegisteredEmail,
+} from "./bank-registry.js";
+import { normalizeEmailText } from "./parser.js";
 import {
 	getOverrides,
 	listCounterpartyCategoryRules,
@@ -189,18 +194,23 @@ export function parseEmailsWithUnrecognized(emails) {
 	const parsedEntries = [];
 	const unrecognized = [];
 	for (const email of emails) {
-		const parsed = parseBancoChileEmail(email.body, { subject: email.subject });
+		const { bank, parsed } = parseRegisteredEmail(email.body, {
+			subject: email.subject,
+			from: email.from,
+		});
+		if (parsed.skipped) continue;
 		if (parsed.amount == null || parsed.kind === "unknown") {
 			unrecognized.push({ subject: email.subject ?? "", receivedAt: email.internalDate ?? null });
 			continue;
 		}
-		const sourceId = parsed.sourceId?.startsWith("banco-chile:")
+		if (bank.scope === "inflow" && parsed.direction !== "inflow") continue;
+		const sourceId = isStableBankSourceId(parsed.sourceId)
 			? parsed.sourceId
 			: `gmail:${email.gmailId}`;
 		const movement = markOwnAccountSelfTransfer(
 			toRuntimeMovement({
 				...parsed,
-				source: "gmail_banco_chile",
+				source: bank.source,
 				sourceId,
 			}),
 			email.body,
@@ -211,7 +221,10 @@ export function parseEmailsWithUnrecognized(emails) {
 	for (const entry of consolidateSelfTransfers(parsedEntries)) {
 		entriesByKey.set(entry.movement.movementKey, { ...entry, order: entriesByKey.size });
 	}
-	return { movements: dropCrossTypeDuplicates([...entriesByKey.values()]), unrecognized };
+	return {
+		movements: dropCrossTypeDuplicates(dropInterbankInflowDuplicates([...entriesByKey.values()])),
+		unrecognized,
+	};
 }
 
 export const SELF_TRANSFER_KIND = "self_transfer";
@@ -386,6 +399,46 @@ function dropCrossTypeDuplicates(entries) {
 	}
 	const keptSet = new Set(kept);
 	return entries.filter((entry) => keptSet.has(entry)).map((entry) => entry.movement);
+}
+
+/**
+ * An interbank incoming notice can coincide with a Banco de Chile (or another bank)
+ * notice for the same credit. Other banks often omit the time of day, so matching
+ * uses the calendar day, amount, and counterparty. Banco de Chile survivors keep
+ * their existing `movementKey`.
+ */
+function dropInterbankInflowDuplicates(entries) {
+	const rank = (entry) => [
+		isInterbankSource(entry.movement.source) ? 1 : 0,
+		Date.parse(entry.email.internalDate ?? "") || Number.POSITIVE_INFINITY,
+		entry.order,
+	];
+	const byPriority = [...entries].sort((a, b) => {
+		const [ra, rb] = [rank(a), rank(b)];
+		for (let i = 0; i < ra.length; i++) {
+			if (ra[i] !== rb[i]) return ra[i] < rb[i] ? -1 : 1;
+		}
+		return 0;
+	});
+	const kept = [];
+	for (const entry of byPriority) {
+		if (!kept.some((other) => isInterbankInflowDuplicate(other, entry))) kept.push(entry);
+	}
+	const keptSet = new Set(kept);
+	return entries.filter((entry) => keptSet.has(entry));
+}
+
+function isInterbankInflowDuplicate(a, b) {
+	const [x, y] = [a.movement, b.movement];
+	if (x.direction !== "inflow" || y.direction !== "inflow") return false;
+	if (!isInterbankSource(x.source) && !isInterbankSource(y.source)) return false;
+	if (x.amount == null || x.amount !== y.amount) return false;
+	const dayX = String(x.occurredAt ?? "").slice(0, 10);
+	const dayY = String(y.occurredAt ?? "").slice(0, 10);
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(dayX) || dayX !== dayY) return false;
+	const [nameX, nameY] = [normalizeDuplicateText(x.counterparty), normalizeDuplicateText(y.counterparty)];
+	if (!nameX || !nameY) return false;
+	return nameX.startsWith(nameY) || nameY.startsWith(nameX);
 }
 
 function isCrossTypeDuplicate(a, b) {
