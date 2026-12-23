@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Self-transfers ("Traspaso propio") stay visible in the activity list, are excluded from spending totals and the monthly pace gauge by default, and can be reclassified through the existing edit flow.
+- Incoming interbank transfer notices from BCI and Banco Falabella are fetched from Gmail and parsed as cycle inflows, without counting toward spending totals.
 
 ### Fixed
 - Made the sign-in period dialog test date-independent so it passes across calendar month transitions.
@@ -31,3 +32,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A single outgoing `Transferencia a Terceros` to the holder's own account at another bank is classified as `Traspaso propio` by comparing the greeting and destination names in memory.
 - `inferKind()` prefers explicit incoming/outgoing transfers over generic purchase keywords, and `pos` now matches only as a whole word.
 - Double-encoded HTML entities in Banco de Chile names (`G&amp;oacute;mez`) now decode fully to `Gómez`.
+- Banco Falabella incoming notices that say `ha instruido una transferencia de fondos a su cuenta` are parsed as inflows.
+- BCI incoming transfers whose `Mensaje` is `Sin mensaje` use `Abono <Remitente>` as the description.

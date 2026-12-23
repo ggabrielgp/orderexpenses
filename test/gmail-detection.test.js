@@ -153,7 +153,12 @@ test("exact transaction ids keep deduplicating as before (S2)", () => {
 
 // ---- T4: sender-based fetch (S3) ----
 
-const SENDERS = ["enviodigital@bancochile.cl", "serviciodetransferencias@bancochile.cl"];
+const SENDERS = [
+	"enviodigital@bancochile.cl",
+	"serviciodetransferencias@bancochile.cl",
+	"transferencias@bci.cl",
+	"notificaciones@cl.bancofalabella.com",
+];
 
 function assertSenderQuery(query) {
 	for (const sender of SENDERS) assert.ok(query.includes(sender), `query includes ${sender}`);

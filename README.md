@@ -6,13 +6,13 @@
 [![Live App](https://img.shields.io/badge/App-gastoscontrolados.cl-blue.svg)](https://gastoscontrolados.cl)
 [![Live Demo](https://img.shields.io/badge/Demo-Try%20without%20account-0ea5e9.svg)](https://gastoscontrolados.cl/app/demo)
 
-Privacy-first personal expense dashboard that reads Banco de Chile transactional notifications from Gmail at runtime—without storing your bank transaction history or income on the server.
+Privacy-first personal expense dashboard that reads Banco de Chile transactional notifications, plus incoming interbank transfer notices from BCI and Banco Falabella, from Gmail at runtime—without storing your bank transaction history or income on the server.
 
 Live at **[gastoscontrolados.cl](https://gastoscontrolados.cl)** — or try the interactive read-only demo without connecting an account at **[gastoscontrolados.cl/app/demo](https://gastoscontrolados.cl/app/demo)**.
 
 ## Highlights
 
-- **Read-only Gmail sync:** connects via Google OAuth (`gmail.readonly`) and fetches Banco de Chile transactional senders for your selected billing cycle, excluding statements and credit card bill payments.
+- **Read-only Gmail sync:** connects via Google OAuth (`gmail.readonly`) and fetches Banco de Chile transactional senders, plus BCI and Banco Falabella incoming-transfer senders, for your selected billing cycle, excluding statements and credit card bill payments.
 - **Smart deduplication & visibility:** merges cross-type duplicates (such as `Comprobante de Pago` repeating a `Cargo en Cuenta`) and surfaces an in-app notice if a new bank email format cannot be parsed.
 - **Privacy-first storage:** Gmail-derived movements are parsed on demand; monthly income and noted account balance stay strictly in browser `localStorage` and are cleared on sign-out.
 - **Custom spending cycles & rules:** define calendar, pay-day, or custom date ranges, categorize counterparties automatically, add manual expenses, and review daily/category breakdowns on desktop or mobile.
@@ -85,8 +85,9 @@ scripts/       Isolated test runner and build helpers
 src/
   server.js    HTTP server, OAuth flow, and API routes
   gmail.js     Gmail API query builder and concurrent message fetcher
-  parser.js    Banco de Chile email parser and PII redaction preview
-  movements.js Movement assembly, cross-type deduplication, and unrecognized email summary
+  parser.js         Banco de Chile parser, interbank inflow parsers, and PII redaction preview
+  bank-registry.js  Sender/parser registry for Banco de Chile, BCI, and Banco Falabella
+  movements.js      Movement assembly, cross-type deduplication, and unrecognized email summary
   db.js        Async SQLite / Turso (libSQL) persistence layer
   client/      React 19 + TypeScript + Vite frontend (landing, demo, dashboard)
 test/          Deterministic unit, API, and Vite SSR test suite
