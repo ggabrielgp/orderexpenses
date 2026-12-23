@@ -62,6 +62,10 @@ test("published demo fixture has one coherent CLP month and rebased totals", asy
   }
   assert.ok(fixture.some((row) => row.category === "Vivienda" && row.kind === "transfer"));
   assert.ok(fixture.some((row) => row.category === "Servicios" && row.kind === "payment"));
+  const selfTransfers = fixture.filter((row) => row.kind === "self_transfer");
+  assert.equal(selfTransfers.length, 1);
+  assert.equal(selfTransfers[0].description, "Traspaso propio");
+  assert.equal(selfTransfers[0].counterparty, "TITULAR DEMO");
 
   const before = structuredClone(fixture);
   const data = demo.createDemoDashboardData(fixture, new Date(2025, 1, 10, 12));
@@ -75,10 +79,17 @@ test("published demo fixture has one coherent CLP month and rebased totals", asy
   const sum = (direction) => fixture
     .filter((row) => row.direction === direction)
     .reduce((total, row) => total + row.amount, 0);
-  assert.equal(data.currentPeriodSpending, sum("outflow"));
+  const spendingOutflows = fixture.filter((row) => row.direction === "outflow" && row.kind !== "self_transfer");
+  const spendingTotal = spendingOutflows.reduce((total, row) => total + row.amount, 0);
+  assert.equal(data.currentPeriodSpending, spendingTotal);
+  assert.notEqual(data.currentPeriodSpending, sum("outflow"));
   assert.equal(data.currentPeriodInflow, sum("inflow"));
-  assert.equal(page.summarizeRecognizedExpenses(demo.getDemoTransactions(data)).totalSpending, sum("outflow"));
-  assert.equal(page.summarizeRecognizedExpenses(demo.getDemoTransactions(data)).count, fixture.length - inflows.length);
+  assert.equal(page.summarizeRecognizedExpenses(demo.getDemoTransactions(data)).totalSpending, spendingTotal);
+  assert.equal(page.summarizeRecognizedExpenses(demo.getDemoTransactions(data)).count, spendingOutflows.length);
+  assert.equal(
+    page.getActivityMovements(demo.getDemoTransactions(data)).some((row) => row.kind === "self_transfer"),
+    true,
+  );
 });
 
 test("December demo fixture rolls endDateExclusive into January of the next year", async (t) => {

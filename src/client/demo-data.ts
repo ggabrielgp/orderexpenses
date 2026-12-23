@@ -70,7 +70,11 @@ export function createDemoDashboardData(value: unknown, now = new Date()): DemoD
 	const year = now.getFullYear();
 	const month = now.getMonth() + 1;
 	const movements = value.map((movement) => rebaseMovement(validateMovement(movement), year, month));
-	const currentPeriodSpending = sumAmounts(movements, "outflow");
+	const currentPeriodSpending = movements.reduce(
+		(total, movement) =>
+			total + (movement.direction === "outflow" && movement.kind !== "self_transfer" ? movement.amount : 0),
+		0,
+	);
 	const currentPeriodInflow = sumAmounts(movements, "inflow");
 
 	return {

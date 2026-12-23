@@ -89,6 +89,18 @@ export function normalizeEmailText(raw) {
 
 export function decodeHtmlEntities(value) {
 	if (value === null || value === undefined) return value;
+	let decoded = String(value);
+	// Banco de Chile names sometimes arrive double-encoded (`G&amp;oacute;mez`).
+	// A bounded second/third pass finishes those without rewriting ordinary text.
+	for (let pass = 0; pass < 3; pass += 1) {
+		const next = decodeHtmlEntitiesOnce(decoded);
+		if (next === decoded) break;
+		decoded = next;
+	}
+	return decoded;
+}
+
+function decodeHtmlEntitiesOnce(value) {
 	return String(value)
 		.replace(/&nbsp;/gi, " ")
 		.replace(/&#160;/gi, " ")
@@ -226,14 +238,15 @@ function monthNumber(monthName) {
 
 function inferKind(text, subject = "") {
 	const combined = `${subject}\n${text}`;
+	// Explicit transfer notices win over generic purchase words such as "tarjeta" or "crédito"
+	// that often appear in footers. Cargo en Cuenta / "compra" stay purchases.
+	if (isExplicitIncomingTransfer(combined)) return "income";
+	if (/compra|cargo en cuenta/i.test(combined)) return "purchase";
+	if (isExplicitOutgoingTransfer(combined)) return "transfer";
 	if (
-		/compra|cargo en cuenta|tarjeta|d[eé]bito|cr[eé]dito|pos|webpay/i.test(
-			combined,
-		)
+		/tarjeta|d[eé]bito|cr[eé]dito|\bpos\b|webpay/i.test(combined)
 	)
 		return "purchase";
-	if (isExplicitIncomingTransfer(combined)) return "income";
-	if (isExplicitOutgoingTransfer(combined)) return "transfer";
 	if (/transferencia/i.test(combined)) return "transfer";
 	if (/pago/i.test(combined)) return "payment";
 	return "unknown";
@@ -294,7 +307,7 @@ function extractCounterparty(text) {
 	for (const re of patterns) {
 		const match = text.match(re);
 		if (!match) continue;
-		if (isInvalidCounterparty(match[1])) continue;
+		if (isInvalidCounterparty(match[1]) || isInvalidCounterparty(cleanValue(match[1]))) continue;
 		return cleanValue(match[1]);
 	}
 
@@ -310,20 +323,20 @@ function extractDescription(text, counterparty, kind) {
 		"Glosa",
 		"Comentario",
 	]);
-	if (fieldValue) return cleanValue(fieldValue);
+	if (fieldValue && !isLikelyLabelLine(fieldValue)) return cleanValue(fieldValue);
 
 	const subjectMatch = text.match(
-		/(?:asunto|descripci[oó]n|glosa|comentario)\s*:?\s*([^\n]+)/i,
+		/(?:asunto|descripci[oó]n|glosa|comentario)[ \t]*:?[ \t]*([^\n]+)/i,
 	);
 	const subject = subjectMatch ? subjectMatch[1] : null;
-	if (subject) return cleanValue(subject);
+	if (subject && !isLikelyLabelLine(subject)) return cleanValue(subject);
 	if (counterparty) return `${labelForKind(kind)} ${counterparty}`;
 	return labelForKind(kind);
 }
 
 function extractPurchaseChargeMerchant(text) {
 	const match = text.match(
-		/se ha realizado una compra por\s+\$?\s*[\d.]+(?:,\d+)?\s+con cargo a\s+Cuenta\s+[*\d]+\s+en\s+(.+?)\s+el\s+\d{1,2}[/-]\d{1,2}[/-]\d{4}/i,
+		/se ha realizado una compra por\s+\$?\s*[\d.]+(?:,\d+)?\s+con\s+(?:cargo a\s+)?(?:tu\s+)?(?:Cuenta|Tarjeta de\s+Cr[eé]dito|Tarjeta de\s+D[eé]bito)\s+[*\d]+\s+en\s+(.+?)\s+el\s+\d{1,2}[/-]\d{1,2}[/-]\d{4}/i,
 	);
 	return match ? cleanValue(match[1]) : null;
 }
@@ -430,6 +443,7 @@ function getSectionFieldValue(text, sectionLabels, fieldLabels) {
 		"origen",
 		"destino",
 		"datos del destinatario",
+		"datos de destinatario",
 		"datos de la transferencia",
 		"monto",
 		"mensaje",
@@ -519,6 +533,7 @@ function isLikelyLabelLine(line) {
 		"origen",
 		"destino",
 		"datos del destinatario",
+		"datos de destinatario",
 		"datos de la transferencia",
 		"detalle de transferencia",
 		"datos transaccion",
@@ -551,7 +566,7 @@ function isLikelyLabelLine(line) {
 }
 
 function isInvalidCounterparty(value) {
-	const normalized = normalizeForCompare(value).replace(/:$/, "");
+	const normalized = normalizeForCompare(value).replace(/:$/, "").replace(/[.;,]+$/g, "");
 	return [
 		"tipo de cuenta",
 		"n de cuenta",
@@ -576,6 +591,9 @@ function isInvalidCounterparty(value) {
 		"detalle de transferencia",
 		"datos transaccion",
 		"datos transacción",
+		"datos del destinatario",
+		"datos de destinatario",
+		"saldos y movimientos en app mi banco o banco en linea",
 	].includes(normalized);
 }
 

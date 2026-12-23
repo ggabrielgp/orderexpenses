@@ -9,7 +9,7 @@ import "./expense-sheet.css";
 import type {
 	FinancialPeriod,
 	MovementUpdateTarget,
-	RecognizedExpenseKind,
+	ActivityMovementKind,
 	UpdateTransactionRequest,
 } from "../../api/types";
 // @ts-expect-error The shared JavaScript review-period contract has no TypeScript declaration.
@@ -302,16 +302,18 @@ export function getMovementEditNotice(reloadFailed: boolean): MovementEditNotice
 	return { message: "El movimiento se guardó correctamente.", tone: "success" };
 }
 
-const MOVEMENT_EDIT_KIND_OPTIONS: { value: RecognizedExpenseKind; label: string }[] = [
+const MOVEMENT_EDIT_KIND_OPTIONS: { value: ActivityMovementKind; label: string }[] = [
 	{ value: "purchase", label: "Compra" },
 	{ value: "transfer", label: "Transferencia" },
 	{ value: "payment", label: "Pago" },
+	{ value: "self_transfer", label: "Traspaso propio" },
 ];
 
 /**
- * Kind labels for the edit form. Only the recognized kinds are offered: `income`/`unknown` are not
- * recognized expenses, so they would silently leave the summary. Direction is not a control, the
- * same as creation.
+ * Kind labels for the edit form. Recognized kinds and self-transfers are offered so a
+ * "Traspaso propio" can be reclassified, and a regular expense can be marked as one.
+ * `income`/`unknown` stay out: they are not activity-list rows. Direction is not a control,
+ * the same as creation.
  */
 export function getMovementEditKindOptions() {
 	return MOVEMENT_EDIT_KIND_OPTIONS.map((option) => ({ ...option }));
@@ -630,7 +632,7 @@ export function EditMovementDialog({
 							name="kind"
 							value={draft.kind}
 							onChange={(event) =>
-								updateDraft({ kind: event.target.value as RecognizedExpenseKind })
+								updateDraft({ kind: event.target.value as ActivityMovementKind })
 							}
 							disabled={isSaving}
 							required

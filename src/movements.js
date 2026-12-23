@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { listBancoChileEmails } from "./gmail.js";
-import { parseBancoChileEmail } from "./parser.js";
+import { normalizeEmailText, parseBancoChileEmail } from "./parser.js";
 import {
 	getOverrides,
 	listCounterpartyCategoryRules,
@@ -186,7 +186,7 @@ export function parseEmailsToMovements(emails) {
  * date are kept (no body, no amounts).
  */
 export function parseEmailsWithUnrecognized(emails) {
-	const entriesByKey = new Map();
+	const parsedEntries = [];
 	const unrecognized = [];
 	for (const email of emails) {
 		const parsed = parseBancoChileEmail(email.body, { subject: email.subject });
@@ -197,14 +197,144 @@ export function parseEmailsWithUnrecognized(emails) {
 		const sourceId = parsed.sourceId?.startsWith("banco-chile:")
 			? parsed.sourceId
 			: `gmail:${email.gmailId}`;
-		const movement = toRuntimeMovement({
-			...parsed,
-			source: "gmail_banco_chile",
-			sourceId,
-		});
-		entriesByKey.set(movement.movementKey, { movement, email, order: entriesByKey.size });
+		const movement = markOwnAccountSelfTransfer(
+			toRuntimeMovement({
+				...parsed,
+				source: "gmail_banco_chile",
+				sourceId,
+			}),
+			email.body,
+		);
+		parsedEntries.push({ movement, email, order: parsedEntries.length });
+	}
+	const entriesByKey = new Map();
+	for (const entry of consolidateSelfTransfers(parsedEntries)) {
+		entriesByKey.set(entry.movement.movementKey, { ...entry, order: entriesByKey.size });
 	}
 	return { movements: dropCrossTypeDuplicates([...entriesByKey.values()]), unrecognized };
+}
+
+export const SELF_TRANSFER_KIND = "self_transfer";
+export const SELF_TRANSFER_LABEL = "Traspaso propio";
+
+/**
+ * A self-transfer produces an outflow notice and an inflow notice that share one Banco de Chile
+ * transaction id. `computeMovementKey` hashes `source + sourceId` without direction, so writing both
+ * into `entriesByKey` would keep whichever Gmail returned last. Opposite-direction pairs are merged
+ * into one "Traspaso propio" movement instead, independent of arrival order. Same-direction
+ * duplicates still collapse by key, and non-colliding keys stay `source + sourceId` only.
+ */
+function consolidateSelfTransfers(entries) {
+	const groups = new Map();
+	for (const entry of entries) {
+		const sourceId = entry.movement.sourceId;
+		if (typeof sourceId !== "string" || !sourceId.startsWith("banco-chile:")) continue;
+		const group = groups.get(sourceId) ?? [];
+		group.push(entry);
+		groups.set(sourceId, group);
+	}
+	const selfTransferIds = new Set();
+	for (const [sourceId, group] of groups) {
+		const directions = new Set(group.map((entry) => entry.movement.direction));
+		if (directions.has("inflow") && directions.has("outflow")) selfTransferIds.add(sourceId);
+	}
+	if (selfTransferIds.size === 0) return entries;
+
+	const emitted = new Set();
+	const consolidated = [];
+	for (const entry of entries) {
+		const sourceId = entry.movement.sourceId;
+		if (!selfTransferIds.has(sourceId)) {
+			consolidated.push(entry);
+			continue;
+		}
+		if (emitted.has(sourceId)) continue;
+		emitted.add(sourceId);
+		consolidated.push(toSelfTransferEntry(groups.get(sourceId)));
+	}
+	return consolidated;
+}
+
+function toSelfTransferEntry(group) {
+	const outflow = group.find((entry) => entry.movement.direction === "outflow") ?? group[0];
+	return {
+		...outflow,
+		movement: asSelfTransfer(outflow.movement),
+	};
+}
+
+/**
+ * A Transferencia a Terceros to the holder's own account at another bank produces only the
+ * outgoing email. The greeting names the account holder and Destino names the recipient; both
+ * stay in memory for this comparison and are never persisted. Matching requires every token of
+ * the shorter name to appear in the longer one, and at least two shared tokens, so a relative
+ * who only shares surnames stays a regular transfer.
+ */
+function markOwnAccountSelfTransfer(movement, body) {
+	if (movement.direction !== "outflow" || movement.kind !== "transfer") return movement;
+	const holder = extractAccountHolderName(body);
+	const destination = movement.counterparty;
+	if (!holder || !destination || !isOwnAccountNameMatch(holder, destination)) return movement;
+	return asSelfTransfer(movement);
+}
+
+function asSelfTransfer(movement) {
+	return {
+		...movement,
+		kind: SELF_TRANSFER_KIND,
+		direction: "outflow",
+		description: SELF_TRANSFER_LABEL,
+	};
+}
+
+function extractAccountHolderName(body) {
+	const text = normalizeEmailText(body);
+	const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
+	for (let index = 0; index < lines.length; index += 1) {
+		const line = lines[index];
+		const sameLine = line.match(
+			/^estimad[oa](?:\s*\(\s*a\s*\))?[:\s]+(.+)$/i,
+		);
+		if (sameLine?.[1] && looksLikePersonName(sameLine[1])) return cleanPersonName(sameLine[1]);
+		if (/^estimad[oa](?:\s*\(\s*a\s*\))?[:\s]*$/i.test(line)) {
+			const next = lines[index + 1];
+			if (next && looksLikePersonName(next)) return cleanPersonName(next);
+		}
+	}
+	return null;
+}
+
+function looksLikePersonName(value) {
+	const tokens = nameTokens(value);
+	return tokens.length >= 2 && tokens.length <= 8;
+}
+
+function cleanPersonName(value) {
+	return String(value).replace(/\s{2,}/g, " ").trim().slice(0, 120);
+}
+
+function nameTokens(value) {
+	return String(value ?? "")
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.toLowerCase()
+		.replace(/[^a-z0-9\s]/g, " ")
+		.trim()
+		.split(/\s+/)
+		.filter(Boolean);
+}
+
+export function isOwnAccountNameMatch(holder, destination) {
+	const holderTokens = nameTokens(holder);
+	const destinationTokens = nameTokens(destination);
+	if (holderTokens.length < 2 || destinationTokens.length < 2) return false;
+	const [shorter, longer] =
+		holderTokens.length <= destinationTokens.length
+			? [holderTokens, destinationTokens]
+			: [destinationTokens, holderTokens];
+	const longerSet = new Set(longer);
+	if (!shorter.every((token) => longerSet.has(token))) return false;
+	return shorter.length >= 2;
 }
 
 /** Deduplicated count plus at most 20 `{ subject, receivedAt }` items, newest first. */

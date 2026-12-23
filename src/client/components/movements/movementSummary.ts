@@ -3,7 +3,6 @@ import { ReviewPeriod } from "../../../shared/review-period.js";
 import type {
   FinancialPeriod,
   FinancialTransaction,
-  RecognizedExpenseKind,
 } from "../../api/types";
 import {
   getSpendingChartKindLabel,
@@ -14,6 +13,7 @@ import {
   getMovementUpdateTarget,
   normalizeLocalDateTime,
   recognizedExpenseKinds,
+  SELF_TRANSFER_KIND,
   type EditableRecognizedExpenseMovement,
   type RecognizedExpenseMovement,
 } from "./manualExpense";
@@ -29,6 +29,15 @@ export function isRecognizedExpense(transaction: FinancialTransaction) {
     typeof transaction.kind === "string" &&
     recognizedExpenseKinds.has(transaction.kind)
   );
+}
+
+export function isSelfTransfer(transaction: FinancialTransaction) {
+  return transaction.kind === SELF_TRANSFER_KIND;
+}
+
+/** Rows the activity list shows: recognized expenses plus self-transfers kept visible. */
+export function isActivityMovement(transaction: FinancialTransaction) {
+  return isRecognizedExpense(transaction) || isSelfTransfer(transaction);
 }
 
 export function selectLatestRecognizedExpense(
@@ -82,37 +91,49 @@ function getMovementCategory(category: unknown) {
     : "Sin categoría";
 }
 
+function projectActivityMovement(
+  transaction: FinancialTransaction,
+): RecognizedExpenseMovement | null {
+  if (typeof transaction.amount !== "number" || !Number.isFinite(transaction.amount)) {
+    return null;
+  }
+  const rawOccurredAt =
+    typeof transaction.occurredAt === "string" ? transaction.occurredAt : "";
+  return {
+    id: typeof transaction.id === "string" && transaction.id.trim()
+      ? transaction.id.trim()
+      : null,
+    counterparty: getRecognizedExpenseIdentity(transaction),
+    amount: transaction.amount,
+    date: formatMovementDate(transaction.occurredAt),
+    category: getMovementCategory(transaction.category),
+    description: getMovementTextField(transaction.description),
+    kind: transaction.kind as RecognizedExpenseMovement["kind"],
+    status: typeof transaction.status === "string" ? transaction.status : null,
+    source: typeof transaction.source === "string" ? transaction.source : null,
+    occurredAt: normalizeLocalDateTime(transaction.occurredAt),
+    hasTime: /\d{2}:\d{2}/.test(rawOccurredAt),
+  };
+}
+
 export function getRecognizedExpenseMovements(
   transactions: FinancialTransaction[],
 ): RecognizedExpenseMovement[] {
   return transactions.flatMap((transaction) => {
-    if (
-      !isRecognizedExpense(transaction) ||
-      typeof transaction.amount !== "number" ||
-      !Number.isFinite(transaction.amount)
-    ) {
-      return [];
-    }
-    const rawOccurredAt =
-      typeof transaction.occurredAt === "string" ? transaction.occurredAt : "";
-    return [{
-      id: typeof transaction.id === "string" && transaction.id.trim()
-        ? transaction.id.trim()
-        : null,
-      counterparty: getRecognizedExpenseIdentity(transaction),
-      amount: transaction.amount,
-      date: formatMovementDate(transaction.occurredAt),
-      category: getMovementCategory(transaction.category),
-      // The read-only detail projection: the same row, plus the fields the modal names. They
-      // come from the stored values only, so an absent field is reported as unavailable
-      // instead of being filled with a display fallback the user could mistake for data.
-      description: getMovementTextField(transaction.description),
-      kind: transaction.kind as RecognizedExpenseKind,
-      status: typeof transaction.status === "string" ? transaction.status : null,
-      source: typeof transaction.source === "string" ? transaction.source : null,
-      occurredAt: normalizeLocalDateTime(transaction.occurredAt),
-      hasTime: /\d{2}:\d{2}/.test(rawOccurredAt),
-    }];
+    if (!isRecognizedExpense(transaction)) return [];
+    const projected = projectActivityMovement(transaction);
+    return projected === null ? [] : [projected];
+  });
+}
+
+/** Activity list rows, including self-transfers that stay visible and out of spending totals. */
+export function getActivityMovements(
+  transactions: FinancialTransaction[],
+): RecognizedExpenseMovement[] {
+  return transactions.flatMap((transaction) => {
+    if (!isActivityMovement(transaction)) return [];
+    const projected = projectActivityMovement(transaction);
+    return projected === null ? [] : [projected];
   });
 }
 
@@ -160,7 +181,7 @@ function getMovementTextField(value: unknown) {
  *
  * Every exclusion is deliberate and leaves the movement with no edit affordance instead of a
  * broken one:
- * - recognized expenses only, through the same predicate the summary uses;
+ * - recognized expenses and self-transfers, so a "Traspaso propio" can be reclassified;
  * - a finite amount only, because a recognized movement with an unknown or non-finite amount is
  *   reported separately as a pending count and never itemized, so it has no row to edit;
  * - identity and date eligibility is delegated to `getMovementUpdateTarget`, which owns the
@@ -177,7 +198,7 @@ export function getEditableRecognizedExpenseMovements(
 ): EditableRecognizedExpenseMovement[] {
   return transactions.flatMap((transaction) => {
     if (
-      !isRecognizedExpense(transaction) ||
+      !isActivityMovement(transaction) ||
       typeof transaction.amount !== "number" ||
       !Number.isFinite(transaction.amount)
     ) {
@@ -197,7 +218,7 @@ export function getEditableRecognizedExpenseMovements(
       date: occurredAt.slice(0, 10),
       category: getMovementTextField(transaction.category),
       description: getMovementTextField(transaction.description),
-      kind: transaction.kind as RecognizedExpenseKind,
+      kind: transaction.kind as EditableRecognizedExpenseMovement["kind"],
       direction: "outflow",
       occurredAt,
       isManual: target.isManual,

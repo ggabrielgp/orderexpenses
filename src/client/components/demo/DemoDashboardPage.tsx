@@ -24,6 +24,7 @@ import { formatPeriodLabel } from "../movements/manualExpense";
 import { MovementsTable } from "../movements/MovementsTable";
 import {
   formatMovementDate,
+  getActivityMovements,
   getRecognizedExpenseIdentity,
   getRecognizedExpenseMovements,
   getSpendingChartDetailMovements,
@@ -102,6 +103,7 @@ export function DemoDashboardView({ data, view, onViewChange, requestedCategory,
   const transactions = getDemoTransactions(data);
   const summary = summarizeRecognizedExpenses(transactions);
   const movements = getRecognizedExpenseMovements(transactions);
+  const activityMovements = getActivityMovements(transactions);
   const detailMovements = getSpendingChartDetailMovements(transactions);
   const periodAnalytics = getPeriodAnalytics(transactions);
   const categoryRanking = getCategoryRanking(movements, summary.pendingAmountCount);
@@ -231,7 +233,7 @@ export function DemoDashboardView({ data, view, onViewChange, requestedCategory,
           /> : (
             <MovementsTable
               period={data.period}
-              movements={movements}
+              movements={activityMovements}
               pendingAmountCount={summary.pendingAmountCount}
               editableMovements={[]}
               readOnlyReason="Edición deshabilitada en la demo"

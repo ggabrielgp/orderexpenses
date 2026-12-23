@@ -140,6 +140,12 @@ export type ManualExpenseKind = "purchase" | "transfer" | "payment" | "income";
 /** Kind values that count as a recognized expense. */
 export type RecognizedExpenseKind = "purchase" | "transfer" | "payment";
 
+/** Kind used for a consolidated transfer between the user's own accounts. */
+export type SelfTransferKind = "self_transfer";
+
+/** Kinds the movements list can show, including self-transfers excluded from spending. */
+export type ActivityMovementKind = RecognizedExpenseKind | SelfTransferKind;
+
 export interface Category {
 	name: string;
 	color?: string;
@@ -262,7 +268,7 @@ export interface CreateManualExpenseRequest {
 
 export interface UpdateTransactionRequest {
 	amount: number;
-	kind: ManualExpenseKind;
+	kind: ManualExpenseKind | SelfTransferKind;
 	direction: "outflow" | "inflow";
 	counterparty: string | null;
 	description: string | null;

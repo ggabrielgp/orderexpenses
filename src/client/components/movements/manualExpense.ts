@@ -2,9 +2,11 @@ import type {
 	CreateManualExpenseRequest,
 	FinancialPeriod,
 	FinancialTransaction,
+	ActivityMovementKind,
 	ManualExpenseKind,
 	MovementUpdateTarget,
 	RecognizedExpenseKind,
+	SelfTransferKind,
 	UpdateTransactionRequest,
 } from "../../api/types";
 // @ts-expect-error The shared JavaScript review-period contract has no TypeScript declaration.
@@ -38,7 +40,7 @@ export type RecognizedExpenseMovement = {
 	 * missing field is stated as unavailable, never invented.
 	 */
 	description?: string;
-	kind?: RecognizedExpenseKind;
+	kind?: ActivityMovementKind;
 	status?: string | null;
 	source?: string | null;
 	/** Full local `YYYY-MM-DDTHH:mm:ss` when the stored value is parseable; `null` otherwise. */
@@ -49,7 +51,7 @@ export type RecognizedExpenseMovement = {
 
 export type EditableRecognizedExpenseMovement = RecognizedExpenseMovement & {
 	description: string;
-	kind: RecognizedExpenseKind;
+	kind: ActivityMovementKind;
 	direction: "outflow" | "inflow";
 	/** Full local `YYYY-MM-DDTHH:mm:ss`, already padded for the server's date-only rows. */
 	occurredAt: string;
@@ -72,7 +74,7 @@ export type ManualExpenseDraft = {
 export type MovementEditDraft = {
 	occurredAt: string;
 	amount: string;
-	kind: RecognizedExpenseKind;
+	kind: ActivityMovementKind;
 	direction: "outflow" | "inflow";
 	category: string;
 	counterparty: string;
@@ -89,6 +91,14 @@ export type ManualExpenseCreationFeedback = {
 };
 
 export const recognizedExpenseKinds = new Set(["purchase", "transfer", "payment"]);
+export const SELF_TRANSFER_KIND: SelfTransferKind = "self_transfer";
+export const SELF_TRANSFER_LABEL = "Traspaso propio";
+export const editableMovementKinds = new Set<ActivityMovementKind>([
+	"purchase",
+	"transfer",
+	"payment",
+	SELF_TRANSFER_KIND,
+]);
 const manualExpenseKinds = new Set<ManualExpenseKind>([
 	"purchase",
 	"transfer",
@@ -302,8 +312,8 @@ export function createMovementUpdatePayload(
 	if (amount === null || amount <= 0) {
 		throw new TypeError("Movement amount must be a positive CLP amount.");
 	}
-	if (!recognizedExpenseKinds.has(draft.kind)) {
-		throw new TypeError("Movement kind must be purchase, transfer, or payment.");
+	if (!editableMovementKinds.has(draft.kind)) {
+		throw new TypeError("Movement kind must be purchase, transfer, payment, or self_transfer.");
 	}
 	const category = draft.category.trim();
 	if (category && !categoryNames.includes(category)) {
