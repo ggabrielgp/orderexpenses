@@ -50,7 +50,7 @@
 	left: 0;
 	display: block;
 	width: 390px;
-	height: calc(var(--live-height) + 2px);
+	height: var(--live-height);
 	max-width: none;
 	border: 0;
 	background: var(--marketing-canvas, #f6f5f2);
@@ -62,12 +62,13 @@
 /* Float the home indicator over the bottom tabbar padding so the live screen reaches the bezel with no gap. */
 .landing-phone .landing-phone-home {
 	position: absolute;
-	bottom: 6px;
+	bottom: 4px;
 	left: 50%;
 	z-index: 3;
 	margin: 0;
 	transform: translateX(-50%);
 	pointer-events: none;
+	opacity: 0.55;
 }
 
 /* The text alternative is for assistive technology only. */

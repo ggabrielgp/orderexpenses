@@ -172,7 +172,8 @@ test("React loads only the session before gating financial data and never auto-s
 		readFile(new URL("../src/client/pages/DashboardPage.tsx", import.meta.url), "utf8"),
 	]);
 
-	assert.match(app, /<DashboardRoute\s*\/>/);
+	assert.match(app, /lazy\(/);
+	assert.match(app, /DashboardRoute/);
 	assert.match(dashboardRoute, /getSessionProfile\(controller\.signal\)/);
 	assert.doesNotMatch(dashboardRoute, /getGmailStatus|syncGmail|\/api\/gmail\/sync|gmail"\) !== "connected"/);
 	assert.match(dashboardRoute, /No se pudo cargar la cuenta/);
@@ -204,12 +205,10 @@ test("the React root composes the bounded landing header and hero with its sessi
 	assert.match(app, /window\.location\.pathname\s*===\s*"\/"/);
 	assert.match(app, /<LandingPage\s*\/>/);
 	assert.match(page, /<LandingHeader\s+session=\{session\}\s*\/>/);
-	assert.match(page, /<LandingHero\s+data=\{previewData\}\s+previewError=\{previewError\}\s*\/>/);
+	assert.match(page, /<LandingHero\s*\/>/);
 	assert.match(page, /<LandingTourSection\s*\/>/);
-	assert.equal((page.match(/loadDemoDashboardData\(controller\.signal\)/g) ?? []).length, 1);
-	assert.match(page, /if \(!controller\.signal\.aborted\) setPreviewData\(data\)/);
-	assert.match(page, /if \(!controller\.signal\.aborted\)\s*\{\s*setPreviewError\("No pudimos cargar los datos de ejemplo\. Puedes abrir la demo\."\)/);
-	assert.match(page, /return \(\) => controller\.abort\(\)/);
+	assert.match(page, /<LandingFinalCta\s*\/>/);
+	assert.doesNotMatch(page, /loadDemoDashboardData/);
 	assert.match(header, /href=\{isAuthenticated \? "\/app" : getGoogleLoginUrl\(\)\}/);
 	assert.match(header, /Ir al dashboard/);
 	assert.match(header, /<AccountMenu profile=\{profile\} gmailConnected=\{session\?\.gmail\?\.connected \?\? false\}>/);
@@ -239,8 +238,8 @@ test("the React landing composes accessible problem and product sections with re
 	assert.match(page, /<LandingProductSection\s*\/>/);
 	assert.match(problem, /<section[^>]*\bid="problema"[^>]*aria-labelledby="problem-title"/);
 	assert.match(problem, /<RevealOnScroll/);
-	assert.match(problem, /Información dispersa/);
-	assert.match(problem, /Difícil de corregir/);
+	assert.match(problem, /Correo Banco de Chile/);
+	assert.match(problem, /Medidor del mes/);
 	assert.match(product, /<section[^>]*\bid="producto"[^>]*aria-labelledby="product-title"/);
 	assert.match(product, /<RevealOnScroll/);
 	assert.match(product, /Sincronización por ciclo/);
@@ -300,7 +299,7 @@ test("the React landing composes the single data and privacy section and footer 
 	// The data map is the single privacy section (#seguridad) between how-it-works and the FAQ; the FAQ closes the page.
 	assert.doesNotMatch(page, /LandingSecuritySection/);
 	await assert.rejects(readFile(new URL("../src/client/components/landing/LandingSecuritySection.tsx", import.meta.url), "utf8"), { code: "ENOENT" });
-	assert.match(page, /<LandingHowItWorksSection\s*\/>\s*<LandingDataMapSection\s*\/>\s*<LandingFaqSection\s*\/>\s*<\/main>\s*<LandingFooter\s*\/>/);
+	assert.match(page, /<LandingHowItWorksSection\s*\/>\s*<LandingDataMapSection\s*\/>\s*<LandingFaqSection\s*\/>\s*<LandingFinalCta\s*\/>\s*<\/main>\s*<LandingFooter\s*\/>/);
 	assert.equal((header.match(/href="#seguridad"/g) ?? []).length, 1);
 	assert.match(header, /href="#seguridad">Privacidad<\/a>/);
 	assert.doesNotMatch(header, />Seguridad<\/a>/);

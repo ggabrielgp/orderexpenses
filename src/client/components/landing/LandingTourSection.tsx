@@ -71,7 +71,7 @@ export function LandingTourSection() {
 					<h2 id="landing-tour-title">Un ciclo. Cada gasto en su lugar.</h2>
 					<p>Mira tu medidor del mes en cada estado (En ritmo, Ajustado y Vas rápido), cómo se reparte tu gasto y tus movimientos.</p>
 				</header>
-				<p className="landing-tour-notice">Estas son pantallas reales de la demo, con datos de ejemplo: aquí no se pueden usar. Abre la demo para explorarlas.</p>
+				<p className="landing-tour-notice">Estas son pantallas reales de la demo, con datos de ejemplo. Ábrela para recorrer el medidor, los gráficos y tus movimientos.</p>
 				<LandingTourSlider labels={tourLabels}>
 					{TOUR_SCREENS.map((screen) => <TourPhone key={screen.workflow} screen={screen} />)}
 				</LandingTourSlider>

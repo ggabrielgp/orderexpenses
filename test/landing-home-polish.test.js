@@ -29,19 +29,20 @@ after(async () => { await vite?.close(); if (scratch) await rm(scratch, { recurs
 
 test("hero explains the manual period sync and offers an account-free demo", () => {
 	const html = render("LandingHero", { data });
-	assert.match(html, /<h1[^>]*><span>Tus comprobantes, convertidos/);
-	assert.ok(html.includes("en un resumen claro."));
-	assert.ok(html.includes("Elige tu ciclo de gastos y sincroniza"));
+	assert.match(html, /<h1[^>]*id="hero-title"/);
+	assert.ok(html.includes("Tus comprobantes,"));
+	assert.ok(html.includes("en un medidor del mes."));
+	assert.ok(html.includes("Lee los avisos de Banco de Chile en tu Gmail"));
 	assert.match(html, /Tu ciclo de gastos, más claro/);
-	assert.match(html, /medidor del mes/);
+	assert.match(html, /medidor/);
 	assert.match(html, /href="\/app\/demo"[^>]*>Probar demo<\/a>/);
 	assert.match(html, /Sin conectar tu cuenta/);
 	assert.doesNotMatch(html, /sin mover un dedo|automáticamente/);
 	assert.match(html, /href="\/app"[^>]*>Comenzar ahora/);
 	assert.doesNotMatch(html, /\/auth\/google/);
-	assert.match(html, /Vista ilustrativa · datos de ejemplo/);
-	assert.match(html, /<iframe[^>]*src="\/app\/demo\?preview=summary&amp;scenario=tight"/);
-	assert.match(html, /landing-phone/);
+	assert.match(html, /Ejemplo interactivo · datos sintéticos/);
+	assert.match(html, /hero-gauge-preview/);
+	assert.doesNotMatch(html, /<iframe/);
 });
 
 test("product and exactly three process steps promise available editing only", () => {
@@ -69,7 +70,7 @@ test("the FAQ distinguishes broad consent, filtered consultation, persistence an
 test("gallery has one visible notice and preserves all five inert, non-focusable demo screens", () => {
 	const html = render("LandingTourSection");
 	assert.equal((html.match(/class="landing-tour-notice"/g) ?? []).length, 1);
-	assert.match(html, /Estas son pantallas reales de la demo, con datos de ejemplo: aquí no se pueden usar\./);
+	assert.match(html, /Estas son pantallas reales de la demo, con datos de ejemplo\. Ábrela para recorrer el medidor, los gráficos y tus movimientos\./);
 	assert.equal((html.match(/data-workflow=/g) ?? []).length, 5);
 	assert.equal((html.match(/class="landing-phone-live-viewport" inert=""/g) ?? []).length, 5);
 	assert.equal((html.match(/<iframe\b[^>]*tabindex="-1"[^>]*aria-hidden="true"/g) ?? []).length, 5);

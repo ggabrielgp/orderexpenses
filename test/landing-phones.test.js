@@ -31,37 +31,23 @@ const attr = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1]?.
 const hero = (props = { data }) => renderToStaticMarkup(React.createElement(Hero, props));
 const tour = () => renderToStaticMarkup(React.createElement(Tour, {}));
 
-test("hero phone embeds the real demo summary on Ajustado, eager, with the accessibility contract", () => {
+test("hero uses a native interactive gauge instead of an embedded demo phone", () => {
 	const html = hero();
-	const frames = iframes(html);
-	assert.equal(frames.length, 1);
-	const [frame] = frames;
-	assert.equal(attr(frame, "src"), attr(frame, "data-src"), "the eager phone loads at once");
-	const url = new URL(attr(frame, "src"), "http://localhost");
-	assert.equal(url.pathname, "/app/demo");
-	assert.deepEqual(preview.parseDemoPreview(url.search), { view: "summary", scenario: "tight", focus: "top" });
-	assert.equal(attr(frame, "loading"), "eager");
-	assert.equal(attr(frame, "tabindex"), "-1");
-	assert.equal(attr(frame, "aria-hidden"), "true");
-	assert.ok((attr(frame, "title") ?? "").length > 10, "iframe has a title");
-	assert.equal(attr(frame, "width"), "390");
-	assert.ok(Number(attr(frame, "height")) > 600, "reserved height");
-	// Hidden from keyboard and pointer by the wrapper as well; the text alternative stays outside it.
-	assert.match(html, /<div class="landing-phone-live-viewport" inert="">\s*<iframe/);
-	const alt = html.match(/<p class="landing-phone-live-alt">([^<]+)<\/p>/)?.[1] ?? "";
-	assert.match(alt, /Ajustado/);
-	assert.match(alt, /Datos de ejemplo|solo lectura/i);
-	assert.ok(html.indexOf("landing-phone-live-alt") < html.indexOf('class="landing-phone-live-viewport"'));
-	// The phone chrome and the page-level caption/cards stay (S1, S16).
-	for (const name of ["landing-phone", "landing-phone-island", "landing-phone-home", "landing-connected", "landing-budget", "landing-sync-note"]) assert.ok(html.includes(name), name);
-	assert.match(html, /Vista ilustrativa · datos de ejemplo/);
-	assert.doesNotMatch(html, /landing-dashboard-preview|react-pace-gauge|landing-stage-topbar/);
+	assert.equal(iframes(html).length, 0);
+	assert.match(html, /hero-gauge-preview/);
+	assert.match(html, /role="tablist"/);
+	assert.match(html, /aria-live="polite"/);
+	assert.match(html, /Gmail · Solo lectura/);
+	assert.match(html, /En memoria · 0 gastos guardados/);
+	assert.match(html, /Ejemplo interactivo · datos sintéticos/);
+	assert.doesNotMatch(html, /landing-dashboard-preview|react-pace-gauge|landing-stage-topbar|<iframe/);
 });
 
-test("the hero no longer depends on the example fixture to show its phone", () => {
-	for (const props of [{ data: null }, { data: null, previewError: "No pudimos cargar los datos de ejemplo. Puedes abrir la demo." }]) {
+test("the hero no longer depends on the example fixture to show its gauge", () => {
+	for (const props of [{}, { data: null }, { data: null, previewError: "No pudimos cargar los datos de ejemplo. Puedes abrir la demo." }]) {
 		const html = hero(props);
-		assert.equal(iframes(html).length, 1);
+		assert.equal(iframes(html).length, 0);
+		assert.match(html, /Te quedan/);
 		assert.doesNotMatch(html, /Cargando datos de ejemplo/);
 	}
 });
@@ -100,14 +86,14 @@ test("tour phones are five different lazy-loaded previews of the real demo", () 
 	assert.match(html, /href="\/app\/demo"/);
 });
 
-test("the whole landing loads one iframe eagerly and the rest lazily, with unique ids", () => {
+test("the whole landing loads tour iframes lazily, with unique ids", () => {
 	const html = renderToStaticMarkup(React.createElement(Page));
 	const frames = iframes(html);
-	assert.equal(frames.length, 6);
-	assert.equal(frames.filter((frame) => attr(frame, "loading") === "eager").length, 1);
+	assert.equal(frames.length, 5);
+	assert.equal(frames.filter((frame) => attr(frame, "loading") === "eager").length, 0);
 	assert.equal(frames.filter((frame) => attr(frame, "loading") === "lazy").length, 5);
-	assert.equal(frames.filter((frame) => attr(frame, "src") !== undefined).length, 1, "only the hero phone has a src at first");
-	assert.equal(new Set(frames.map((frame) => attr(frame, "data-src"))).size, 6, "six different screens");
+	assert.equal(frames.filter((frame) => attr(frame, "src") !== undefined).length, 0, "tour phones wait until their section is near");
+	assert.equal(new Set(frames.map((frame) => attr(frame, "data-src"))).size, 5, "five different tour screens");
 	const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
 	assert.equal(ids.length, new Set(ids).size);
 	assert.match(html, /href="\/app"[^>]*>Comenzar ahora/);
@@ -142,14 +128,11 @@ test("the hand-built mock markup and its CSS are gone", async () => {
 	assert.doesNotMatch(tourSource, /ExpenseFormPreview|CycleCalendar|MovementsTableView|demo-data/);
 });
 
-test("mobile hero badges float over the iPhone instead of stacking statically below it", async () => {
+test("mobile hero shows the compact gauge and hides the desktop preview card", async () => {
 	const css = await read("src/client/components/landing/landing-hero-stage.css");
-	const mobileBlock = css.match(/@media\s*\(width\s*<\s*1024px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
-	assert.ok(mobileBlock.length > 0, "expected @media (width < 1024px) block");
-	assert.match(mobileBlock, /\.landing-page \.landing-stage \.landing-info-card\s*\{[^}]*position:\s*absolute/);
-	assert.match(mobileBlock, /\.landing-page \.landing-stage \.landing-info-card\s*\{[^}]*z-index:\s*3/);
-	assert.doesNotMatch(mobileBlock, /position:\s*static/);
-	assert.doesNotMatch(mobileBlock, /animation:\s*none/);
+	assert.match(css, /\.landing-page \.landing-hero-gauge-mobile\s*\{[^}]*display:\s*none/);
+	assert.match(css, /@media\s*\(width\s*<\s*900px\)[\s\S]*\.landing-page \.landing-hero-gauge-mobile\s*\{[^}]*display:\s*block/);
+	assert.match(css, /@media\s*\(width\s*<\s*900px\)[\s\S]*\.landing-page \.landing-stage-reveal[\s\S]*display:\s*none/);
 });
 
 test("DemoDashboardView renders the central + tabbar button in previewMode and omits it in standalone demo", () => {
@@ -182,7 +165,7 @@ test("preview mode CSS locks pointer events inside the iframe and keeps the bott
 	assert.match(demoPreviewCss, /body:has\(\[data-demo-preview\]\)[\s\S]*?overflow:\s*hidden\s*!important/);
 	assert.match(demoPreviewCss, /body:has\(\[data-demo-preview\]\)[\s\S]*?pointer-events:\s*none\s*!important/);
 	assert.match(demoPreviewCss, /touch-action:\s*none/);
-	assert.match(demoPreviewCss, /\.react-mobile-tabbar\s*\{[^}]*bottom:\s*-2px/);
+	assert.match(demoPreviewCss, /\.react-mobile-tabbar\s*\{[^}]*bottom:\s*0/);
 
 	const liveCss = await read("src/client/components/landing/landing-phone-live.css");
 	assert.match(liveCss, /\.landing-phone-live-viewport\s*\{[^}]*pointer-events:\s*none/);

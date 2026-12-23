@@ -41,7 +41,7 @@ test("S3: the section is the single privacy section (#seguridad), between Cómo 
 test("S8: the dark card lists what does not stay on our server", () => {
 	const yours = card("yours");
 	assert.ok(yours, "dark card rendered");
-	assert.match(yours, /Se queda contigo/);
+	assert.match(yours, /En tu navegador y memoria/);
 	assert.match(yours, /<h3[^>]*>Esto no queda guardado en nuestro servidor<\/h3>/);
 	assert.deepEqual(items(yours), ["Los gastos de tu banco", "Tus correos", "Tu ingreso", "Tu saldo", "Lo que te queda"]);
 	const text = plain(yours);
@@ -52,6 +52,7 @@ test("S8: the dark card lists what does not stay on our server", () => {
 test("S8: the light card lists exactly what we keep, with the amount caveats", () => {
 	const ours = card("ours");
 	assert.ok(ours, "light card rendered");
+	assert.match(ours, /Solo tus ajustes mínimos/);
 	assert.match(ours, /<h3[^>]*>Solo tus ajustes, para no pedírtelos otra vez<\/h3>/);
 	assert.deepEqual(items(ours), [
 		"Tus categorías y reglas",
@@ -79,8 +80,9 @@ test("S8: icons are decorative and the entrance runs once, only when visible and
 	assert.match(motion, /\.is-visible \.landing-data-map-card li\s*\{[^}]*animation:/);
 	assert.match(motion, /\.is-visible \.landing-data-map-card li svg path\s*\{[^}]*animation:/);
 	// Light theme: "Se queda contigo" is a soft calm tint, not a dark block; the dark theme keeps the anchor surface.
-	assert.match(css, /^\.landing-data-map-card-yours \{[^}]*background: var\(--state-calm-soft\)/m, "light card uses the calm tint");
+	assert.match(css, /^\.landing-data-map-card-yours \{[^}]*background: #e7f6f2/m, "light card uses a verified calm tint");
 	assert.doesNotMatch(css.match(/^\.landing-data-map-card-yours \{[^}]*\}/m)?.[0] ?? "", /--anchor-background/);
-	assert.match(css, /:root\[data-theme="dark"\] \.landing-data-map-card-yours \{[^}]*background: var\(--anchor-background\)/, "dark card keeps the anchor surface");
-	assert.match(css, /@media \(prefers-color-scheme: dark\)[\s\S]*:root:not\(\[data-theme="light"\]\) \.landing-data-map-card-yours \{[^}]*background: var\(--anchor-background\)/, "system dark keeps the anchor surface");
+	assert.match(css, /:root\[data-theme="dark"\] \.landing-data-map-card-yours \{[^}]*background: #16352f/, "dark card keeps a verified memory-lane surface");
+	assert.match(css, /@media \(prefers-color-scheme: dark\)[\s\S]*:root:not\(\[data-theme="light"\]\) \.landing-data-map-card-yours \{[^}]*background: #16352f/, "system dark keeps the memory-lane surface");
+	assert.match(css, /\.landing-data-map-lane/);
 });

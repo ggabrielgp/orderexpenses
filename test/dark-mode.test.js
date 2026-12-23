@@ -180,7 +180,8 @@ test("dark-mode.css loads last and defines dark palette aligned with brand ident
 	assert.match(css, /dialog\.cycle-dialog \.cycle-body/);
 	assert.match(css, /dialog\.cycle-dialog \.cycle-actions \.cycle-btn-primary/);
 	assert.match(css, /#edit-movement-occurred-at/);
-	assert.match(css, /\.landing-connected \.landing-info-icon/);
+	assert.match(css, /#4fd1be/);
+	assert.match(css, /#166b5f/);
 	assert.doesNotMatch(css, /:root\[data-theme="dark"\]\s+\.onboarding-connect-cta\s*(?:,|\{|:hover)/);
 	assert.match(css, /:root\[data-theme="dark"\]\s+\.onboarding-connect\s+\.onboarding-connect-cta\s+\.button:not\(:disabled\)/);
 	assert.match(css, /:root\[data-theme="dark"\]\s+\.onboarding-connect-steps\s+li\[aria-current="step"\]\s+b/);

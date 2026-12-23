@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Modernized the public landing: lazy-loaded dashboard entry, interactive synthetic month gauge, Gmail-to-gauge bento, two-lane privacy diagram, and a closing capsule CTA.
+
 ### Added
 - Open-source repository standards: MIT `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, `.editorconfig`, `.nvmrc`, GitHub Actions CI, Dependabot, and issue/PR templates.
 - Sender-based Gmail email discovery for Banco de Chile notifications with exclusions for statements and credit card payments.

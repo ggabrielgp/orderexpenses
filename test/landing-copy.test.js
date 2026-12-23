@@ -32,7 +32,7 @@ test("vocabulary: the range is 'ciclo de gastos' / 'ciclo', never 'período'", (
 		assert.doesNotMatch(source, /["'`>][^"'`<]*\bper[ií]odos?\b/i, `${name} has período in copy`);
 	}
 	assert.match(text, /Tu ciclo de gastos, más claro/);
-	assert.match(text, /Elige tu ciclo de gastos y sincroniza/);
+	assert.match(text, /Lee los avisos de Banco de Chile en tu Gmail/);
 	assert.match(text, /Un ciclo\. Cada gasto en su lugar\./);
 });
 

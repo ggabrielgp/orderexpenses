@@ -25,7 +25,7 @@ export function RevealOnScroll({ children, className = "" }: RevealOnScrollProps
 				setIsVisible(true);
 				observer.disconnect();
 			},
-			{ threshold: 0.15 },
+			{ threshold: 0.05 },
 		);
 		const element = elementRef.current;
 		if (element) observer.observe(element);

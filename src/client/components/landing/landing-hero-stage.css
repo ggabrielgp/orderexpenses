@@ -1,85 +1,119 @@
 /*
- * Hero stage (S25). The phone shows the real app, and the floating info cards sit cleanly over its edges:
- * under 1024px they float compactly over the centered phone (top-left, mid-right, bottom-left above the
- * tabbar) while keeping the gentle float animation; from 1024px they flank the handset edges. Scoped to
- * `.landing-stage`; styles.css still owns the card look and reduced-motion pause.
+ * Hero stage v2. Desktop keeps a straightened preview card with the interactive gauge.
+ * Mobile hides that card and shows the compact bubble gauge in the copy column.
  */
-.landing-page .landing-stage .landing-info-card {
+.landing-page .landing-hero h1 {
+	font-size: clamp(2rem, 4.4vw, 3.15rem);
+	line-height: 1.08;
+}
+
+.landing-page .landing-hero-preview-card {
+	position: relative;
+	width: min(100%, 380px);
+	margin: 0 auto;
+	border: 1px solid rgb(255 255 255 / 0.7);
+	border-radius: 32px;
+	background: rgb(255 255 255 / 0.86);
 	box-shadow:
-		0 14px 32px rgb(19 27 46 / 0.16),
-		0 4px 12px rgb(19 27 46 / 0.1),
-		0 0 0 1px rgb(19 27 46 / 0.05);
+		0 1px 0 rgb(255 255 255 / 0.8) inset,
+		0 24px 48px rgb(19 27 46 / 0.1);
+	overflow: hidden;
 }
 
-@media (width < 1024px) {
-	.landing-page .landing-stage {
-		position: relative;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		justify-items: center;
-		max-width: 396px;
-		padding: 8px 0 0;
+.landing-page .landing-hero-privacy-chips {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	margin: 16px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.landing-page .landing-hero-privacy-chip {
+	padding: 7px 12px;
+	border: 1px solid rgb(255 255 255 / 0.65);
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.78);
+	color: var(--marketing-ink);
+	font-size: 0.75rem;
+	font-weight: 650;
+	box-shadow: 0 1px 0 rgb(255 255 255 / 0.7) inset;
+}
+
+.landing-page .landing-hero-gauge-mobile {
+	display: none;
+}
+
+.landing-page .landing-stage {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	justify-items: center;
+	max-width: 420px;
+	padding: 8px 0 0;
+	rotate: 0deg;
+}
+
+@media (min-width: 640px) {
+	.landing-page .landing-hero h1 { font-size: clamp(2.2rem, 4vw, 3.15rem); }
+	.landing-page .landing-stage { display: grid; }
+	.landing-page .landing-hero .landing-phone { rotate: 0deg; margin-right: 0; }
+}
+
+.landing-page .landing-stage::before {
+	inset: 24px 8% 80px;
+	background: radial-gradient(ellipse, rgb(11 122 107 / 0.16), transparent 70%);
+}
+
+@media (width < 900px) {
+	.landing-page .landing-hero-gauge-mobile {
+		display: block;
+		margin-top: 20px;
+		border: 1px solid rgb(255 255 255 / 0.7);
+		border-radius: 28px;
+		background: rgb(255 255 255 / 0.9);
+		box-shadow:
+			0 1px 0 rgb(255 255 255 / 0.8) inset,
+			0 16px 32px rgb(19 27 46 / 0.08);
 	}
 
-	.landing-page .landing-stage .landing-phone {
-		margin: 0 auto;
+	.landing-page .landing-stage-reveal,
+	.landing-page .landing-hero .landing-stage {
+		display: none;
+	}
+
+	.landing-page .landing-hero-actions {
+		margin-top: 20px;
+	}
+
+	.landing-page .landing-hero-facts {
+		margin-top: 24px;
+	}
+}
+
+@media (width >= 900px) {
+	.landing-page .landing-hero-gauge-mobile {
+		display: none;
+	}
+
+	.landing-page .landing-hero .landing-phone {
 		rotate: 0deg;
-	}
-
-	.landing-page .landing-stage .landing-info-card {
-		position: absolute;
-		z-index: 3;
-		grid-area: auto;
-		gap: 8px;
-		width: auto;
-		max-width: min(172px, calc(100% - 12px));
-		min-height: 50px;
-		margin: 0;
-		padding: 8px 10px;
-		border-radius: 14px;
-	}
-
-	.landing-page .landing-stage .landing-info-icon {
-		width: 28px;
-		height: 28px;
-		border-radius: 9px;
-		font-size: 17px;
-	}
-
-	.landing-page .landing-stage .landing-connected {
-		top: 18px;
-		right: auto;
-		bottom: auto;
-		left: 0;
-		max-width: 136px;
-	}
-
-	.landing-page .landing-stage .landing-budget {
-		top: 56%;
-		right: 0;
-		bottom: auto;
-		left: auto;
-		max-width: 168px;
-	}
-
-	.landing-page .landing-stage .landing-sync-note {
-		top: auto;
-		right: auto;
-		bottom: 112px;
-		left: 0;
-		max-width: 164px;
-	}
-
-	.landing-page .landing-stage .landing-stage-caption {
-		grid-row: 2;
-		margin-top: 0;
+		margin-right: 0;
+		margin-left: auto;
 	}
 }
 
-@media (width >= 1024px) {
-	.landing-page .landing-stage .landing-connected,
-	.landing-page .landing-stage .landing-sync-note { right: calc(84px + 328px - 18px); }
-	.landing-page .landing-stage .landing-connected { top: 4px; }
-	.landing-page .landing-stage .landing-sync-note { top: 650px; }
-	.landing-page .landing-stage .landing-budget { right: -20px; width: 160px; }
+:root[data-theme="dark"] .landing-page .landing-hero-preview-card,
+:root[data-theme="dark"] .landing-page .landing-hero-gauge-mobile {
+	border-color: rgb(220 227 238 / 0.12);
+	background: #161e2e;
+	box-shadow:
+		0 1px 0 rgb(220 227 238 / 0.08) inset,
+		0 24px 48px rgb(0 0 0 / 0.36);
+}
+
+:root[data-theme="dark"] .landing-page .landing-hero-privacy-chip {
+	border-color: rgb(220 227 238 / 0.14);
+	background: #1d273b;
+	color: #dce3ee;
 }

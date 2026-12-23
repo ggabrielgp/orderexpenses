@@ -40,11 +40,11 @@ test("the landing phones ask the real demo for the month gauge, never the old le
   const data = demo.createDemoDashboardData(fixture, new Date(2026, 4, 10, 12));
   const heroMarkup = renderToStaticMarkup(React.createElement(hero.LandingHero, { data }));
   const tourMarkup = renderToStaticMarkup(React.createElement(tour.LandingTourSection, {}));
-  for (const markup of [heroMarkup, tourMarkup]) {
-    assert.doesNotMatch(markup, /react-dashboard-lead|react-lead-|Al límite|En peligro/);
-    // The text alternative names the state the phone shows, with the app's own words.
-    assert.match(markup, /landing-phone-live-alt[^>]*>[^<]*(?:En ritmo|Ajustado|Vas rápido)/);
-  }
+  assert.match(heroMarkup, /hero-gauge-preview/);
+  assert.match(heroMarkup, /En ritmo/);
+  assert.doesNotMatch(heroMarkup, /react-dashboard-lead|react-lead-|Al límite|En peligro|<iframe/);
+  assert.doesNotMatch(tourMarkup, /react-dashboard-lead|react-lead-|Al límite|En peligro/);
+  assert.match(tourMarkup, /landing-phone-live-alt[^>]*>[^<]*(?:En ritmo|Ajustado|Vas rápido)/);
   const states = [...tourMarkup.matchAll(/<iframe[^>]*src="([^"]+)"/g)].map((match) => preview.parseDemoPreview(new URL(match[1].replaceAll("&amp;", "&"), "http://x").search));
   assert.ok(states.some((item) => item.view === "summary" && item.scenario === "calm"));
   assert.ok(states.some((item) => item.view === "summary" && item.scenario === "over"));
@@ -52,21 +52,18 @@ test("the landing phones ask the real demo for the month gauge, never the old le
   assert.doesNotMatch(source, /DashboardLeadView|DashboardPaceGauge|getDashboardPace/);
 });
 
-test("the hero phone opens on Ajustado, as the demo does, whatever day it renders on", async (t) => {
-  const [demo, hero, , preview] = await modules(t);
-  // Different clocks, same data: the embedded demo reads the scenario, not the clock, so the state never changes.
+test("the hero gauge opens on En ritmo from local synthetic data, whatever day it renders on", async (t) => {
+  const [demo, hero] = await modules(t);
   for (const now of [new Date(2026, 4, 10, 12), new Date(2026, 4, 30, 12), new Date(2026, 5, 20, 12)]) {
-    const data = demo.createDemoDashboardData(fixture, now);
-    const markup = renderToStaticMarkup(React.createElement(hero.LandingHero, { data }));
-    const src = markup.match(/<iframe[^>]*src="([^"]+)"/)?.[1].replaceAll("&amp;", "&");
-    assert.deepEqual(preview.parseDemoPreview(new URL(src, "http://x").search), { view: "summary", scenario: "tight", focus: "top" });
-    const alt = markup.match(/<p class="landing-phone-live-alt">([^<]+)<\/p>/)?.[1] ?? "";
-    assert.match(alt, /estado Ajustado/);
-    assert.doesNotMatch(alt, /Vas rápido|En ritmo/);
+    demo.createDemoDashboardData(fixture, now);
+    const markup = renderToStaticMarkup(React.createElement(hero.LandingHero));
+    assert.match(markup, /data-scenario="calm"/);
+    assert.match(markup, /aria-selected="true"[^>]*>En ritmo</);
+    assert.doesNotMatch(markup, /<iframe/);
   }
   const source = await read("components/landing/LandingHero.tsx");
-  assert.match(source, /scenario="tight"/);
-  assert.doesNotMatch(source, /todayInSantiago/);
+  assert.match(source, /DEFAULT_HERO_GAUGE_SCENARIO/);
+  assert.doesNotMatch(source, /todayInSantiago|LandingPhoneScreen/);
 });
 
 test("landing CTAs and accents resolve to ink/brand tokens, not cobalt", async () => {
