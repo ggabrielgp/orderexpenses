@@ -74,6 +74,212 @@ export function parseBancoChileEmail(rawInput, options = {}) {
 	};
 }
 
+export function parseBciIncomingEmail(rawInput, options = {}) {
+	return parseIncomingInterbankEmail(rawInput, options, BCI_INFLOW_BANK);
+}
+
+export function parseFalabellaIncomingEmail(rawInput, options = {}) {
+	return parseIncomingInterbankEmail(rawInput, options, FALABELLA_INFLOW_BANK);
+}
+
+const BCI_INFLOW_BANK = {
+	sourceIdPrefix: "bci",
+	isIncoming: isBciIncomingTransfer,
+	isOutgoing: isBciOutgoingTransfer,
+	extractCounterparty: extractBciIncomingCounterparty,
+	extractAmount: extractBciIncomingAmount,
+};
+
+const FALABELLA_INFLOW_BANK = {
+	sourceIdPrefix: "falabella",
+	isIncoming: isFalabellaIncomingTransfer,
+	isOutgoing: isFalabellaOutgoingTransfer,
+	extractCounterparty: extractFalabellaIncomingCounterparty,
+	extractAmount: extractFalabellaIncomingAmount,
+};
+
+/**
+ * Incoming notices from other banks become income/inflow. Outgoing transfers,
+ * purchases, statements, and unrelated mail from those senders are skipped so
+ * they never inflate spending or the unrecognized-email notice.
+ */
+function parseIncomingInterbankEmail(rawInput, options, bank) {
+	const raw = String(rawInput == null ? "" : rawInput);
+	const subject = normalizeEmailText(
+		options.subject == null ? "" : options.subject,
+	);
+	const text = normalizeEmailText(raw);
+	const combined = `${subject}\n${text}`;
+
+	if (isExcludedBankNotice(combined) || bank.isOutgoing(combined) || !bank.isIncoming(combined)) {
+		return skippedBankEmail();
+	}
+
+	const amount = bank.extractAmount(text) ?? extractAmount(text);
+	const occurredAt = extractDate(text);
+	const counterparty = bank.extractCounterparty(text);
+	const kind = "income";
+	const direction = "inflow";
+	const description = interbankDescription(text, counterparty, kind, bank);
+	const extractedSourceId = extractInterbankTransactionId(text, bank.sourceIdPrefix);
+	const sourceId = extractedSourceId || stableSourceId(`${subject}\n${text}`);
+
+	const missing = [];
+	if (amount == null) missing.push("amount");
+	if (occurredAt == null) missing.push("occurredAt");
+
+	const confidence = Math.max(
+		0.2,
+		1 - missing.length * 0.22 - (counterparty ? 0 : 0.12),
+	);
+
+	return {
+		source: "manual_email_paste",
+		sourceId,
+		occurredAt,
+		amount,
+		currency: "CLP",
+		direction,
+		kind,
+		counterparty,
+		description,
+		category: null,
+		confidence: Number(confidence.toFixed(2)),
+		status: missing.length === 0 ? "detected" : "needs_review",
+		rawPreview: redactSensitive(
+			subject ? `Asunto: ${subject}\n${text}` : text,
+		).slice(0, 600),
+		missing,
+		skipped: false,
+	};
+}
+
+function skippedBankEmail() {
+	return {
+		skipped: true,
+		amount: null,
+		kind: "unknown",
+		direction: "outflow",
+		sourceId: null,
+		occurredAt: null,
+		counterparty: null,
+		description: null,
+		category: null,
+		currency: "CLP",
+		confidence: 0,
+		status: "skipped",
+		rawPreview: null,
+		missing: [],
+	};
+}
+
+function isExcludedBankNotice(text) {
+	return /cartola|estado de cuenta|pago de tarjeta de cr[eé]dito/i.test(text);
+}
+
+function isBciIncomingTransfer(text) {
+	return /has recibido[\s\S]{0,80}transferencia|monto recibido|transferencia de fondos de\s+.+?\s+hacia tu cuenta|transferencia recibida/i.test(
+		text,
+	);
+}
+
+function isBciOutgoingTransfer(text) {
+	if (isBciIncomingTransfer(text)) return false;
+	return /realizaste una transferencia|monto transferido|has realizado una transferencia|transferencia enviada/i.test(
+		text,
+	);
+}
+
+function isFalabellaIncomingTransfer(text) {
+	return /transferencia(?: de fondos)? recibida|ha (?:realizado|instru[ií]do) una transferencia(?: de fondos)? a (?:tu|su) cuenta|te han transferido|recibiste[\s\S]{0,40}transferencia/i.test(
+		text,
+	);
+}
+
+function interbankDescription(text, counterparty, kind, bank) {
+	const description = extractDescription(text, counterparty, kind);
+	if (bank.sourceIdPrefix === "bci" && isBlankTransferMessage(description)) {
+		return counterparty ? `Abono ${counterparty}` : "Abono";
+	}
+	return description;
+}
+
+function isBlankTransferMessage(value) {
+	return /^sin mensaje$/i.test(String(value ?? "").trim());
+}
+
+function isFalabellaOutgoingTransfer(text) {
+	if (isFalabellaIncomingTransfer(text)) return false;
+	return /realizaste una transferencia|transferencia enviada|has transferido|comprobante de transferencia/i.test(
+		text,
+	);
+}
+
+function extractBciIncomingAmount(text) {
+	const labeled = text.match(/monto\s+recibido\s*:?\s*\$?\s*([\d.]+)/i);
+	return labeled ? parseClpAmount(labeled[1]) : null;
+}
+
+function extractFalabellaIncomingAmount(text) {
+	const fieldValue = getFieldValue(text, ["Monto transferencia", "Monto"]);
+	if (fieldValue) {
+		const parsed = parseClpAmount(fieldValue);
+		if (parsed != null) return parsed;
+	}
+	const labeled = text.match(/monto\s+transferencia\s*:?\s*\$?\s*([\d.]+)/i);
+	return labeled ? parseClpAmount(labeled[1]) : null;
+}
+
+function extractBciIncomingCounterparty(text) {
+	const prose = text.match(
+		/transferencia de fondos de\s+([A-ZÁÉÍÓÚÑ0-9][A-ZÁÉÍÓÚÑa-záéíóúñ0-9 .'-]{2,80}?)\s+hacia tu cuenta/i,
+	);
+	if (prose && !isInvalidCounterparty(prose[1])) return cleanValue(prose[1]);
+	return extractIncomingNoticeCounterparty(text);
+}
+
+function extractFalabellaIncomingCounterparty(text) {
+	const prose = text.match(
+		/(?:nuestro(?:\(a\))?\s+)?cliente\s+([A-ZÁÉÍÓÚÑ0-9][A-ZÁÉÍÓÚÑa-záéíóúñ0-9 .'-]{2,80}?)\s+ha\b/i,
+	);
+	if (prose && !isInvalidCounterparty(prose[1])) return cleanValue(prose[1]);
+	return extractIncomingNoticeCounterparty(text);
+}
+
+function extractIncomingNoticeCounterparty(text) {
+	const fieldValue = getFieldValue(text, [
+		"Nombre del ordenante",
+		"Nombre ordenante",
+		"Ordenante",
+		"Remitente",
+		"Desde",
+		"Origen",
+		"Nombre",
+	]);
+	if (fieldValue && !isInvalidCounterparty(fieldValue)) return cleanValue(fieldValue);
+	return null;
+}
+
+function extractInterbankTransactionId(text, prefix) {
+	const value = getFieldValue(text, [
+		"Número de comprobante",
+		"Numero de comprobante",
+		"Nº de operación",
+		"N° de operación",
+		"Numero de operación",
+		"Número de operación",
+		"Nº de comprobante",
+		"N° de comprobante",
+		"ID",
+		"Transacción",
+		"Transaccion",
+	]);
+	if (!value) return null;
+	const match = value.match(/\b([A-Z0-9_]{6,})\b/i);
+	const id = match ? match[1] : null;
+	return id ? `${prefix}:${id}` : null;
+}
+
 export function normalizeEmailText(raw) {
 	return decodeHtmlEntities(String(raw))
 		.replace(/<style[\s\S]*?<\/style>/gi, " ")
@@ -89,6 +295,18 @@ export function normalizeEmailText(raw) {
 
 export function decodeHtmlEntities(value) {
 	if (value === null || value === undefined) return value;
+	let decoded = String(value);
+	// Banco de Chile names sometimes arrive double-encoded (`G&amp;oacute;mez`).
+	// A bounded second/third pass finishes those without rewriting ordinary text.
+	for (let pass = 0; pass < 3; pass += 1) {
+		const next = decodeHtmlEntitiesOnce(decoded);
+		if (next === decoded) break;
+		decoded = next;
+	}
+	return decoded;
+}
+
+function decodeHtmlEntitiesOnce(value) {
 	return String(value)
 		.replace(/&nbsp;/gi, " ")
 		.replace(/&#160;/gi, " ")

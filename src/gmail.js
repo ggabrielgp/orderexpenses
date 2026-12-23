@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { google } from "googleapis";
+import { ALL_GMAIL_SENDERS } from "./bank-registry.js";
 import { measureTiming } from "./server-timing.js";
 import { normalizeOAuthReturnOrigin, returnOriginFromOAuthState } from "./oauth-return.js";
 
@@ -22,8 +23,7 @@ const SCOPES = [
 	"https://www.googleapis.com/auth/userinfo.profile",
 	"https://www.googleapis.com/auth/userinfo.email",
 ];
-const BANCO_CHILE_SENDER_FILTER =
-	"from:(enviodigital@bancochile.cl OR serviciodetransferencias@bancochile.cl)";
+const BANK_SENDER_FILTER = `from:(${ALL_GMAIL_SENDERS.join(" OR ")})`;
 // Known non-movement emails are excluded; "Pago de Tarjeta de Crédito Internacional" stays excluded
 // too (it would double count credit card purchases) until there is a product decision.
 const BANCO_CHILE_EXCLUSION_FILTER =
@@ -302,7 +302,7 @@ export function bancoChileQueriesForRange(period) {
 }
 
 function bancoChileQuery({ start, end }) {
-	return `${BANCO_CHILE_SENDER_FILTER} ${BANCO_CHILE_EXCLUSION_FILTER} after:${formatGmailDate(start)} before:${formatGmailDate(end)}`;
+	return `${BANK_SENDER_FILTER} ${BANCO_CHILE_EXCLUSION_FILTER} after:${formatGmailDate(start)} before:${formatGmailDate(end)}`;
 }
 
 function currentMonthRange(referenceDate) {
