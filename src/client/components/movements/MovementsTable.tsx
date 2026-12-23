@@ -1,4 +1,4 @@
-import { Suspense, lazy, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { faReceipt } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { createCategoryColorResolver } from "../analytics/categoryDistribution";
@@ -59,6 +59,11 @@ import {
   type MovementSortKey,
   type MovementSortState,
 } from "./movementSorting";
+import {
+  getMovementPaginationView,
+  reconcileMovementPage,
+  sliceMovementPage,
+} from "./movementPagination";
 import { formatClp } from "./movementSummary";
 import type { Category, FinancialPeriod } from "../../api/types";
 
@@ -264,6 +269,46 @@ export interface MovementsTableViewProps {
   /** First actions of an empty period; the read-only demo passes neither. */
   onCreateExpense?: () => void;
   onRefresh?: () => void;
+  /** 1-based page of the already filtered and sorted rows. Defaults to the first page. */
+  page?: number;
+  onPageChange?: (page: number) => void;
+}
+
+export function MovementsPaginationBar({
+  total,
+  page,
+  onPageChange,
+}: {
+  total: number;
+  page: number;
+  onPageChange?: (page: number) => void;
+}) {
+  const view = getMovementPaginationView(total, page);
+  if (!view.showPagination) return null;
+  return (
+    <nav className="react-movements-pagination" aria-label="Paginación de movimientos">
+      <button
+        type="button"
+        className="react-movements-pagination-button"
+        disabled={view.page <= 1}
+        onClick={() => onPageChange?.(view.page - 1)}
+      >
+        Anterior
+      </button>
+      <p className="react-movements-pagination-status" role="status">
+        <span>{view.rangeLabel}</span>
+        <span>{view.pageLabel}</span>
+      </p>
+      <button
+        type="button"
+        className="react-movements-pagination-button"
+        disabled={view.page >= view.totalPages}
+        onClick={() => onPageChange?.(view.page + 1)}
+      >
+        Siguiente
+      </button>
+    </nav>
+  );
 }
 
 export function MovementsTableView({
@@ -299,11 +344,16 @@ export function MovementsTableView({
   onClassify,
   onCreateExpense,
   onRefresh,
+  page = 1,
+  onPageChange,
 }: MovementsTableViewProps) {
   // The rows the table renders: the filter's own rows put in the order the sort decided. Sorting is
   // applied to the filtered rows, never to the loaded ones, and the count stays the filter's own — it
   // was computed from the filtered set, so ordering can neither hide nor reveal a row it describes.
-  const visibleRows = sortMovements(filteredView.rows, sort);
+  // Pagination slices that decided list; totals and filters still see the full cycle.
+  const sortedRows = sortMovements(filteredView.rows, sort);
+  const pagination = getMovementPaginationView(sortedRows.length, page);
+  const visibleRows = sliceMovementPage(sortedRows, pagination.page);
   const editableById = new Map(
     editableMovements.map((movement) => [movement.id, movement] as const),
   );
@@ -476,7 +526,7 @@ export function MovementsTableView({
         <header className="react-movements-table-heading">
           <h3 tabIndex={-1}>Detalle de movimientos</h3>
           {filteredView.count.message === null && (
-            <span className="react-movements-table-count">{visibleRows.length} de {periodRows.length} movimientos</span>
+            <span className="react-movements-table-count">{sortedRows.length} de {periodRows.length} movimientos</span>
           )}
         </header>
         <MobileMovementList
@@ -511,7 +561,7 @@ export function MovementsTableView({
                 selectionEnabled && selection !== undefined
                   ? getSimilarCounterpartyAffordance(
                     movement,
-                    visibleRows,
+                    sortedRows,
                     selection.selectableIds,
                   )
                   : null;
@@ -595,6 +645,7 @@ export function MovementsTableView({
           </tbody>
         </table>
         </div>
+        <MovementsPaginationBar total={sortedRows.length} page={pagination.page} onPageChange={onPageChange} />
       </section>
       </>)}
     </div>
@@ -669,6 +720,11 @@ export function MovementsTable({
   const [sort, setSort] = useState<MovementSortState>(() => createMovementSortState());
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("");
+  const [page, setPage] = useState(1);
+  const [seenPaginationResetKey, setSeenPaginationResetKey] = useState(
+    `${period.startDate}|${period.endDateExclusive}|${search}|${kind}|${selection.category}|${sort.key ?? ""}|${sort.direction ?? ""}`,
+  );
+  const previousPage = useRef(page);
 
   // Row selection, the detail modal and the bulk action are table-local state.
   const [rowSelection, setRowSelection] = useState<MovementSelection>(() => createMovementSelection());
@@ -712,6 +768,11 @@ export function MovementsTable({
   // or reloaded-away row cannot stay silently selected. The module returns the same set while nothing
   // changed, so this only re-renders on a real transition.
   const visibleRows = sortMovements(filteredView.rows, sort);
+  const paginationResetKey = `${period.startDate}|${period.endDateExclusive}|${search}|${kind}|${currentSelection.category}|${sort.key ?? ""}|${sort.direction ?? ""}`;
+  const paginationReset = paginationResetKey !== seenPaginationResetKey;
+  if (paginationReset) setSeenPaginationResetKey(paginationResetKey);
+  const currentPage = reconcileMovementPage(page, visibleRows.length, paginationReset);
+  if (currentPage !== page) setPage(currentPage);
   const selectableIds = getSelectableMovementIds(visibleRows, editableMovements);
   const reconciledRowSelection = reconcileMovementSelection(rowSelection, selectableIds);
   if (reconciledRowSelection !== rowSelection) setRowSelection(reconciledRowSelection);
@@ -725,6 +786,15 @@ export function MovementsTable({
       disabled: false,
     })),
   ];
+
+  useEffect(() => {
+    if (previousPage.current === currentPage) return;
+    previousPage.current = currentPage;
+    const target = document.querySelector<HTMLElement>(".react-movements-table-card");
+    if (!target) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, [currentPage]);
 
   const openDetail = (movement: RecognizedExpenseMovement) => setDetailMovement(movement);
   const closeDetail = () => setDetailMovement(null);
@@ -810,6 +880,8 @@ export function MovementsTable({
         readOnlyReason={readOnlyReason}
         highlightedMovementId={highlightedMovementId}
         categoryCatalog={categoryCatalog}
+        page={currentPage}
+        onPageChange={setPage}
         onClassify={classifyUncategorized}
         onCreateExpense={onCreateExpense}
         onRefresh={onRefresh}

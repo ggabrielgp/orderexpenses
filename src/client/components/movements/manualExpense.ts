@@ -156,6 +156,22 @@ export function formatPeriodLabel(period: FinancialPeriod) {
 	return `${formatPeriodDate(reviewPeriod.startDate)} a ${formatPeriodDate(reviewPeriod.visibleEndDate)}`;
 }
 
+const COMPACT_MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+/** Compact cycle pill copy, e.g. `1–31 dic` or `28 ago–21 sep`. */
+export function formatCompactPeriodLabel(period: FinancialPeriod) {
+	const reviewPeriod = ReviewPeriod.create(period);
+	const [startYear, startMonth, startDay] = reviewPeriod.startDate.split("-").map(Number);
+	const [endYear, endMonth, endDay] = reviewPeriod.visibleEndDate.split("-").map(Number);
+	if (startYear === endYear && startMonth === endMonth) {
+		return `${startDay}–${endDay} ${COMPACT_MONTHS[startMonth - 1]}`;
+	}
+	if (startYear === endYear) {
+		return `${startDay} ${COMPACT_MONTHS[startMonth - 1]}–${endDay} ${COMPACT_MONTHS[endMonth - 1]}`;
+	}
+	return `${startDay} ${COMPACT_MONTHS[startMonth - 1]} ${startYear}–${endDay} ${COMPACT_MONTHS[endMonth - 1]} ${endYear}`;
+}
+
 const movementDateTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/;
 
 /**

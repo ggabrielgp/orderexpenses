@@ -39,7 +39,7 @@ test("dashboard chart opts into mobile labels while default consumers retain ful
 
 test("period context is conditional and uses the shared inclusive formatter", () => {
  assert.equal(render(page.DashboardPeriodContext, { period: null }), "");
- assert.match(render(page.DashboardPeriodContext, { period }), /Ciclo: 01\/02\/2026 a 28\/02\/2026/);
+ assert.match(render(page.DashboardPeriodContext, { period }), /react-dashboard-cycle-pill[^>]*>1–28 feb</);
 });
 
 test("demo omits unavailable selection but retains browsing and honest explanations", async () => {
@@ -48,8 +48,9 @@ test("demo omits unavailable selection but retains browsing and honest explanati
  const data = createDemoDashboardData(fixture, new Date(2026, 4, 10, 12));
  for (const view of ["summary", "movements"]) {
   const html = render(page.DemoDashboardView, { data, view, onViewChange: noop, onRequestedCategoryChange: noop });
-  assert.match(html, /Datos de ejemplo · Solo lectura/);
-  assert.ok(html.includes(`Ciclo: ${page.formatPeriodLabel(data.period)}`));
+  assert.match(html, /Demo · Solo lectura/);
+  assert.match(html, /react-dashboard-cycle-pill/);
+  assert.doesNotMatch(html, /Hola,|Control y análisis de gastos detectados automáticamente/);
   if (view === "movements") {
    assert.match(html, /Edición deshabilitada en la demo/);
    assert.doesNotMatch(html, /sin identificación|react-movements-bulk|type="checkbox"|>Editar<|>Eliminar</);

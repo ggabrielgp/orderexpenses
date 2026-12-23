@@ -20,7 +20,7 @@ test("demo uses separate summary and production movement views without mutation 
   try {
     const summary = renderToStaticMarkup(createElement(page.DemoDashboardPage, { data }));
     assert.doesNotMatch(summary, /demo-movements|react-movements-table/);
-    assert.match(summary, /Resumen de la cuenta/);
+    assert.match(summary, />Resumen</);
     const clp = (amount) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(amount);
     assert.ok(summary.includes(clp(data.currentPeriodSpending)));
     assert.ok(summary.includes(clp(data.currentPeriodInflow)));
@@ -39,11 +39,16 @@ test("demo uses separate summary and production movement views without mutation 
         assert.match(html, /react-movements-page/);
         assert.match(html, /<table/);
         assert.doesNotMatch(html, /demo-movements|Resumen de la cuenta/);
-        for (const row of page.getRecognizedExpenseMovements(demo.getDemoTransactions(data))) {
-          assert.ok(html.includes(row.counterparty), row.counterparty);
-        }
+        assert.match(html, /<h1[^>]*>Movimientos<\/h1>/);
+        const activity = page.getActivityMovements(demo.getDemoTransactions(data));
+        const firstPage = activity.slice(0, 10);
+        const tbody = html.match(/<tbody>([\s\S]*?)<\/tbody>/)[1];
+        assert.equal((tbody.match(/<tr[ >]/g) ?? []).length, firstPage.length);
+        for (const row of firstPage) assert.ok(html.includes(row.counterparty), row.counterparty);
+        assert.match(html, /Mostrando 1–10 de 36/);
+        assert.match(html, /Página 1 de 4/);
         assert.match(html, /Traspaso propio/);
-        assert.match(html, /TITULAR DEMO/);
+        assert.match(html, /Total gastado/);
         const spendingTotal = page.summarizeRecognizedExpenses(demo.getDemoTransactions(data)).totalSpending;
         assert.ok(html.includes(clp(spendingTotal)));
         assert.equal(html.includes(clp(spendingTotal + 80000)), false);

@@ -20,7 +20,7 @@ import { getDashboardPace, type PaceToday } from "../analytics/dashboardPace";
 import { getPeriodAnalytics } from "../analytics/periodAnalytics";
 import { getSpendingChart } from "../analytics/spendingChart";
 import { useAnimatedView } from "../feedback/motion";
-import { formatPeriodLabel } from "../movements/manualExpense";
+import { formatCompactPeriodLabel, formatPeriodLabel } from "../movements/manualExpense";
 import { MovementsTable } from "../movements/MovementsTable";
 import {
   formatMovementDate,
@@ -40,7 +40,11 @@ import { DEFAULT_DEMO_SCENARIO, getDemoScenarioToday, type DemoScenario } from "
 import { useDemoPreview } from "./useDemoPreview";
 
 export function DashboardPeriodContext({ period }: { period: FinancialPeriod | null }) {
-  return period ? <p className="react-dashboard-period-context">Ciclo: {formatPeriodLabel(period)}</p> : null;
+  return period ? (
+    <span className="react-dashboard-cycle-pill" title={formatPeriodLabel(period)}>
+      {formatCompactPeriodLabel(period)}
+    </span>
+  ) : null;
 }
 
 /**
@@ -193,15 +197,13 @@ export function DemoDashboardView({ data, view, onViewChange, requestedCategory,
         <section className="panel product-panel react-dashboard-shell demo-dashboard" aria-labelledby="demo-dashboard-title" data-demo-preview={previewMode ? view : undefined}>
           <header className="react-dashboard-header">
             <div className="react-dashboard-heading">
-              <p className="react-dashboard-greeting">Hola, {DEMO_PROFILE.name}</p>
-              <h1 id="demo-dashboard-title">{view === "movements" ? "Movimientos" : "Resumen de la cuenta"}</h1>
-              <DashboardPeriodContext period={data.period} />
-              {view === "summary" && (
-                <p className="subtitle">Control y análisis de gastos detectados automáticamente.</p>
-              )}
+              <div className="react-dashboard-title-row">
+                <h1 id="demo-dashboard-title">{view === "movements" ? "Movimientos" : "Resumen"}</h1>
+                <DashboardPeriodContext period={data.period} />
+              </div>
             </div>
             <div className="demo-dashboard-aside">
-              <span className="demo-read-only-badge">Datos de ejemplo · Solo lectura</span>
+              <span className="demo-read-only-badge">Demo · Solo lectura</span>
               {view === "summary" && !previewMode && <DemoScenarioControl scenario={scenario} onChange={(next) => onScenarioChange?.(next)} />}
             </div>
           </header>

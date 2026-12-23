@@ -1000,7 +1000,7 @@ test("the demo route renders Spanish read-only data and keeps session and sync c
 	assert.equal(route.isDemoDashboardRoute("/app/demo"), true);
 	assert.equal(route.isDemoDashboardRoute("/app/demo/"), true);
 	assert.equal(route.isDemoDashboardRoute("/app"), false);
-	assert.match(markup, /<span class="demo-read-only-badge">Datos de ejemplo · Solo lectura<\/span>/);
+	assert.match(markup, /<span class="demo-read-only-badge">Demo · Solo lectura<\/span>/);
 	assert.match(markup, /Mercado/);
 	assert.match(markup, /\$25\.000/);
 	assert.match(markup, /\$875\.000/);
@@ -3471,7 +3471,7 @@ test("the React financial summary exposes one period edit trigger and reloads th
 	);
 	assert.match(
 		page,
-		/react-dashboard-controls[\s\S]{0,900}?react-dashboard-period-range[\s\S]{0,300}?formatPeriodLabel\(financialDashboard\.period\)/,
+		/react-dashboard-title-row[\s\S]{0,900}?react-dashboard-period-range[\s\S]{0,300}?formatCompactPeriodLabel\(financialDashboard\.period\)/,
 	);
 	// The header refresh uses a guarded progress handler that delegates to the cycle-first reload,
 	// not the route/session retry, and names its state for assistive tech.
@@ -4736,7 +4736,7 @@ test("the React movements view and the demo share the Stitch card header with a 
 	);
 	assert.doesNotMatch(demo, /class="demo-movements"/);
 	assert.match(demo, /data-view="summary"/);
-	assert.match(demo, /Resumen de la cuenta/);
+	assert.match(demo, />Resumen</);
 	assert.match(demo, /<span class="react-card-icon" aria-hidden="true">/);
 	assert.doesNotMatch(demo, /<form|<input|<select|<dialog/);
 
@@ -7014,11 +7014,9 @@ test("the React authenticated header exposes one Configuración action opening t
 	assert.match(page, /submitSync=\{submitGmailSync\}/);
 	assert.doesNotMatch(accountMenuSource, /Gmail|Conectar|Desconectar|Sincronizar/);
 
-	// The dashboard greets the signed-in profile by name with a safe fallback, and the session
-	// profile now lives only in the modal instead of a body status grid.
-	assert.match(page, /react-dashboard-greeting/);
-	assert.match(page, /Hola, \$\{profile\.name\.trim\(\)\}/);
-	assert.match(page, /Hola, usuario conectado/);
+	// The dashboard header is the view title plus the cycle pill; the session profile lives in the modal.
+	assert.doesNotMatch(page, /react-dashboard-greeting|Hola, \$\{profile\.name\.trim\(\)\}|Hola, usuario conectado/);
+	assert.match(page, /view === "movements" \? "Movimientos" : "Resumen"/);
 	assert.doesNotMatch(page, /react-status-grid|react-status-card/);
 	assert.equal((page.match(/<AccountSettingsDialog/g) ?? []).length, 1);
 	assert.doesNotMatch(page, /<CategorySettingsDialog|<CounterpartyRulesDialog/);
@@ -8947,7 +8945,7 @@ test("the React movements table renders the selection column, the bulk bar and t
 				data: { period, currentPeriodSpending: 3000, currentPeriodInflow: 900000, movements: editable },
 				view, onViewChange: noop, onRequestedCategoryChange: noop,
 			}));
-			assert.match(demo, /Datos de ejemplo · Solo lectura/);
+			assert.match(demo, /Demo · Solo lectura/);
 			assert.doesNotMatch(demo, /react-movement-select|react-movements-bulk|Seleccionar todos los movimientos|Asignar categor\u00eda|>Editar<|>Eliminar<|Guardar cambios|Nuevo gasto|Sincronizar/);
 			if (view === "movements") {
 				assert.match(demo, /class="react-movements-table"/);

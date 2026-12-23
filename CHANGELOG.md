@@ -21,6 +21,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Untracked local workspace artifacts (`.codegraph/`, `design/`, `odd/`) and anonymized parser test fixtures.
 
 ### Added
+- Client-side movements pagination at 10 rows per page, with range and page indicators, reset on filter/search/sort/cycle changes, and clamp when the current page becomes empty.
+
+### Changed
+- Visual redesign of the landing page and dashboard toward Apple-like simplicity: bubbly cards, pills and chips, quieter type, frosted chrome, and smoother CSS motion that still honors `prefers-reduced-motion`.
+- Increased inner padding on summary panels, movement cards, and the cycle activity metrics so text stays clear of rounded edges on desktop and mobile.
+- Simplified the Resumen and Movimientos header to the view title plus a compact cycle pill, and made the demo badge and scenario control more discreet.
+- Kept the desktop Movimientos column header sticky beneath the top navbar so sorting stays available while scrolling.
+
+### Added
 - Self-transfers ("Traspaso propio") stay visible in the activity list, are excluded from spending totals and the monthly pace gauge by default, and can be reclassified through the existing edit flow.
 - Incoming interbank transfer notices from BCI and Banco Falabella are fetched from Gmail and parsed as cycle inflows, without counting toward spending totals.
 
