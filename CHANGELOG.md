@@ -30,3 +30,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Opposite-direction Banco de Chile notices that share a transaction id no longer overwrite each other depending on Gmail order.
 - A single outgoing `Transferencia a Terceros` to the holder's own account at another bank is classified as `Traspaso propio` by comparing the greeting and destination names in memory.
 - `inferKind()` prefers explicit incoming/outgoing transfers over generic purchase keywords, and `pos` now matches only as a whole word.
+- Double-encoded HTML entities in Banco de Chile names (`G&amp;oacute;mez`) now decode fully to `Gómez`.

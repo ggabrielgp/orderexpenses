@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseBancoChileEmail } from "../src/parser.js";
+import { decodeHtmlEntities, parseBancoChileEmail } from "../src/parser.js";
 
 test("parses a Banco de Chile transfer email text", () => {
 	const parsed = parseBancoChileEmail(`
@@ -112,6 +112,51 @@ test("decodes HTML entities in names and descriptions", () => {
 	assert.equal(parsed.description, "café y colación");
 	assert.match(parsed.rawPreview, /Gómez/);
 	assert.doesNotMatch(parsed.rawPreview, /&oacute;/);
+});
+
+test("decodes double-encoded named and numeric entities in transfer and purchase fields", () => {
+	assert.equal(decodeHtmlEntities("G&amp;oacute;mez"), "Gómez");
+	assert.equal(decodeHtmlEntities("Pe&amp;ntilde;a"), "Peña");
+	assert.equal(decodeHtmlEntities("Mar&amp;#237;a"), "María");
+	assert.equal(decodeHtmlEntities("Mar&amp;#xED;a"), "María");
+	assert.equal(decodeHtmlEntities("Sof&iacute;a"), "Sofía");
+	assert.equal(decodeHtmlEntities("&#243;"), "ó");
+	assert.equal(decodeHtmlEntities("&#xF3;"), "ó");
+
+	const transfer = parseBancoChileEmail(`
+		Comprobante de Transferencia a terceros
+		Fecha: 15/05/2026 14:22
+		Monto: $25.000
+		Destinatario: TITULAR G&amp;oacute;mez Pe&amp;ntilde;a
+		Descripci&oacute;n: pago Mar&amp;#237;a
+	`);
+	assert.equal(transfer.counterparty, "TITULAR Gómez Peña");
+	assert.equal(transfer.description, "pago María");
+
+	const purchase = parseBancoChileEmail(
+		`
+		Te informamos que se ha realizado una compra por $12.990 con Tarjeta de Crédito ****1234 en COMERCIO G&amp;oacute;mez el 15/05/2026 19:15.
+	`,
+		{ subject: "Compra con Tarjeta de Crédito" },
+	);
+	assert.equal(purchase.counterparty, "COMERCIO Gómez");
+});
+
+test("plain encoded ampersands stay literal and do not mangle nearby text", () => {
+	assert.equal(decodeHtmlEntities("A &amp; B"), "A & B");
+	assert.equal(decodeHtmlEntities("A &amp; B Comercio"), "A & B Comercio");
+	assert.equal(decodeHtmlEntities("A & B"), "A & B");
+	assert.equal(decodeHtmlEntities("precio &amp; stock"), "precio & stock");
+
+	const parsed = parseBancoChileEmail(`
+		Comprobante de Transferencia a terceros
+		Fecha: 15/05/2026 14:22
+		Monto: $8.000
+		Destinatario: TIENDA A &amp; B
+		Descripci&oacute;n: A &amp; B
+	`);
+	assert.equal(parsed.counterparty, "TIENDA A & B");
+	assert.equal(parsed.description, "A & B");
 });
 
 test("keeps purchase charges as expenses even with generic footer copy", () => {
