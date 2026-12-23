@@ -91,7 +91,7 @@ const BCI_INFLOW_BANK = {
 };
 
 const FALABELLA_INFLOW_BANK = {
-	sourceIdPrefix: "banco-falabella",
+	sourceIdPrefix: "falabella",
 	isIncoming: isFalabellaIncomingTransfer,
 	isOutgoing: isFalabellaOutgoingTransfer,
 	extractCounterparty: extractFalabellaIncomingCounterparty,
@@ -120,7 +120,7 @@ function parseIncomingInterbankEmail(rawInput, options, bank) {
 	const counterparty = bank.extractCounterparty(text);
 	const kind = "income";
 	const direction = "inflow";
-	const description = extractDescription(text, counterparty, kind);
+	const description = interbankDescription(text, counterparty, kind, bank);
 	const extractedSourceId = extractInterbankTransactionId(text, bank.sourceIdPrefix);
 	const sourceId = extractedSourceId || stableSourceId(`${subject}\n${text}`);
 
@@ -191,9 +191,21 @@ function isBciOutgoingTransfer(text) {
 }
 
 function isFalabellaIncomingTransfer(text) {
-	return /transferencia recibida|ha realizado una transferencia a tu cuenta|te han transferido|recibiste[\s\S]{0,40}transferencia/i.test(
+	return /transferencia(?: de fondos)? recibida|ha (?:realizado|instru[ií]do) una transferencia(?: de fondos)? a (?:tu|su) cuenta|te han transferido|recibiste[\s\S]{0,40}transferencia/i.test(
 		text,
 	);
+}
+
+function interbankDescription(text, counterparty, kind, bank) {
+	const description = extractDescription(text, counterparty, kind);
+	if (bank.sourceIdPrefix === "bci" && isBlankTransferMessage(description)) {
+		return counterparty ? `Abono ${counterparty}` : "Abono";
+	}
+	return description;
+}
+
+function isBlankTransferMessage(value) {
+	return /^sin mensaje$/i.test(String(value ?? "").trim());
 }
 
 function isFalabellaOutgoingTransfer(text) {

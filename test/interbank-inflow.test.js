@@ -157,10 +157,62 @@ test("Banco Falabella incoming transfer notices parse as CLP inflows (AC2)", () 
 	assert.equal(parsed.kind, "income");
 	assert.equal(parsed.direction, "inflow");
 	assert.equal(parsed.counterparty, "REMITENTE DEMO FALABELLA");
-	assert.equal(parsed.sourceId, "banco-falabella:FAL0000001");
+	assert.equal(parsed.sourceId, "falabella:FAL0000001");
 	assert.equal(parsed.status, "detected");
 	assert.match(parsed.rawPreview, /\[email\]/);
 	assert.match(parsed.rawPreview, /\[rut\]/);
+});
+
+const falabellaHtmlTableBody = `
+	<strong>Aviso de transferencia de fondos recibida</strong>
+	<p>Le informamos que hoy, 24-05-2026, nuestro(a) cliente
+	REMITENTE DEMO FALABELLA ha instruido una transferencia de fondos a su cuenta con el
+	siguiente detalle:</p>
+	<table>
+		<tr><td>Banco de destino</td><td>Banco de Chile</td></tr>
+		<tr><td>Cuenta de destino</td><td>Cuenta Corriente ****0000</td></tr>
+		<tr><td>Monto transferencia</td><td>$16.925</td></tr>
+		<tr><td>Fecha</td><td>24-05-2026</td></tr>
+		<tr><td>Hora</td><td>15:39</td></tr>
+		<tr><td>N&uacute;mero de operaci&oacute;n</td><td>FAL0000002</td></tr>
+	</table>
+	<p>Aviso enviado a titular@example.com. RUT 11.111.111-1.</p>
+`;
+
+test("Banco Falabella HTML-table notices with real incoming wording parse as inflows (AC2)", () => {
+	const parsed = parseFalabellaIncomingEmail(falabellaHtmlTableBody, {
+		subject: "Aviso de transferencia de fondos recibida",
+		from: "notificaciones@cl.bancofalabella.com",
+	});
+	assert.equal(parsed.skipped, false);
+	assert.equal(parsed.amount, 16925);
+	assert.equal(parsed.occurredAt, "2026-05-24T15:39:00");
+	assert.equal(parsed.kind, "income");
+	assert.equal(parsed.direction, "inflow");
+	assert.equal(parsed.counterparty, "REMITENTE DEMO FALABELLA");
+	assert.equal(parsed.sourceId, "falabella:FAL0000002");
+	assert.equal(parsed.status, "detected");
+	assert.match(parsed.rawPreview, /\[email\]/);
+	assert.match(parsed.rawPreview, /\[rut\]/);
+});
+
+test("BCI empty Mensaje falls back to Abono plus the sender (AC2)", () => {
+	const parsed = parseBciIncomingEmail(
+		`
+		<p>Hola, has recibido una transferencia de fondos de REMITENTE DEMO BCI hacia tu cuenta del Banco de Chile.</p>
+		<table>
+			<tr><td>Monto recibido</td><td>$85.000</td></tr>
+			<tr><td>Fecha de la transferencia</td><td>15/05/2026</td></tr>
+			<tr><td>Mensaje</td><td>Sin mensaje</td></tr>
+			<tr><td>Número de comprobante</td><td>BCI0000001</td></tr>
+		</table>
+	`,
+		{ subject: "Aviso de Transferencia de Fondos", from: "transferencias@bci.cl" },
+	);
+	assert.equal(parsed.skipped, false);
+	assert.equal(parsed.counterparty, "REMITENTE DEMO BCI");
+	assert.equal(parsed.description, "Abono REMITENTE DEMO BCI");
+	assert.notEqual(parsed.description, "Sin mensaje");
 });
 
 test("outgoing transfers, purchases and statements from other banks are skipped (AC1, AC2)", () => {

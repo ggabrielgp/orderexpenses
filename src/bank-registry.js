@@ -76,7 +76,7 @@ export function parseRegisteredEmail(rawInput, options = {}) {
 }
 
 export function isStableBankSourceId(sourceId) {
-	return typeof sourceId === "string" && /^(banco-chile|bci|banco-falabella):/.test(sourceId);
+	return typeof sourceId === "string" && /^(banco-chile|bci|falabella):/.test(sourceId);
 }
 
 export function isInterbankSource(source) {
