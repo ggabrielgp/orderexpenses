@@ -27,9 +27,10 @@
    transitioned discretely so the closing state stays rendered until the fade ends. */
 dialog[class*="react-"] {
 	opacity: 0;
-	transform: scale(0.97);
+	transform: scale(0.96);
+	border-radius: var(--radius-featured, 28px);
 	transition:
-		opacity var(--duration-fast) ease,
+		opacity var(--duration-fast) var(--ease-apple, ease),
 		transform var(--duration-fast) var(--ease-out-expo),
 		overlay var(--duration-fast) allow-discrete,
 		display var(--duration-fast) allow-discrete;
@@ -43,7 +44,7 @@ dialog[class*="react-"][open] {
 @starting-style {
 	dialog[class*="react-"][open] {
 		opacity: 0;
-		transform: scale(0.97);
+		transform: scale(0.96);
 	}
 }
 
@@ -81,7 +82,7 @@ dialog[class*="react-"][open]::backdrop {
 		opacity: 1;
 		transform: translateY(100%);
 		transition:
-			transform var(--duration-view) var(--ease-out-expo),
+			transform var(--duration-view) var(--ease-apple, var(--ease-out-expo)),
 			overlay var(--duration-view) allow-discrete,
 			display var(--duration-view) allow-discrete;
 	}

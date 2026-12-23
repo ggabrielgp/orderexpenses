@@ -197,13 +197,15 @@
 	--anchor-border: rgba(125, 169, 232, 0.24);
 
 	/* Shadows adapted for dark surfaces */
-	--shadow-card: 0 3px 16px rgba(0, 0, 0, 0.26);
-	--shadow-panel: 0 10px 32px rgba(0, 0, 0, 0.34);
+	--hairline: rgb(220 227 238 / 0.1);
+	--shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 12px 32px rgba(0, 0, 0, 0.28);
+	--shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 44px rgba(0, 0, 0, 0.36);
 	--shadow-sm: 0 1px 6px rgba(0, 0, 0, 0.22);
-	--shadow-xl: 0 20px 56px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.3);
+	--shadow-xl: 0 24px 64px rgba(0, 0, 0, 0.54), 0 2px 8px rgba(0, 0, 0, 0.3);
 	--shadow-glow: 0 0 0 4px rgba(42, 181, 160, 0.22);
-	--card-shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.26), 0 6px 20px rgba(0, 0, 0, 0.24);
-	--header-shadow: 0 1px 2px rgba(0, 0, 0, 0.34);
+	--shadow-bubble: 0 1px 1px rgba(0, 0, 0, 0.28), 0 16px 40px rgba(0, 0, 0, 0.32);
+	--card-shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.26), 0 12px 28px rgba(0, 0, 0, 0.26);
+	--header-shadow: 0 1px 0 rgba(0, 0, 0, 0.28);
 
 	/* Semáforo sereno dark state hues & neutral track */
 	--state-calm: #2ab5a0;
@@ -283,8 +285,9 @@
 }
 
 :root[data-theme="dark"] .react-app-header {
-	background: rgb(15 21 34 / 0.92);
-	border-bottom-color: var(--color-line);
+	background: rgb(15 21 34 / 0.78);
+	border-bottom-color: var(--hairline, var(--color-line));
+	backdrop-filter: saturate(1.2) blur(22px);
 }
 
 /* Gmail connected badge: dark surface tinted with the success green, not a light mint pill. */
@@ -357,6 +360,23 @@
 :root[data-theme="dark"] .react-counterparty-ranking-avatar-2 {
 	background: var(--state-tight-soft);
 	color: var(--state-tight);
+}
+
+:root[data-theme="dark"] .react-pace-gauge,
+:root[data-theme="dark"] .react-analytics-body .react-spending-breakdown,
+:root[data-theme="dark"] .react-analytics-body .react-spending-chart,
+:root[data-theme="dark"] .react-analytics-body .react-category-distribution,
+:root[data-theme="dark"] .react-analytics-body .react-counterparty-ranking,
+:root[data-theme="dark"] .react-analytics-body .react-top-insights,
+:root[data-theme="dark"] .react-movements-page .react-movements-view .react-movements-metrics,
+:root[data-theme="dark"] .react-movements-page .react-movements-view .react-movements-table-card {
+	border-color: var(--hairline, var(--color-line));
+	box-shadow: var(--shadow-bubble, var(--shadow-card));
+}
+
+:root[data-theme="dark"] .demo-scenario-options {
+	background: var(--color-surface);
+	border-color: var(--hairline, var(--color-line));
 }
 
 :root[data-theme="dark"] .react-pace-gauge-action,
@@ -500,6 +520,7 @@
 	:root[data-theme="dark"] .react-movements-page .react-movements-view .react-movements-table-card {
 		background: transparent;
 		border-color: transparent;
+		box-shadow: none;
 	}
 }
 
@@ -771,8 +792,9 @@
 }
 
 :root[data-theme="dark"] .landing-page .landing-header {
-	background: rgb(15 21 34 / 0.9);
-	border-bottom-color: var(--marketing-line);
+	background: rgb(15 21 34 / 0.78);
+	border-bottom-color: var(--hairline, var(--marketing-line));
+	backdrop-filter: saturate(1.2) blur(22px);
 }
 
 :root[data-theme="dark"] .landing-page .landing-primary-button {

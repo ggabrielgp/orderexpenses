@@ -1,0 +1,335 @@
+/*
+ * Fase 2 · Apple-like simplicity with a slight bubble aesthetic.
+ * Loaded after identity-b.css so product surfaces pick up the remapped radii, hairlines and
+ * breathing room. Dark-mode.css still loads last and keeps the dark palette. Published token
+ * values in design-tokens.css stay unchanged for the existing contract tests.
+ */
+
+:root {
+	--radius-control: 16px;
+	--radius-card: 22px;
+	--radius-featured: 28px;
+	--radius-bubble: 32px;
+	--type-title: 30px;
+	--layout-header-height: 72px;
+	--hairline: rgb(19 27 46 / 0.08);
+	--shadow-bubble: 0 1px 1px rgb(19 27 46 / 0.04), 0 14px 36px rgb(19 27 46 / 0.07);
+}
+
+body {
+	letter-spacing: -0.011em;
+	line-height: 1.55;
+	-webkit-font-smoothing: antialiased;
+}
+
+/* ── Product chrome: frosted, quiet, generous ── */
+.react-app-header {
+	border-bottom: 1px solid var(--hairline);
+	background: rgb(246 245 242 / 0.78);
+	backdrop-filter: saturate(1.4) blur(22px);
+	box-shadow: none;
+}
+
+.react-app-brand {
+	font-weight: 700;
+	letter-spacing: -0.03em;
+}
+
+.react-shell {
+	padding-top: 40px;
+	padding-bottom: 80px;
+}
+
+.react-dashboard-shell {
+	gap: var(--space-6);
+}
+
+.react-shell:not(.react-movements-page) .react-dashboard-header h1,
+.react-movements-page .react-dashboard-header h1 {
+	font-weight: 700;
+	letter-spacing: -0.035em;
+	line-height: 1.12;
+}
+
+/* ── Summary cards: hairline, elevation, more air ── */
+.react-pace-gauge {
+	padding: 36px;
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-featured);
+	box-shadow: var(--shadow-bubble);
+}
+
+.react-pace-gauge-pill {
+	padding: 8px 18px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+.react-pace-gauge-amount {
+	font-weight: 700;
+	letter-spacing: -0.05em;
+}
+
+.react-pace-gauge-sentence b {
+	font-weight: 700;
+}
+
+.react-analytics-body .react-spending-breakdown,
+.react-analytics-body .react-spending-chart,
+.react-analytics-body .react-category-distribution,
+.react-analytics-body .react-counterparty-ranking,
+.react-analytics-body .react-top-insights {
+	gap: 20px;
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-card);
+	padding: 28px;
+	box-shadow: var(--shadow-bubble);
+}
+
+.react-analytics-body :is(
+	.react-spending-breakdown,
+	.react-spending-chart,
+	.react-category-distribution,
+	.react-counterparty-ranking,
+	.react-top-insights
+) h3 {
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+
+.react-analytics-body .react-spending-chart-tab,
+.react-analytics-body .react-spending-chart-summary-row {
+	border-radius: var(--radius-pill);
+}
+
+/* ── Movements: bubbly metrics, pills and chips ── */
+.react-movements-page .react-movements-view .react-movements-metrics {
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-featured);
+	box-shadow: var(--shadow-bubble);
+	padding: 28px 0;
+}
+
+.react-movements-page .react-movements-view .react-movements-table-card {
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-featured);
+	box-shadow: var(--shadow-bubble);
+	overflow: hidden;
+}
+
+.react-movements-page .react-movements-view .react-movements-kind-tab,
+.react-movements-page .react-movements-view .react-movements-filter-chip,
+.react-movements-page .react-movements-view .react-movement-category,
+.react-movements-page .react-movements-view .react-movement-kind-badge,
+.demo-scenario-options,
+.demo-scenario-option {
+	border-radius: var(--radius-pill);
+}
+
+.react-movements-page .react-movements-view .react-movement-kind-badge {
+	min-height: 26px;
+	padding: 0 10px;
+	letter-spacing: -0.01em;
+}
+
+.react-movements-page .react-movements-view .react-movements-kind-tab {
+	padding: 0 18px;
+	box-shadow: 0 1px 1px rgb(19 27 46 / 0.03);
+}
+
+.react-movements-page .react-movements-view .react-movement-card,
+.react-movements-page .react-movements-view .react-mobile-movement-card {
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-card);
+	box-shadow: var(--shadow-sm);
+}
+
+.demo-scenario-options {
+	padding: 3px;
+	border-color: var(--hairline);
+	background: rgb(255 255 255 / 0.8);
+	box-shadow: var(--shadow-sm);
+}
+
+.theme-toggle {
+	box-shadow: var(--shadow-sm);
+}
+
+/* Dialogs inherit the featured bubble radius on desktop. */
+dialog[class*="react-"] {
+	border: 1px solid var(--hairline);
+	box-shadow: var(--shadow-xl);
+}
+
+/* ── Landing: same bubble language, marketing canvas stays warm ── */
+.landing-page .landing-header {
+	border-bottom: 1px solid var(--hairline);
+	background: rgb(246 245 242 / 0.78);
+	backdrop-filter: saturate(1.4) blur(22px);
+}
+
+.landing-page .landing-hero {
+	padding: 80px 0 72px;
+}
+
+.landing-page .landing-hero h1 {
+	font-weight: 600;
+	letter-spacing: -0.048em;
+	line-height: 1.06;
+}
+
+.landing-page .landing-hero-description {
+	line-height: 1.7;
+}
+
+.landing-page .landing-primary-button,
+.landing-page .landing-secondary-button {
+	border-radius: var(--radius-pill);
+	padding: 12px 22px;
+}
+
+.landing-page .landing-hero-badge,
+.landing-page .landing-info-card,
+.landing-page .landing-feature-card,
+.landing-page .landing-product-card,
+.landing-page .landing-step-tiles > li,
+.landing-page .landing-compatibility-panel,
+.landing-page .landing-tour-card,
+.landing-page .landing-tour-stage {
+	border-color: var(--hairline);
+	box-shadow: var(--shadow-bubble);
+}
+
+.landing-page .landing-info-card {
+	border-radius: 22px;
+}
+
+.landing-page .landing-feature-card,
+.landing-page .landing-product-card,
+.landing-page .landing-step-tiles > li,
+.landing-page .landing-compatibility-panel {
+	border-radius: var(--radius-featured);
+	padding: 32px;
+}
+
+.landing-page .landing-feature-section,
+.landing-page .landing-faq-section {
+	padding: 96px 0;
+}
+
+.landing-page .landing-step-states span {
+	border-radius: var(--radius-pill);
+	padding: 6px 12px;
+}
+
+/* Hover lift is decorative; keyboard focus stays on the existing rings. */
+@media (prefers-reduced-motion: no-preference) {
+	.react-pace-gauge,
+	.react-analytics-body .react-spending-breakdown,
+	.react-analytics-body .react-spending-chart,
+	.react-analytics-body .react-category-distribution,
+	.react-analytics-body .react-counterparty-ranking,
+	.react-analytics-body .react-top-insights,
+	.react-movements-page .react-movements-view .react-movements-metrics,
+	.react-movements-page .react-movements-view .react-movements-table-card,
+	.landing-page .landing-feature-card,
+	.landing-page .landing-info-card {
+		transition:
+			transform 220ms var(--ease-apple),
+			box-shadow 220ms var(--ease-apple),
+			border-color 220ms var(--ease-apple);
+	}
+
+	.react-pace-gauge:hover,
+	.react-analytics-body .react-spending-breakdown:hover,
+	.react-analytics-body .react-spending-chart:hover,
+	.react-analytics-body .react-category-distribution:hover,
+	.react-analytics-body .react-counterparty-ranking:hover,
+	.react-analytics-body .react-top-insights:hover,
+	.landing-page .landing-feature-card:hover {
+		transform: translateY(-2px);
+		box-shadow: 0 2px 4px rgb(19 27 46 / 0.05), 0 18px 40px rgb(19 27 46 / 0.1);
+	}
+
+	.react-movements-page .react-movements-view .react-movements-kind-tab,
+	.react-movements-page .react-movements-view .react-movements-filter-chip,
+	.demo-scenario-option,
+	.theme-toggle,
+	.landing-page .landing-primary-button,
+	.landing-page .landing-secondary-button {
+		transition:
+			background 180ms var(--ease-apple),
+			color 180ms var(--ease-apple),
+			border-color 180ms var(--ease-apple),
+			box-shadow 180ms var(--ease-apple),
+			transform 180ms var(--ease-apple);
+	}
+}
+
+@media (max-width: 760px) {
+	.react-shell {
+		padding-top: 24px;
+	}
+
+	.react-pace-gauge {
+		padding: 24px 20px;
+		gap: 28px;
+	}
+
+	.react-analytics-body .react-spending-breakdown,
+	.react-analytics-body .react-spending-chart,
+	.react-analytics-body .react-category-distribution,
+	.react-analytics-body .react-counterparty-ranking,
+	.react-analytics-body .react-top-insights {
+		padding: 20px;
+	}
+
+	.landing-page .landing-hero {
+		padding: 48px 0 40px;
+	}
+
+	.landing-page .landing-feature-section,
+	.landing-page .landing-faq-section {
+		padding: 64px 0;
+	}
+
+	.react-movements-page .react-movements-view .react-movements-table-card {
+		border-color: transparent;
+		background: transparent;
+		box-shadow: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.react-pace-gauge,
+	.react-analytics-body .react-spending-breakdown,
+	.react-analytics-body .react-spending-chart,
+	.react-analytics-body .react-category-distribution,
+	.react-analytics-body .react-counterparty-ranking,
+	.react-analytics-body .react-top-insights,
+	.react-movements-page .react-movements-view .react-movements-metrics,
+	.react-movements-page .react-movements-view .react-movements-table-card,
+	.react-movements-page .react-movements-view .react-movements-kind-tab,
+	.react-movements-page .react-movements-view .react-movements-filter-chip,
+	.demo-scenario-option,
+	.theme-toggle,
+	.landing-page .landing-feature-card,
+	.landing-page .landing-info-card,
+	.landing-page .landing-primary-button,
+	.landing-page .landing-secondary-button {
+		transition: none;
+		transform: none;
+	}
+
+	.react-pace-gauge:hover,
+	.react-analytics-body .react-spending-breakdown:hover,
+	.react-analytics-body .react-spending-chart:hover,
+	.react-analytics-body .react-category-distribution:hover,
+	.react-analytics-body .react-counterparty-ranking:hover,
+	.react-analytics-body .react-top-insights:hover,
+	.landing-page .landing-feature-card:hover,
+	.landing-page .landing-primary-button:hover,
+	.landing-page .landing-secondary-button:hover {
+		transform: none;
+	}
+}

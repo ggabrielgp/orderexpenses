@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reorganized `README.md` for open-source onboarding and updated `package.json` metadata.
 - Untracked local workspace artifacts (`.codegraph/`, `design/`, `odd/`) and anonymized parser test fixtures.
 
+### Changed
+- Visual redesign of the landing page and dashboard toward Apple-like simplicity: bubbly cards, pills and chips, quieter type, frosted chrome, and smoother CSS motion that still honors `prefers-reduced-motion`.
+
 ### Added
 - Self-transfers ("Traspaso propio") stay visible in the activity list, are excluded from spending totals and the monthly pace gauge by default, and can be reclassified through the existing edit flow.
 

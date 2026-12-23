@@ -13,6 +13,8 @@ import "./dashboard-mobile-ergonomics.css";
 import "./dashboard-mobile-content.css";
 // Identity B loads last so its accent remap and new surfaces win over the legacy layers.
 import "./identity-b.css";
+// Fase 2: Apple-like bubble surfaces, type and spacing. Radii remap here; published tokens stay.
+import "./apple-bubble.css";
 // Phase 2 motion loads after everything so the bottom-sheet geometry wins over legacy dialog widths.
 import "./motion.css";
 import "./modal-sheet.css";
