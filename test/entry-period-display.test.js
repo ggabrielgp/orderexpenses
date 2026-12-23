@@ -51,26 +51,21 @@ test("S23b: the read-only demo (no period button) keeps the period visible", asy
 	const data = createDemoDashboardData(fixture, new Date(2026, 4, 10, 12));
 	for (const view of ["summary", "movements"]) {
 		const html = renderToStaticMarkup(createElement(page.DemoDashboardView, { data, view, onViewChange() {}, onRequestedCategoryChange() {} }));
-		assert.ok(html.includes(`Ciclo: ${page.formatPeriodLabel(data.period)}`), view);
+		assert.match(html, /react-dashboard-cycle-pill/);
+		assert.ok(html.includes(page.formatPeriodLabel(data.period)), view);
 		assert.doesNotMatch(html, /react-dashboard-period"/);
 	}
 });
 
 // S23 (c)
-test("S23c: no compact period range remains; mobile shows the full range on its own full-width 44px row", async () => {
+test("S23c: the header cycle pill stays compact; mobile actions keep a 44px row", async () => {
 	const page = await read("src/client/pages/DashboardPage.tsx");
 	const source = await read("src/client/dashboard-mobile-ergonomics.css");
-	assert.doesNotMatch(page, /react-dashboard-period-range-compact/);
-	assert.doesNotMatch(source, /react-dashboard-period-range-compact/);
-	assert.doesNotMatch(page, /replace\(\/\\\/\\d\{4\}\/g/);
-	assert.match(page, /className="react-dashboard-period-range react-dashboard-period-range-full"/);
+	assert.match(page, /formatCompactPeriodLabel\(financialDashboard\.period\)/);
+	assert.match(page, /className="react-dashboard-period-range"/);
+	assert.match(page, /aria-label=\{`Editar ciclo: \$\{formatPeriodLabel\(financialDashboard\.period\)\}`\}/);
 	const mobile = source.slice(source.indexOf("@media (max-width: 800px)"));
-	assert.doesNotMatch(mobile, /react-dashboard-period-range-full[^{]*\{\s*display:\s*none/);
 	assert.match(mobile, /\.react-shell \.react-dashboard-controls\s*\{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/s);
-	assert.match(mobile, /\.react-shell \.react-dashboard-period\s*\{[^}]*grid-column: 1 \/ -1/s);
-	assert.match(mobile, /\.react-shell \.react-dashboard-period\s*\{[^}]*min-height: 44px/s);
-	assert.match(mobile, /\.react-shell \.react-dashboard-period-range\s*\{[^}]*white-space: nowrap/s);
-	assert.match(mobile, /\.react-shell \.react-dashboard-period-range\s*\{[^}]*font-size: \.875rem/s);
 	assert.doesNotMatch(mobile, /\.react-dashboard-refresh-label\s*\{\s*display:\s*none/);
 	assert.match(mobile, /\.react-shell \.react-dashboard-refresh\s*\{[^}]*min-height: 44px/s);
 });

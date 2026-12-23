@@ -63,7 +63,7 @@ test("the demo opens on Ajustado and marks it as the pressed scenario", () => {
 	assert.deepEqual(buttons.map((m) => (m[2] ?? m[4])), ["En ritmo", "Ajustado", "Vas rápido"]);
 	assert.deepEqual(buttons.map((m) => (m[1] ?? m[3])), ["false", "true", "false"]);
 	// Next to the read-only badge, which keeps its exact markup.
-	assert.match(html, /<span class="demo-read-only-badge">Datos de ejemplo · Solo lectura<\/span><div class="demo-scenario"/);
+	assert.match(html, /<span class="demo-read-only-badge">Demo · Solo lectura<\/span><div class="demo-scenario"/);
 });
 
 test("the control reports the chosen scenario and every option is a real button", () => {

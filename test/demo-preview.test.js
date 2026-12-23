@@ -63,7 +63,7 @@ test("preview summary shows the chosen scenario without the scenario control or 
 		assert.doesNotMatch(html, /demo-dashboard-footer|Inicia sesión para editar|Esta demo no guarda cambios/);
 		assert.match(html, /data-demo-preview="summary"/);
 		// The real read-only product stays: badge, gauge and the mobile tab bar.
-		assert.match(html, /Datos de ejemplo · Solo lectura/);
+		assert.match(html, /Demo · Solo lectura/);
 		assert.match(html, /react-pace-gauge/);
 	}
 });

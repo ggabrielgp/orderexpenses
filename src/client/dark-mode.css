@@ -379,6 +379,46 @@
 	border-color: var(--hairline, var(--color-line));
 }
 
+:root[data-theme="dark"] .react-dashboard-cycle-pill,
+:root[data-theme="dark"] .react-dashboard-period {
+	background: var(--color-surface);
+	border-color: var(--hairline, var(--color-line));
+	color: var(--color-ink-secondary);
+}
+
+:root[data-theme="dark"] .demo-read-only-badge {
+	background: var(--color-surface);
+	border-color: var(--color-line);
+	color: var(--color-ink-secondary);
+}
+
+:root[data-theme="dark"] .react-movements-pagination-status {
+	color: var(--color-ink-secondary);
+}
+
+:root[data-theme="dark"] .react-movements-pagination-button {
+	background: var(--color-surface);
+	border-color: var(--color-line-strong);
+	color: var(--color-ink);
+}
+
+:root[data-theme="dark"] .react-movements-pagination-button:hover:not(:disabled) {
+	background: var(--color-surface-subtle);
+	border-color: var(--control-border);
+	color: var(--color-ink);
+}
+
+:root[data-theme="dark"] .react-movements-pagination-button:disabled {
+	background: var(--color-surface-subtle);
+	border-color: var(--color-line);
+	color: var(--color-ink-muted);
+	opacity: 1;
+}
+
+:root[data-theme="dark"] .react-movements-pagination-button:focus-visible {
+	outline-color: var(--color-focus);
+}
+
 :root[data-theme="dark"] .react-pace-gauge-action,
 :root[data-theme="dark"] .onboarding-connect .onboarding-connect-cta .button:not(:disabled) {
 	background: var(--dark-action-bg);

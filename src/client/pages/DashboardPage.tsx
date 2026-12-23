@@ -19,10 +19,7 @@ import {
 import { getAccountReconciliation } from "../components/analytics/accountReconciliation";
 import { getDashboardPace, todayInSantiago, type DashboardPace } from "../components/analytics/dashboardPace";
 import { config } from "@fortawesome/fontawesome-svg-core";
-import {
-  faArrowsRotate,
-  faCalendarDays,
-} from "@fortawesome/free-solid-svg-icons";
+import { faArrowsRotate } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 // The base Font Awesome stylesheet is imported once here and runtime injection is disabled, so the
 // icon sizing works in the browser and in the server-rendered markup the tests read.
@@ -158,6 +155,7 @@ import {
   type CycleAmountsStore,
 } from "../components/financial-cycle/cycleAmounts";
 import {
+  formatCompactPeriodLabel,
   formatPeriodLabel,
   getMovementUpdateTarget,
   type EditableRecognizedExpenseMovement,
@@ -267,6 +265,7 @@ export {
   SpendingChartView,
   TopInsightsView,
   createFinancialCycleSetupPayload,
+  formatCompactPeriodLabel,
   formatPeriodLabel,
   getActivityMovements,
   getEditableRecognizedExpenseMovements,
@@ -473,40 +472,28 @@ export function DashboardPage({ session }: DashboardPageProps) {
         <section className="panel product-panel react-dashboard-shell" aria-labelledby="react-dashboard-title">
           <header className="react-dashboard-header">
             <div className="react-dashboard-heading">
-              <p className="react-dashboard-greeting">
-                {profile?.name?.trim()
-                  ? `Hola, ${profile.name.trim()}`
-                  : "Hola, usuario conectado"}
-              </p>
-              <h1 id="react-dashboard-title">
-                {view === "movements" ? "Movimientos" : "Resumen de la cuenta"}
-              </h1>
-              {/* The period button below already shows the range, so no context line here. */}
-              {view !== "movements" && (
-                <p className="subtitle">Control y análisis de gastos detectados automáticamente.</p>
-              )}
+              <div className="react-dashboard-title-row">
+                <h1 id="react-dashboard-title">
+                  {view === "movements" ? "Movimientos" : "Resumen"}
+                </h1>
+                {financialDashboard?.period && (
+                  <button
+                    className="react-dashboard-period"
+                    type="button"
+                    onClick={financialDashboard.onEditPeriod}
+                    aria-label={`Editar ciclo: ${formatPeriodLabel(financialDashboard.period)}`}
+                    title={formatPeriodLabel(financialDashboard.period)}
+                  >
+                    <span className="react-dashboard-period-range">
+                      {formatCompactPeriodLabel(financialDashboard.period)}
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
-            {/* The Stitch header composition: the configured range as an edit trigger, the
-						    cycle-first reload as `Actualizar`, and the manual-expense trigger. The group is
-						    absent until a configured period exists, matching the ready state. */}
+            {/* Cycle-first reload and the manual-expense trigger. Absent until a configured period exists. */}
             {financialDashboard?.period && (
               <div className="react-dashboard-controls">
-                {/* The visible range is the edit trigger: it opens the configured-period dialog the summary
-								    owns, so the header needs no duplicate cycle state. */}
-                <button
-                  className="react-dashboard-period"
-                  type="button"
-                  onClick={financialDashboard.onEditPeriod}
-                  aria-label={`Editar ciclo: ${formatPeriodLabel(financialDashboard.period)}`}
-                  title={formatPeriodLabel(financialDashboard.period)}
-                >
-                  <span className="react-dashboard-period-icon" aria-hidden="true">
-                    <FontAwesomeIcon icon={faCalendarDays} />
-                  </span>
-                  <span className="react-dashboard-period-range react-dashboard-period-range-full">
-                    {formatPeriodLabel(financialDashboard.period)}
-                  </span>
-                </button>
                 {/* The cycle-first reload the summary publishes: it refetches the selected period's
 								    expenses, unlike the route retry that only reloads the session shell. */}
                 <button

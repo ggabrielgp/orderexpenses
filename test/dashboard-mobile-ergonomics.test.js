@@ -157,11 +157,9 @@ test("mobile header puts the full period on its own row above the actions while 
 	const source = await css();
 	const page = await read("src/client/pages/DashboardPage.tsx");
 	assert.match(source, /\.react-shell \.react-dashboard-controls\s*\{[^}]*display: grid;[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);[^}]*width: 100%/s);
-	assert.match(source, /\.react-shell \.react-dashboard-period\s*\{[^}]*grid-column: 1 \/ -1/s);
-	assert.doesNotMatch(source, /react-dashboard-period-range-compact/);
 	assert.match(page, /title=\{formatPeriodLabel\(financialDashboard\.period\)\}/);
-	assert.match(page, /className="react-dashboard-period-range react-dashboard-period-range-full"/);
-	assert.doesNotMatch(page, /react-dashboard-period-range-compact/);
+	assert.match(page, /formatCompactPeriodLabel\(financialDashboard\.period\)/);
+	assert.match(page, /className="react-dashboard-period-range"/);
 	assert.match(page, /<span className="react-dashboard-refresh-label">Actualizar<\/span>/);
 	assert.match(page, /onClick=\{financialDashboard\.onEditPeriod\}/);
 	assert.match(page, /onClick=\{refreshFromHeader\}\s*disabled=\{isRefreshing\}\s*aria-busy=\{isRefreshing\}/);
