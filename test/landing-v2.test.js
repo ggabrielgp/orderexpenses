@@ -49,6 +49,8 @@ test("the interactive hero gauge exposes three keyboard tabs and synthetic Chile
 	assert.match(html, /780/);
 	assert.match(html, /Gmail · Solo lectura/);
 	assert.match(html, /En memoria · 0 gastos guardados/);
+	assert.equal((html.match(/Ejemplo interactivo · datos sintéticos/g) ?? []).length, 1);
+	assert.doesNotMatch(html, /Ejemplo sintético · sin datos reales/);
 	assert.doesNotMatch(html, /<iframe|landing-phone/);
 	const source = [
 		"src/client/components/landing/HeroGaugePreview.tsx",
@@ -114,6 +116,7 @@ test("dark-mode contrast, reveal threshold, reduced motion and press feedback ar
 	assert.match(reveal, /threshold:\s*0\.05/);
 	assert.match(gaugeCss, /prefers-reduced-motion:\s*reduce/);
 	assert.match(gaugeCss, /stroke-dashoffset/);
+	assert.match(gaugeCss, /\.hero-gauge-preview--compact \.hero-gauge-preview-ring\s*\{[^}]*width:\s*152px/);
 	assert.match(bubble, /scale\(0\.985\)/);
 	assert.match(bubble, /prefers-reduced-motion:\s*reduce/);
 });

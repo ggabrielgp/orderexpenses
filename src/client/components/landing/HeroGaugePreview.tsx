@@ -109,7 +109,6 @@ export function HeroGaugePreview({ scenario, onScenarioChange, compact = false }
 					);
 				})}
 			</div>
-			<p className="hero-gauge-preview-note">Ejemplo sintético · sin datos reales</p>
 		</div>
 	);
 }
