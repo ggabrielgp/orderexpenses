@@ -295,6 +295,18 @@ export function normalizeEmailText(raw) {
 
 export function decodeHtmlEntities(value) {
 	if (value === null || value === undefined) return value;
+	let decoded = String(value);
+	// Banco de Chile names sometimes arrive double-encoded (`G&amp;oacute;mez`).
+	// A bounded second/third pass finishes those without rewriting ordinary text.
+	for (let pass = 0; pass < 3; pass += 1) {
+		const next = decodeHtmlEntitiesOnce(decoded);
+		if (next === decoded) break;
+		decoded = next;
+	}
+	return decoded;
+}
+
+function decodeHtmlEntitiesOnce(value) {
 	return String(value)
 		.replace(/&nbsp;/gi, " ")
 		.replace(/&#160;/gi, " ")
