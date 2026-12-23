@@ -145,6 +145,81 @@ test("same-direction duplicates with one transaction id still collapse (AC3)", (
 	assert.equal(parseEmailsToMovements([first, second])[0].kind, "income");
 });
 
+const interbankOwnAccountBody = ({
+	holder = "JUAN ANDRES PEREZ GOMEZ",
+	destination = "JUAN ANDRES PEREZ GOMEZ",
+	transactionId = "TEFMBCO0000002",
+} = {}) => `
+	<td>Comprobante de Transferencia a terceros</td>
+	<td>Estimado(a): <b>${holder}</b></td>
+	<td>Te informamos que has realizado una Transferencia a terceros en forma exitosa</td>
+	<td>Origen</td>
+	<td>Tipo de Cuenta</td><td>Cuenta Corriente</td>
+	<td>Nº de Cuenta</td><td>00-000-00000-00</td>
+	<td>Destino</td>
+	<td>Nombre y Apellido</td><td>${destination}</td>
+	<td>Rut</td><td>11.111.111-1</td>
+	<td>Banco</td><td>Banco Ejemplo</td>
+	<td>Tipo de Cuenta</td><td>Cuenta Vista</td>
+	<td>Nº de Cuenta</td><td>00-000-00000-01</td>
+	<td>Monto</td><td>$75.000</td>
+	<p>Fecha y Hora:</p>
+	<p>martes 05 de mayo de 2026 11:30</p>
+	<p>Transacción</p>
+	<p>${transactionId}</p>
+`;
+
+test("a single outgoing transfer to the holder's own account at another bank is Traspaso propio (AC2)", () => {
+	const cases = [
+		{ holder: "JUAN ANDRES PEREZ GOMEZ", destination: "JUAN ANDRES PEREZ GOMEZ" },
+		{ holder: "JUAN ANDRES PEREZ GOMEZ", destination: "JUAN PEREZ GOMEZ" },
+		{ holder: "JUAN ANDRÉS PÉREZ GÓMEZ", destination: "JUAN PEREZ GOMEZ" },
+		{ holder: "JUAN ANDRES PEREZ GOMEZ", destination: "juan perez gomez" },
+	];
+	for (const names of cases) {
+		const body = interbankOwnAccountBody(names);
+		const parsed = parseBancoChileEmail(body, { subject: "Transferencia a Terceros" });
+		assert.equal(parsed.kind, "transfer");
+		assert.equal(parsed.direction, "outflow");
+		const [movement] = parseEmailsToMovements([
+			email("interbank-1", "Transferencia a Terceros", body, "2026-05-05T15:30:00.000Z"),
+		]);
+		assert.equal(movement.kind, SELF_TRANSFER_KIND, JSON.stringify(names));
+		assert.equal(movement.description, SELF_TRANSFER_LABEL);
+		assert.equal(movement.direction, "outflow");
+		assert.equal(movement.amount, 75000);
+		assert.equal(
+			movement.movementKey,
+			computeMovementKey({
+				source: "gmail_banco_chile",
+				sourceId: "banco-chile:TEFMBCO0000002",
+			}),
+		);
+	}
+});
+
+test("a transfer to a relative who only shares surnames stays a regular transfer (AC2)", () => {
+	const body = interbankOwnAccountBody({
+		holder: "MARIA PEREZ GOMEZ",
+		destination: "JUAN PEREZ GOMEZ",
+		transactionId: "TEFMBCO0000003",
+	});
+	const [movement] = parseEmailsToMovements([
+		email("family-1", "Transferencia a Terceros", body, "2026-05-05T16:00:00.000Z"),
+	]);
+	assert.equal(movement.kind, "transfer");
+	assert.equal(movement.direction, "outflow");
+	assert.notEqual(movement.kind, SELF_TRANSFER_KIND);
+	assert.equal(movement.counterparty, "JUAN PEREZ GOMEZ");
+	assert.equal(
+		movement.movementKey,
+		computeMovementKey({
+			source: "gmail_banco_chile",
+			sourceId: "banco-chile:TEFMBCO0000003",
+		}),
+	);
+});
+
 test("unrecognized emails stay reported next to a consolidated self-transfer (AC5)", () => {
 	const unread = email(
 		"aviso-1",

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { listBancoChileEmails } from "./gmail.js";
-import { parseBancoChileEmail } from "./parser.js";
+import { normalizeEmailText, parseBancoChileEmail } from "./parser.js";
 import {
 	getOverrides,
 	listCounterpartyCategoryRules,
@@ -197,11 +197,14 @@ export function parseEmailsWithUnrecognized(emails) {
 		const sourceId = parsed.sourceId?.startsWith("banco-chile:")
 			? parsed.sourceId
 			: `gmail:${email.gmailId}`;
-		const movement = toRuntimeMovement({
-			...parsed,
-			source: "gmail_banco_chile",
-			sourceId,
-		});
+		const movement = markOwnAccountSelfTransfer(
+			toRuntimeMovement({
+				...parsed,
+				source: "gmail_banco_chile",
+				sourceId,
+			}),
+			email.body,
+		);
 		parsedEntries.push({ movement, email, order: parsedEntries.length });
 	}
 	const entriesByKey = new Map();
@@ -256,13 +259,82 @@ function toSelfTransferEntry(group) {
 	const outflow = group.find((entry) => entry.movement.direction === "outflow") ?? group[0];
 	return {
 		...outflow,
-		movement: {
-			...outflow.movement,
-			kind: SELF_TRANSFER_KIND,
-			direction: "outflow",
-			description: SELF_TRANSFER_LABEL,
-		},
+		movement: asSelfTransfer(outflow.movement),
 	};
+}
+
+/**
+ * A Transferencia a Terceros to the holder's own account at another bank produces only the
+ * outgoing email. The greeting names the account holder and Destino names the recipient; both
+ * stay in memory for this comparison and are never persisted. Matching requires every token of
+ * the shorter name to appear in the longer one, and at least two shared tokens, so a relative
+ * who only shares surnames stays a regular transfer.
+ */
+function markOwnAccountSelfTransfer(movement, body) {
+	if (movement.direction !== "outflow" || movement.kind !== "transfer") return movement;
+	const holder = extractAccountHolderName(body);
+	const destination = movement.counterparty;
+	if (!holder || !destination || !isOwnAccountNameMatch(holder, destination)) return movement;
+	return asSelfTransfer(movement);
+}
+
+function asSelfTransfer(movement) {
+	return {
+		...movement,
+		kind: SELF_TRANSFER_KIND,
+		direction: "outflow",
+		description: SELF_TRANSFER_LABEL,
+	};
+}
+
+function extractAccountHolderName(body) {
+	const text = normalizeEmailText(body);
+	const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
+	for (let index = 0; index < lines.length; index += 1) {
+		const line = lines[index];
+		const sameLine = line.match(
+			/^estimad[oa](?:\s*\(\s*a\s*\))?[:\s]+(.+)$/i,
+		);
+		if (sameLine?.[1] && looksLikePersonName(sameLine[1])) return cleanPersonName(sameLine[1]);
+		if (/^estimad[oa](?:\s*\(\s*a\s*\))?[:\s]*$/i.test(line)) {
+			const next = lines[index + 1];
+			if (next && looksLikePersonName(next)) return cleanPersonName(next);
+		}
+	}
+	return null;
+}
+
+function looksLikePersonName(value) {
+	const tokens = nameTokens(value);
+	return tokens.length >= 2 && tokens.length <= 8;
+}
+
+function cleanPersonName(value) {
+	return String(value).replace(/\s{2,}/g, " ").trim().slice(0, 120);
+}
+
+function nameTokens(value) {
+	return String(value ?? "")
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.toLowerCase()
+		.replace(/[^a-z0-9\s]/g, " ")
+		.trim()
+		.split(/\s+/)
+		.filter(Boolean);
+}
+
+export function isOwnAccountNameMatch(holder, destination) {
+	const holderTokens = nameTokens(holder);
+	const destinationTokens = nameTokens(destination);
+	if (holderTokens.length < 2 || destinationTokens.length < 2) return false;
+	const [shorter, longer] =
+		holderTokens.length <= destinationTokens.length
+			? [holderTokens, destinationTokens]
+			: [destinationTokens, holderTokens];
+	const longerSet = new Set(longer);
+	if (!shorter.every((token) => longerSet.has(token))) return false;
+	return shorter.length >= 2;
 }
 
 /** Deduplicated count plus at most 20 `{ subject, receivedAt }` items, newest first. */

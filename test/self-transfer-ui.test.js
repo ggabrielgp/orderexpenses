@@ -4,6 +4,8 @@ import { createServer } from "vite";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import "./helpers/isolation.js";
+
 const vite = await createServer({
 	configFile: false,
 	envFile: false,
@@ -39,6 +41,8 @@ const selfTransfer = {
 	description: "Traspaso propio",
 	category: null,
 };
+
+const { parseEmailsToMovements } = await import("../src/movements.js");
 
 test("self-transfers stay visible in the activity list and out of spending totals (AC2)", () => {
 	const transactions = [purchase, selfTransfer];
@@ -122,4 +126,48 @@ test("the movements table labels Traspaso propio and keeps it out of Total gasta
 	const clp = (amount) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(amount);
 	assert.match(html, new RegExp(clp(12000).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 	assert.doesNotMatch(html, new RegExp(clp(92000).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+});
+
+test("a single-email own-account transfer is excluded from spending and the pace gauge (AC2)", () => {
+	const [movement] = parseEmailsToMovements([{
+		gmailId: "interbank-ui-1",
+		subject: "Transferencia a Terceros",
+		internalDate: "2026-05-05T15:30:00.000Z",
+		body: `
+			<td>Estimado(a): JUAN ANDRES PEREZ GOMEZ</td>
+			<td>Te informamos que has realizado una Transferencia a terceros en forma exitosa</td>
+			<td>Destino</td>
+			<td>Nombre y Apellido</td><td>JUAN PEREZ GOMEZ</td>
+			<td>Banco</td><td>Banco Ejemplo</td>
+			<td>Monto</td><td>$75.000</td>
+			<p>Fecha y Hora:</p>
+			<p>martes 05 de mayo de 2026 11:30</p>
+			<p>Transacción</p>
+			<p>TEFMBCO0000002</p>
+		`,
+	}]);
+	assert.equal(movement.kind, "self_transfer");
+	const transactions = [purchase, movement];
+	assert.deepEqual(
+		summary.summarizeRecognizedExpenses(transactions),
+		{ count: 1, totalSpending: 12000, pendingAmountCount: 0 },
+	);
+	const excluded = pace.getDashboardPace({
+		startDate: "2026-05-01",
+		endDateExclusive: "2026-06-01",
+		incomeAmount: 100_000,
+		totalSpending: summary.summarizeRecognizedExpenses(transactions).totalSpending,
+		today: { year: 2026, month: 5, day: 15 },
+	});
+	const inflated = pace.getDashboardPace({
+		startDate: "2026-05-01",
+		endDateExclusive: "2026-06-01",
+		incomeAmount: 100_000,
+		totalSpending: 12000 + 75000,
+		today: { year: 2026, month: 5, day: 15 },
+	});
+	assert.equal(excluded.totalSpending, 12000);
+	assert.equal(excluded.state, "calm");
+	assert.equal(inflated.state, "over");
+	assert.equal(summary.getActivityMovements(transactions).some((row) => row.kind === "self_transfer"), true);
 });
