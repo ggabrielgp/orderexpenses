@@ -33,39 +33,35 @@ function renderWithoutFetch(Component, props) {
 
 // S25: the phone is the real demo in an iframe (see landing-phones.test.js); the hero keeps its chrome,
 // links, floating cards and caption, and the cards still read the one example fixture.
-test("hero preserves links, phone chrome, floating cards and example caption", async (t) => {
-  const [demo, hero] = await modules(t);
-  const data = demo.createDemoDashboardData(fixture, new Date(2026, 4, 10, 12));
-  const before = structuredClone(data);
-  const markup = renderWithoutFetch(hero.LandingHero, { data });
-  for (const name of ["landing-phone", "landing-phone-island", "landing-phone-home", "landing-connected", "landing-budget", "landing-sync-note"]) {
-    assert.ok(markup.includes(`class="${name}"`) || markup.includes(` ${name}"`), name);
-  }
-  assert.doesNotMatch(markup, /landing-stage-topbar/, "the real app header is inside the screen");
-  assert.match(markup, /<figure class="landing-stage" aria-label="Vista ilustrativa/);
-  assert.match(markup, /<figcaption class="landing-stage-caption">Vista ilustrativa · datos de ejemplo<\/figcaption>/);
+test("hero preserves links, interactive gauge, privacy chips and synthetic caption", async (t) => {
+  const [, hero] = await modules(t);
+  const markup = renderWithoutFetch(hero.LandingHero, {});
+  assert.match(markup, /hero-gauge-preview/);
+  assert.match(markup, /Gmail · Solo lectura/);
+  assert.match(markup, /En memoria · 0 gastos guardados/);
+  assert.doesNotMatch(markup, /landing-stage-topbar|landing-phone|<iframe/);
+  assert.match(markup, /<figure class="landing-stage" aria-label="Medidor de ejemplo/);
+  assert.match(markup, /<figcaption class="landing-stage-caption">Ejemplo interactivo · datos sintéticos<\/figcaption>/);
   assert.match(markup, /<a class="landing-primary-button" href="\/app">Comenzar ahora/);
   assert.match(markup, /href="\/app\/demo"/);
-  assert.ok(markup.includes(`${data.movements.length} movimientos`));
-  assert.ok(markup.includes(clp(data.currentPeriodInflow - data.currentPeriodSpending)), "Te quedan card");
+  assert.match(markup, /Te quedan/);
   assert.doesNotMatch(markup, /68% utilizado|Presupuesto|Sincronizados|Agosto 2026|landing-bars/);
-  assert.doesNotMatch(markup, /Cargando datos de ejemplo/);
+  assert.doesNotMatch(markup, /Cargando datos de ejemplo|Cargando ejemplo/);
   const ids = [...markup.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual(data, before);
-  for (const file of ["LandingHero.tsx", "LandingPhoneScreen.tsx"]) {
+  for (const file of ["LandingHero.tsx", "HeroGaugePreview.tsx", "LandingPhoneScreen.tsx"]) {
     const source = await readFile(new URL(`../src/client/components/landing/${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(source, /\bfetch\s*\(|api\/client|loadDemoDashboardData|createManualExpense|syncGmail/);
   }
 });
 
-test("loading and failed example states keep the hero cards truthful while the phone still renders", async (t) => {
+test("the hero gauge renders immediately from local synthetic scenarios", async (t) => {
   const [, hero] = await modules(t);
-  const loading = renderWithoutFetch(hero.LandingHero, { data: null });
-  assert.match(loading, /Cargando ejemplo…/);
-  assert.doesNotMatch(loading, /\$|Agosto 2026/);
-  assert.match(loading, /<iframe/);
-  const failed = renderWithoutFetch(hero.LandingHero, { data: null, previewError: "No pudimos cargar los datos de ejemplo. Puedes abrir la demo." });
-  assert.match(failed, /Ejemplo no disponible/);
-  assert.match(failed, /href="\/app\/demo"/);
+  const markup = renderWithoutFetch(hero.LandingHero, {});
+  assert.match(markup, /role="tablist"/);
+  assert.match(markup, /En ritmo/);
+  assert.match(markup, /Ajustado/);
+  assert.match(markup, /Vas rápido/);
+  assert.match(markup, /href="\/app\/demo"/);
+  assert.doesNotMatch(markup, /<iframe/);
 });

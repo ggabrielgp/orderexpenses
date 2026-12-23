@@ -63,6 +63,14 @@
 	border-color: #e3e1dc;
 }
 
+.landing-page .landing-hero h1 span:last-child {
+	color: #0b7a6b;
+}
+
+.landing-page .landing-eyebrow {
+	color: #0b7a6b;
+}
+
 .landing-page .landing-bars > div:nth-child(2) > i > i {
 	background: #59647a;
 }

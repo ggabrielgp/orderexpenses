@@ -31,12 +31,13 @@ test("hero and five tour phones share the same frame chrome and every embedded s
 	const html = renderToStaticMarkup(React.createElement(React.Fragment, null,
 		React.createElement(hero.LandingHero, { data }), React.createElement(tour.LandingTourSection, { data })));
 	for (const frame of ["landing-phone-island", "landing-phone-home"]) {
-		assert.equal((html.match(new RegExp(`class="${frame}"`, "g")) ?? []).length, 6, frame);
+		assert.equal((html.match(new RegExp(`class="${frame}"`, "g")) ?? []).length, 5, frame);
 	}
+	assert.match(html, /hero-gauge-preview/);
 	assert.doesNotMatch(html, /landing-stage-topbar|landing-phone-content/);
-	// The screens are the real demo in iframes (S25): one eager, five lazy, none holds a duplicate chart id.
-	assert.equal((html.match(/<iframe\b/g) ?? []).length, 6);
-	assert.equal((html.match(/<iframe\b[^>]*loading="eager"/g) ?? []).length, 1);
+	// Tour screens stay the real demo in iframes: five lazy phones, none holds a duplicate chart id.
+	assert.equal((html.match(/<iframe\b/g) ?? []).length, 5);
+	assert.equal((html.match(/<iframe\b[^>]*loading="eager"/g) ?? []).length, 0);
 	assert.equal((html.match(/<iframe\b[^>]*loading="lazy"/g) ?? []).length, 5);
 	assert.doesNotMatch(html, /react-spending-chart-bar|react-category-donut-chart/);
 	const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
@@ -51,7 +52,7 @@ test("original phone dimensions remain canonical instead of enlarging frames to 
 	const tour = await readFile(new URL("../src/client/components/landing/landing-tour.css", import.meta.url), "utf8");
 	assert.match(base, /\.landing-phone\s*\{[^}]*width: min\(328px, calc\(100% - 8px\)\);[^}]*aspect-ratio: 20 \/ 41;[^}]*min-height: 0;/);
 	assert.doesNotMatch(tour, /\.landing-tour \.landing-tour-phone\s*\{[^}]*\b(?:height|min-height):/);
-	assert.match(tour, /height: calc\(328px \* 41 \/ 20 \* var\(--tour-phone-scale\)\)/);
+	assert.match(tour, /height: calc\(328px \* 41 \/ 20 \* var\(--tour-phone-scale\) \+ 8px\)/);
 });
 
 test("unmodified dashboard consumers keep the existing chart heading and day-detail contracts", async (t) => {

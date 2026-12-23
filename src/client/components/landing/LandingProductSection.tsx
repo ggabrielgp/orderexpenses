@@ -2,7 +2,7 @@ import { RevealOnScroll } from "./RevealOnScroll";
 
 interface ProductCard {
 	icon: string;
-	badge?: string;
+	badge: string;
 	title: string;
 	description: string;
 	accent?: boolean;
@@ -17,6 +17,7 @@ const productCards: readonly ProductCard[] = [
 	},
 	{
 		icon: "auto_awesome",
+		badge: "TUS REGLAS",
 		title: "Clasificación automática",
 		description: "Extrae monto, fecha, contraparte y tipo del comprobante, y aplica categorías compatibles con tus reglas.",
 		accent: true,
@@ -47,7 +48,7 @@ export function LandingProductSection() {
 								<span className={`landing-product-icon ${card.accent ? "is-accent" : ""}`}>
 									<span className="material-symbols-outlined" aria-hidden="true">{card.icon}</span>
 								</span>
-								{card.badge && <span className="landing-product-badge">{card.badge}</span>}
+								<span className="landing-product-badge">{card.badge}</span>
 								<h3>{card.title}</h3>
 								<p>{card.description}</p>
 							</article>

@@ -843,14 +843,23 @@
 	backdrop-filter: saturate(1.2) blur(22px);
 }
 
+:root[data-theme="dark"] .landing-page .landing-eyebrow,
+:root[data-theme="dark"] .landing-page .landing-hero-badge {
+	color: #4fd1be;
+}
+
+:root[data-theme="dark"] .landing-page .landing-hero h1 span:last-child {
+	color: #4fd1be;
+}
+
 :root[data-theme="dark"] .landing-page .landing-primary-button {
-	background: var(--dark-action-bg);
-	color: var(--dark-action-text);
+	background: #166b5f;
+	color: #ffffff;
 }
 
 :root[data-theme="dark"] .landing-page .landing-primary-button:hover {
-	background: var(--dark-action-hover);
-	color: var(--dark-action-text);
+	background: #1a7d6e;
+	color: #ffffff;
 }
 
 :root[data-theme="dark"] .landing-page .landing-secondary-button {

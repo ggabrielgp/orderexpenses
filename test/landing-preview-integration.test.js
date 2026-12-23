@@ -18,11 +18,10 @@ async function withLanding(run) {
 }
 
 test("home contains the phone and screen tour while preserving navigation and demo links", () => withLanding((html) => {
-	assert.match(html, /class="landing-phone"/);
+	assert.match(html, /hero-gauge-preview/);
 	assert.ok(html.includes('class="tour landing-tour'), "Mount the screen tour on the home");
 	assert.match(html, /id="recorrido"/);
-	assert.match(html, /<iframe[^>]*src="\/app\/demo\?preview=summary/);
-	assert.match(html, /Cargando ejemplo…/);
+	assert.match(html, /<iframe[^>]*data-src="\/app\/demo\?preview=summary/);
 	assert.match(html, /href="\/app\/demo"/);
 	for (const id of ["producto", "como-funciona", "compatibilidad", "seguridad"]) {
 		assert.ok(html.includes(`href="#${id}"`));
@@ -43,10 +42,10 @@ test("failed example loading is announced on the hero cards while the phones sti
 			vite.ssrLoadModule("/src/client/components/landing/LandingHero.tsx"),
 			vite.ssrLoadModule("/src/client/components/landing/LandingTourSection.tsx"),
 		]);
-		const heroHtml = renderToStaticMarkup(React.createElement(hero.LandingHero, { data: null, previewError: error }));
-		assert.match(heroHtml, /Ejemplo no disponible/, "Surface the failed public fixture request on the cards");
-		assert.doesNotMatch(heroHtml, /Cargando/);
-		assert.match(heroHtml, /<iframe/);
+		const heroHtml = renderToStaticMarkup(React.createElement(hero.LandingHero));
+		assert.match(heroHtml, /hero-gauge-preview/);
+		assert.doesNotMatch(heroHtml, /Cargando ejemplo/);
+		assert.doesNotMatch(heroHtml, /<iframe/);
 		assert.match(heroHtml, /href="\/app\/demo"/);
 		// The tour does not depend on the fixture at all: it always renders its five screens.
 		const tourHtml = renderToStaticMarkup(React.createElement(tour.LandingTourSection, {}));

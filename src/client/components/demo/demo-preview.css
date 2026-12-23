@@ -38,11 +38,16 @@ body:has([data-demo-preview]) *,
 	touch-action: none;
 }
 
-/* Keep the bottom tabbar completely flush against the scaled iframe bottom edge with an opaque surface. */
+/* Keep the bottom tabbar fully inside the scaled iframe so labels and the + button are not clipped. */
 html.demo-preview .react-mobile-tabbar,
 body:has([data-demo-preview]) .react-mobile-tabbar {
-	bottom: -2px;
-	padding-bottom: 18px;
+	bottom: 0;
+	padding-bottom: 12px;
 	background: var(--color-surface, #ffffff);
 	backdrop-filter: none;
+}
+
+html.demo-preview .react-shell,
+body:has([data-demo-preview]) .react-shell {
+	padding-bottom: calc(128px + env(safe-area-inset-bottom, 0px));
 }

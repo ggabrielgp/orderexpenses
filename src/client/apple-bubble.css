@@ -369,9 +369,14 @@ dialog[class*="react-"] {
 .landing-page .landing-step-tiles > li,
 .landing-page .landing-compatibility-panel,
 .landing-page .landing-tour-card,
-.landing-page .landing-tour-stage {
-	border-color: var(--hairline);
-	box-shadow: var(--shadow-bubble);
+.landing-page .landing-tour-stage,
+.landing-page .landing-bento-card,
+.landing-page .landing-hero-preview-card,
+.landing-page .landing-final-cta-card,
+.landing-page .landing-data-map-card {
+	border-width: 1px;
+	border-color: rgb(255 255 255 / 0.72);
+	box-shadow: var(--shadow-bubble), inset 0 1px 0 rgb(255 255 255 / 0.7);
 }
 
 .landing-page .landing-info-card {
@@ -438,6 +443,13 @@ dialog[class*="react-"] {
 			border-color 180ms var(--ease-apple),
 			box-shadow 180ms var(--ease-apple),
 			transform 180ms var(--ease-apple);
+	}
+
+	.landing-page .landing-primary-button:active,
+	.landing-page .landing-secondary-button:active,
+	.landing-page .landing-tour-arrow:active,
+	.hero-gauge-preview-tab:active {
+		transform: scale(0.985);
 	}
 }
 
@@ -553,7 +565,9 @@ dialog[class*="react-"] {
 	.landing-page .landing-feature-card,
 	.landing-page .landing-info-card,
 	.landing-page .landing-primary-button,
-	.landing-page .landing-secondary-button {
+	.landing-page .landing-secondary-button,
+	.landing-page .landing-tour-arrow,
+	.hero-gauge-preview-tab {
 		transition: none;
 		transform: none;
 	}
