@@ -469,6 +469,7 @@ const KIND_LABELS: Record<string, string> = {
 	purchase: "Compras",
 	transfer: "Transferencias",
 	payment: "Pagos",
+	self_transfer: "Traspaso propio",
 };
 
 /** Spanish label for a recognized kind; anything else is stated as unclassified, never dropped. */

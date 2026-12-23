@@ -186,7 +186,7 @@ export function parseEmailsToMovements(emails) {
  * date are kept (no body, no amounts).
  */
 export function parseEmailsWithUnrecognized(emails) {
-	const entriesByKey = new Map();
+	const parsedEntries = [];
 	const unrecognized = [];
 	for (const email of emails) {
 		const parsed = parseBancoChileEmail(email.body, { subject: email.subject });
@@ -202,9 +202,67 @@ export function parseEmailsWithUnrecognized(emails) {
 			source: "gmail_banco_chile",
 			sourceId,
 		});
-		entriesByKey.set(movement.movementKey, { movement, email, order: entriesByKey.size });
+		parsedEntries.push({ movement, email, order: parsedEntries.length });
+	}
+	const entriesByKey = new Map();
+	for (const entry of consolidateSelfTransfers(parsedEntries)) {
+		entriesByKey.set(entry.movement.movementKey, { ...entry, order: entriesByKey.size });
 	}
 	return { movements: dropCrossTypeDuplicates([...entriesByKey.values()]), unrecognized };
+}
+
+export const SELF_TRANSFER_KIND = "self_transfer";
+export const SELF_TRANSFER_LABEL = "Traspaso propio";
+
+/**
+ * A self-transfer produces an outflow notice and an inflow notice that share one Banco de Chile
+ * transaction id. `computeMovementKey` hashes `source + sourceId` without direction, so writing both
+ * into `entriesByKey` would keep whichever Gmail returned last. Opposite-direction pairs are merged
+ * into one "Traspaso propio" movement instead, independent of arrival order. Same-direction
+ * duplicates still collapse by key, and non-colliding keys stay `source + sourceId` only.
+ */
+function consolidateSelfTransfers(entries) {
+	const groups = new Map();
+	for (const entry of entries) {
+		const sourceId = entry.movement.sourceId;
+		if (typeof sourceId !== "string" || !sourceId.startsWith("banco-chile:")) continue;
+		const group = groups.get(sourceId) ?? [];
+		group.push(entry);
+		groups.set(sourceId, group);
+	}
+	const selfTransferIds = new Set();
+	for (const [sourceId, group] of groups) {
+		const directions = new Set(group.map((entry) => entry.movement.direction));
+		if (directions.has("inflow") && directions.has("outflow")) selfTransferIds.add(sourceId);
+	}
+	if (selfTransferIds.size === 0) return entries;
+
+	const emitted = new Set();
+	const consolidated = [];
+	for (const entry of entries) {
+		const sourceId = entry.movement.sourceId;
+		if (!selfTransferIds.has(sourceId)) {
+			consolidated.push(entry);
+			continue;
+		}
+		if (emitted.has(sourceId)) continue;
+		emitted.add(sourceId);
+		consolidated.push(toSelfTransferEntry(groups.get(sourceId)));
+	}
+	return consolidated;
+}
+
+function toSelfTransferEntry(group) {
+	const outflow = group.find((entry) => entry.movement.direction === "outflow") ?? group[0];
+	return {
+		...outflow,
+		movement: {
+			...outflow.movement,
+			kind: SELF_TRANSFER_KIND,
+			direction: "outflow",
+			description: SELF_TRANSFER_LABEL,
+		},
+	};
 }
 
 /** Deduplicated count plus at most 20 `{ subject, receivedAt }` items, newest first. */

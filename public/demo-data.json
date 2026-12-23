@@ -664,5 +664,23 @@
     "category": "Supermercado",
     "confidence": 0.94,
     "status": "detected"
+  },
+  {
+    "id": "gm_demo_20260518_self_transfer",
+    "movementKey": "gm_demo_20260518_self_transfer",
+    "isManual": false,
+    "source": "gmail_banco_chile",
+    "sourceId": "gmail:1234567927",
+    "occurredAt": "2026-05-18T10:00:00",
+    "amount": 80000,
+    "currency": "CLP",
+    "direction": "outflow",
+    "kind": "self_transfer",
+    "counterparty": "TITULAR DEMO",
+    "counterpartyKey": "titular demo",
+    "description": "Traspaso propio",
+    "category": null,
+    "confidence": 0.95,
+    "status": "detected"
   }
 ]

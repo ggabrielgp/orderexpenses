@@ -296,3 +296,120 @@ test("parses sender-bank incoming transfer notice as inflow", () => {
 	assert.match(parsed.rawPreview, /\[rut\]/);
 	assert.match(parsed.rawPreview, /\[cuenta\]/);
 });
+
+test("parses Compra con Tarjeta de Crédito merchant and never the footer copy (AC1)", () => {
+	const parsed = parseBancoChileEmail(
+		`
+		Banco de Chile
+		TITULAR DEMO
+		Te informamos que se ha realizado una compra por $12.990 con Tarjeta de Crédito ****1234 en COMERCIO EJEMPLO el 15/05/2026 19:15.
+		Revisa Saldos y Movimientos en App Mi Banco o Banco en Línea.
+	`,
+		{ subject: "Compra con Tarjeta de Crédito" },
+	);
+
+	assert.equal(parsed.amount, 12990);
+	assert.equal(parsed.kind, "purchase");
+	assert.equal(parsed.direction, "outflow");
+	assert.equal(parsed.counterparty, "COMERCIO EJEMPLO");
+	assert.notEqual(parsed.counterparty, "Saldos y Movimientos en App Mi Banco o Banco en Línea");
+	assert.equal(parsed.status, "detected");
+});
+
+test("credit card purchase without a merchant sentence never uses the footer as counterparty (AC1)", () => {
+	const parsed = parseBancoChileEmail(
+		`
+		Banco de Chile
+		Compra con Tarjeta de Crédito
+		Monto: $12.990
+		Fecha: 15/05/2026
+		Revisa Saldos y Movimientos en App Mi Banco o Banco en Línea.
+	`,
+		{ subject: "Compra con Tarjeta de Crédito" },
+	);
+
+	assert.equal(parsed.kind, "purchase");
+	assert.notEqual(parsed.counterparty, "Saldos y Movimientos en App Mi Banco o Banco en Línea");
+});
+
+test("Cargo en Cuenta merchant extraction stays intact after the credit-card fix (AC1)", () => {
+	const parsed = parseBancoChileEmail(
+		`
+		Te informamos que se ha realizado una compra por $30.000 con cargo a Cuenta ****1234 en COMERCIO EJEMPLO el 15/05/2026 19:15.
+		Revisa Saldos y Movimientos en App Mi Banco o Banco en Línea.
+	`,
+		{ subject: "Cargo en Cuenta" },
+	);
+
+	assert.equal(parsed.counterparty, "COMERCIO EJEMPLO");
+	assert.equal(parsed.kind, "purchase");
+	assert.equal(parsed.direction, "outflow");
+});
+
+test("empty Asunto ignores Datos de destinatario with and without del (AC4)", () => {
+	for (const header of ["Datos de destinatario", "Datos del Destinatario"]) {
+		const parsed = parseBancoChileEmail(
+			`
+			<td>Aviso de transferencia de fondos</td>
+			<td>Te informamos que nuestro(a) cliente <b>REMITENTE DEMO</b> ha efectuado una transferencia de fondos a tu cuenta con el siguiente detalle:</td>
+			<td>Fecha</td><td>05/05/2026</td>
+			<td>Asunto</td><td></td>
+			<td>${header}</td>
+			<td>Nombre y Apellido</td><td>TITULAR DEMO</td>
+			<td>Rut</td><td>11.111.111-1</td>
+			<td>Monto</td><td>$33.000</td>
+			<td>Número de comprobante</td>
+			<td>TEFMBCO0000001</td>
+			<td>Fecha y Hora:</td>
+			<td>martes 05 de mayo de 2026 23:19</td>
+		`,
+			{ subject: "Aviso de transferencia de fondos" },
+		);
+
+		assert.equal(parsed.kind, "income");
+		assert.equal(parsed.direction, "inflow");
+		assert.equal(parsed.counterparty, "REMITENTE DEMO");
+		assert.notEqual(parsed.description, "Datos de destinatario");
+		assert.notEqual(parsed.description, "Datos del Destinatario");
+		assert.equal(parsed.description, "Abono REMITENTE DEMO");
+	}
+});
+
+test("explicit incoming transfers win over generic purchase keywords (AC4)", () => {
+	const parsed = parseBancoChileEmail(
+		`
+		<td>Aviso de transferencia de fondos</td>
+		<td>Te informamos que nuestro(a) cliente <b>REMITENTE DEMO</b> ha efectuado una transferencia de fondos a tu cuenta con el siguiente detalle:</td>
+		<td>Asunto</td><td>Transferencia</td>
+		<td>Monto</td><td>$16.925</td>
+		<td>Fecha y Hora:</td>
+		<td>martes 05 de mayo de 2026 15:39</td>
+		<td>Número de comprobante</td><td>TEFMBCO0000001</td>
+		<td>Revisa tu Tarjeta de Crédito en la App.</td>
+	`,
+		{ subject: "Aviso de transferencia de fondos" },
+	);
+
+	assert.equal(parsed.kind, "income");
+	assert.equal(parsed.direction, "inflow");
+});
+
+test("pos matches only as a whole word (AC4)", () => {
+	const posible = parseBancoChileEmail("Aviso posible\nMonto: $1.000\nFecha: 15/05/2026", {
+		subject: "Aviso posible",
+	});
+	assert.equal(posible.kind, "unknown");
+
+	const deposito = parseBancoChileEmail(
+		"Deposito recibido\nFecha: 15/05/2026\nMonto: $10.000\nDesde: REMITENTE DEMO",
+		{ subject: "Deposito recibido" },
+	);
+	assert.equal(deposito.kind, "income");
+	assert.equal(deposito.direction, "inflow");
+
+	const posPurchase = parseBancoChileEmail(
+		"Compra POS\nComercio: COMERCIO EJEMPLO\nMonto: $4.500\nFecha: 15/05/2026",
+		{ subject: "Aviso de compra" },
+	);
+	assert.equal(posPurchase.kind, "purchase");
+});

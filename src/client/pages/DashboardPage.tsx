@@ -167,6 +167,7 @@ import {
   createFinancialCycleSetupPayload,
   formatClp,
   formatMovementDate,
+  getActivityMovements,
   getEditableRecognizedExpenseMovements,
   getRecognizedExpenseIdentity,
   getRecognizedExpenseMovements,
@@ -267,6 +268,7 @@ export {
   TopInsightsView,
   createFinancialCycleSetupPayload,
   formatPeriodLabel,
+  getActivityMovements,
   getEditableRecognizedExpenseMovements,
   getRecognizedExpenseIdentity,
   getRecognizedExpenseMovements,
@@ -1150,6 +1152,7 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
   const removedIds = removal.removedMovementIds;
   const isVisibleRow = (movement: { id?: string | null }) => !movement.id || !removedIds.includes(movement.id);
   const movements = getRecognizedExpenseMovements(state.data.transactions).filter(isVisibleRow);
+  const activityMovements = getActivityMovements(state.data.transactions).filter(isVisibleRow);
   const editableMovements = getEditableRecognizedExpenseMovements(state.data.transactions).filter(isVisibleRow);
   // The chart's day-detail dialog reads the same loaded lists the table does. The identity is the only
   // state: the movement is re-resolved every render, so a removed or reloaded row cannot keep a stale
@@ -1485,7 +1488,7 @@ function FinancialSummary({ email, onHandle, view, onViewChange }: FinancialSumm
         <MovementsTable
           key={`${selectedPeriod!.startDate}..${selectedPeriod!.endDateExclusive}`}
           period={selectedPeriod!}
-          movements={movements}
+          movements={activityMovements}
           pendingAmountCount={summary.pendingAmountCount}
           editableMovements={editableMovements}
           requestedCategory={requestedCategory ?? undefined}

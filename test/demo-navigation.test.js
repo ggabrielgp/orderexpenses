@@ -42,6 +42,11 @@ test("demo uses separate summary and production movement views without mutation 
         for (const row of page.getRecognizedExpenseMovements(demo.getDemoTransactions(data))) {
           assert.ok(html.includes(row.counterparty), row.counterparty);
         }
+        assert.match(html, /Traspaso propio/);
+        assert.match(html, /TITULAR DEMO/);
+        const spendingTotal = page.summarizeRecognizedExpenses(demo.getDemoTransactions(data)).totalSpending;
+        assert.ok(html.includes(clp(spendingTotal)));
+        assert.equal(html.includes(clp(spendingTotal + 80000)), false);
       }
     }
     // Exercise the same category-detail button and callback supplied by the demo composition.

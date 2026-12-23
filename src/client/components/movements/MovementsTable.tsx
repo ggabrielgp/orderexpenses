@@ -310,8 +310,9 @@ export function MovementsTableView({
   const selectionEnabled = selection !== undefined && onToggleSelection !== undefined;
   const selectedIds = new Set(selection?.selectedIds ?? []);
   const periodRows = periodMovements ?? filteredView.rows;
-  const uncategorized = periodRows.filter((movement) => movement.category === "Sin categoría");
-  const classified = periodRows.filter((movement) => movement.category !== "Sin categoría");
+  const spendingRows = periodRows.filter((movement) => movement.kind !== "self_transfer");
+  const uncategorized = spendingRows.filter((movement) => movement.category === "Sin categoría");
+  const classified = spendingRows.filter((movement) => movement.category !== "Sin categoría");
   const total = (rows: RecognizedExpenseMovement[]) =>
     rows.reduce((sum, movement) => sum + movement.amount, 0);
   const kindTabs = [
@@ -319,6 +320,7 @@ export function MovementsTableView({
     { value: "purchase", label: "Compras" },
     { value: "transfer", label: "Transferencias" },
     { value: "payment", label: "Pagos" },
+    { value: "self_transfer", label: "Traspaso propio" },
   ];
   // Chips read the colour of the donut slice their category sits in (one shared resolver, S18).
   const categoryColor = createCategoryColorResolver(getCategoryRanking(periodRows, 0), categoryCatalog);
@@ -346,11 +348,11 @@ export function MovementsTableView({
       </header>
       <section className="react-movements-metrics" aria-label="Indicadores del ciclo">
         <article className="react-movements-metric react-movements-metric-lead">
-          <span>Total gastado</span><strong>{formatClp(total(periodRows))}</strong>
+          <span>Total gastado</span><strong>{formatClp(total(spendingRows))}</strong>
           <small>Ciclo completo, sin filtros</small>
         </article>
         <article className="react-movements-metric">
-          <span>Gastos reconocidos</span><strong>{periodRows.length}</strong>
+          <span>Gastos reconocidos</span><strong>{spendingRows.length}</strong>
         </article>
         <article className="react-movements-metric react-movements-metric-pending">
           <span>Sin categoría</span><strong>{uncategorized.length}</strong>
