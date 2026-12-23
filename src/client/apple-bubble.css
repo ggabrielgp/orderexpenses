@@ -12,6 +12,7 @@
 	--radius-bubble: 32px;
 	--type-title: 30px;
 	--layout-header-height: 72px;
+	--sticky-table-top: calc(var(--layout-header-height) + 1px);
 	--hairline: rgb(19 27 46 / 0.08);
 	--shadow-bubble: 0 1px 1px rgb(19 27 46 / 0.04), 0 14px 36px rgb(19 27 46 / 0.07);
 }
@@ -20,6 +21,11 @@ body {
 	letter-spacing: -0.011em;
 	line-height: 1.55;
 	-webkit-font-smoothing: antialiased;
+}
+
+/* overflow-x: hidden on body creates a scroll container and breaks viewport sticky. */
+body:has(.react-shell) {
+	overflow-x: clip;
 }
 
 /* ── Product chrome: frosted, quiet, generous ── */
@@ -191,8 +197,35 @@ body {
 	border: 1px solid var(--hairline);
 	border-radius: var(--radius-featured);
 	box-shadow: var(--shadow-bubble);
-	overflow: hidden;
+	/* clip keeps the bubble corners without turning the card into a sticky containing scrollport. */
+	overflow: clip;
 	padding: 28px 28px 20px;
+}
+
+@media (min-width: 761px) {
+	.react-movements-page .react-movements-view .react-movements-table-wrapper {
+		overflow: visible;
+	}
+
+	.react-movements-page .react-movements-view .react-movements-table {
+		border-collapse: separate;
+		border-spacing: 0;
+	}
+
+	.react-movements-page .react-movements-view .react-movements-table thead th {
+		position: sticky;
+		top: var(--sticky-table-top);
+		z-index: 4;
+		background: var(--color-surface);
+		border-bottom: 1px solid var(--color-line-strong);
+		box-shadow: 0 1px 0 var(--hairline);
+	}
+}
+
+@media (min-width: 761px) and (max-width: 800px) {
+	:root {
+		--sticky-table-top: calc(var(--layout-header-height) + 48px);
+	}
 }
 
 .react-movements-page .react-movements-view .react-movements-table th,
